@@ -1,4 +1,5 @@
 import { requestAuth } from './bridge';
+import { createGoogleWebSignIn } from './googleWeb';
 import { isNativeSignInAvailable, signInWithApple, signInWithGoogle } from './identity';
 
 export type SignInProvider = 'google' | 'apple';
@@ -17,6 +18,21 @@ export interface AppleNativeSignInOptions {
 
 export type GoogleNativeSignInResult = { status: 'cancelled' } | { status: 'success'; idToken: string };
 export type AppleNativeSignInResult = { status: 'cancelled' } | { status: 'success'; identityToken: string; givenName?: string; familyName?: string };
+
+export interface GoogleWebSignInOptions {
+  webClientId: string;
+  /** Google OAuth scopes. Defaults to profile, openid and email. */
+  scopes?: readonly string[];
+}
+
+export type GoogleWebSignInResult = { status: 'cancelled' } | { status: 'success'; accessToken: string };
+
+export interface GoogleWebSignIn {
+  /** Open the Google popup from a browser user action. */
+  signIn(): Promise<GoogleWebSignInResult>;
+  /** Release the client and ignore any outstanding popup result. */
+  dispose(): void;
+}
 
 export interface SignInOptions {
   /** Google web OAuth client ID or Apple Services ID. */
@@ -60,6 +76,8 @@ export const auth = {
   signInWithGoogle,
   /** Present the Apple authorization sheet on iOS and return its identity token. */
   signInWithApple,
+  /** Prepare Google's browser popup for token-based sign-in. */
+  createGoogleWebSignIn,
   /** Create a fresh transaction before opening the authorization URL in the system browser. */
   createRequest(provider: SignInProvider, options: SignInOptions): Promise<SignInRequest> {
     return request({ action: 'createRequest', provider, options });

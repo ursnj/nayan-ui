@@ -399,7 +399,29 @@ your backend. Dismissed prompts return `{ status: 'cancelled' }`. The backend
 verifies provider tokens and the Apple nonce before issuing app credentials.
 `auth.isNativeSignInAvailable(provider)` checks the current native build.
 
-For browser OAuth, `auth.createRequest` creates a transaction and
+For Google sign-in on a website, prepare a client from `nayan-ui/auth` when the
+login screen mounts. Call its `signIn()` method directly from the sign-in button.
+Forward the access token to your backend for verification and dispose the client
+when the screen closes.
+
+```ts
+import { auth } from 'nayan-ui/auth';
+
+export async function prepareGoogleLogin(webClientId: string, verify: (accessToken: string) => Promise<void>) {
+  const google = await auth.createGoogleWebSignIn({ webClientId });
+  return {
+    async signIn() {
+      const result = await google.signIn();
+      if (result.status === 'success') await verify(result.accessToken);
+    },
+    dispose: google.dispose
+  };
+}
+```
+
+[Google's browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
+
+For browser OAuth with an authorization code, `auth.createRequest` creates a transaction and
 `auth.readCallback` validates the provider response. The host backend exchanges
 the authorization code.
 
