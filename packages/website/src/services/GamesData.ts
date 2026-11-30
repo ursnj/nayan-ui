@@ -13,6 +13,7 @@ export interface GameData {
   ageRating: string;
   tags: string[];
   relatedGames: string[];
+  assetCredit?: { title: string; author: string; source: string; license: string };
 }
 
 // One entry per GAME_IDS value in nayan-games, in the library's catalog order. Rules, controls and
@@ -1916,6 +1917,28 @@ export const gamesData: Record<string, GameData> = {
     tags: ["strategy", "board-game", "checkers", "classic", "vs-ai"],
     relatedGames: ["reversi", "tic-tac-toe", "dots-and-boxes", "ludo-king"],
   },
+  "chess-masters": {
+    id: "chess-masters",
+    name: "Chess Masters",
+    emoji: "♟️",
+    category: "Strategy",
+    description: "Checkmate a mid-level opponent on a classic flat board with animated 3D pieces.",
+    longDescription:
+      "Play White against a computer opponent in an untimed match. Select a piece to highlight its legal moves, then watch it glide or hop across the board. Win by checkmate to earn 50 points.",
+    features: ["Animated 3D pieces", "Legal-move highlights", "Computer opponent", "Untimed matches with promotion choices"],
+    howToPlay: [
+      "Select one of your white pieces to see its legal moves.",
+      "Select a highlighted square to move or capture.",
+      "Choose a queen, rook, bishop or knight when a pawn reaches the last rank.",
+      "Checkmate the opponent to win 50 points.",
+    ],
+    tips: ["Develop your knights and bishops early.", "Castle to protect your king.", "Check whether the opponent can recapture before trading pieces."],
+    benefits: [],
+    difficulty: "Medium",
+    ageRating: "Everyone",
+    tags: ["strategy", "chess", "board-game", "3d"],
+    relatedGames: ["checkers", "reversi", "tic-tac-toe", "dots-and-boxes"],
+  },
   "memory-match": {
     id: "memory-match",
     name: "Memory Match",
@@ -2136,6 +2159,44 @@ export const gamesData: Record<string, GameData> = {
     ageRating: "Everyone",
     tags: ["adventure", "3d", "exploration", "combat", "open-world", "action"],
     relatedGames: ["maze-runner", "penguin-run", "tank-1990", "space-fighter"],
+  },
+  "island-survival": {
+    id: "island-survival",
+    name: "Island Survival",
+    emoji: "🏝️",
+    category: "Strategy",
+    description: "Gather supplies, build a camp and fight zombies on a 3D island.",
+    longDescription:
+      "Start on a beach with empty pockets. Collect wood and stone to build a camp, find the freshwater spring, and cook shellfish or vegetables over a fire. Explore the coast and forest to find and defeat ten zombies. Their starting locations change each run.",
+    features: [
+      "A 3D island with an animated explorer and a day-night cycle",
+      "Camp construction, farming, cooking and freshwater foraging",
+      "An expandable minimap showing zombies, camp, the spring and the lookout",
+    ],
+    howToPlay: [
+      "Swipe and hold to move. Tap nearby supplies or camp structures to interact.",
+      "Choose a structure from the bottom row and tap a clear spot in the camp clearing to place it.",
+      "Pick berries, gather shellfish or harvest vegetables, then cook at the campfire. Refill water at the spring.",
+      "Tap to punch a nearby zombie. Dodge its swing and land two punches to defeat it.",
+      "Once camp is complete and you have eaten and drunk enough, tap your shelter after dusk to sleep until sunrise.",
+      "Tap the map to expand it and follow the red arrows. Defeat all ten zombies to win.",
+    ],
+    tips: [
+      "Gather supplies near the beach before heading inland.",
+      "Approach zombies one at a time so you have room to dodge.",
+      "Return to your farm after crops grow back.",
+    ],
+    benefits: [],
+    difficulty: "Medium",
+    ageRating: "Everyone",
+    tags: ["strategy", "survival", "crafting", "exploration", "3d"],
+    relatedGames: ["treasure-hunt", "maze-runner", "mob-control"],
+    assetCredit: {
+      title: "Zombie Walker",
+      author: "vinish.dev",
+      source: "https://vinish.dev/free-3d-models/zombies",
+      license: "https://creativecommons.org/licenses/by/4.0/",
+    },
   },
   "boxing-arena": {
     id: "boxing-arena",
@@ -2412,6 +2473,8 @@ export const GAME_ORDER: readonly string[] = [
   "candy-crush",
   "penguin-run",
   "treasure-hunt",
+  "island-survival",
+  "boxing-arena",
   "car-racing",
   "bike-racing",
   "talking-tua",
@@ -2455,6 +2518,7 @@ export const GAME_ORDER: readonly string[] = [
   "crossy-road",
   "tangram",
   "checkers",
+  "chess-masters",
   "memory-match",
   "falling-sticks",
   "reversi",
