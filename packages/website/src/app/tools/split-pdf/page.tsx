@@ -1,8 +1,9 @@
 import SplitPdfPage from '@/components/tools/pdf-tools/SplitPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Split PDF',
   description: 'Split PDF files by page ranges. Extract specific pages into separate documents.',
   path: '/tools/split-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Split PDF', url: `${SITE_URL}/tools/split-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Split PDF',
     description: 'Split PDF files by page ranges into separate documents.',
     url: `${SITE_URL}/tools/split-pdf`,

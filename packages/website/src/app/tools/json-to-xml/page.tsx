@@ -1,8 +1,9 @@
 import JsonToXmlPage from '@/components/tools/json-tools/JsonToXmlPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'JSON to XML',
   description: 'Convert JSON to XML format with custom root tags.',
   path: '/tools/json-to-xml',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'JSON to XML', url: `${SITE_URL}/tools/json-to-xml` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'JSON to XML',
     description: 'Convert JSON to XML format with custom root tags.',
     url: `${SITE_URL}/tools/json-to-xml`,

@@ -1,8 +1,9 @@
 import SignPdfPage from '@/components/tools/pdf-tools/SignPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Sign PDF',
   description: 'Draw your signature and stamp it onto any page of a PDF, then download the signed file.',
   path: '/tools/sign-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Sign PDF', url: `${SITE_URL}/tools/sign-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Sign PDF',
     description: 'Draw your signature and stamp it onto any page of a PDF, then download the signed file.',
     url: `${SITE_URL}/tools/sign-pdf`,

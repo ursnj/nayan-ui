@@ -1,8 +1,9 @@
 import PdfInfoPage from '@/components/tools/pdf-tools/PdfInfoPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'PDF Info',
   description: "Check a PDF's page count, file size, version, encryption status, and word count.",
   path: '/tools/pdf-info',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'PDF Info', url: `${SITE_URL}/tools/pdf-info` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'PDF Info',
     description: "Check a PDF's page count, file size, version, encryption status, and word count.",
     url: `${SITE_URL}/tools/pdf-info`,

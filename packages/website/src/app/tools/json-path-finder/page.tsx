@@ -1,8 +1,9 @@
 import JsonPathFinderPage from '@/components/tools/json-tools/JsonPathFinderPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'JSON Path Finder',
   description: 'Query and explore JSON data with path expressions.',
   path: '/tools/json-path-finder',
@@ -15,7 +16,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'JSON Path Finder', url: `${SITE_URL}/tools/json-path-finder` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'JSON Path Finder',
     description: 'Query and explore JSON data with path expressions.',
     url: `${SITE_URL}/tools/json-path-finder`,

@@ -1,8 +1,9 @@
 import CompressImagePage from '@/components/tools/image-tools/CompressImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Compress Image',
   description: 'Compress JPG, PNG, SVG, and GIF images while saving space and maintaining quality.',
   path: '/tools/compress-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Compress Image', url: `${SITE_URL}/tools/compress-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Compress Image',
     description: 'Compress JPG, PNG, SVG, and GIF images while saving space and maintaining quality.',
     url: `${SITE_URL}/tools/compress-image`,

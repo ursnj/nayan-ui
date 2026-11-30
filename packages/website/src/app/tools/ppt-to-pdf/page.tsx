@@ -1,8 +1,9 @@
 import PptToPdfPage from '@/components/tools/pdf-tools/PptToPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'PowerPoint to PDF',
   description: 'Convert PowerPoint presentations (PPT, PPTX) to PDF format.',
   path: '/tools/ppt-to-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'PowerPoint to PDF', url: `${SITE_URL}/tools/ppt-to-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'PowerPoint to PDF',
     description: 'Convert PowerPoint presentations (PPT, PPTX) to PDF format.',
     url: `${SITE_URL}/tools/ppt-to-pdf`,

@@ -426,6 +426,8 @@ char *engine_safe_area_request(const uint8_t *json, size_t length);
 void engine_drawing_result_free(char *result);
 // Returns null when unchanged. Free non-null events with engine_drawing_result_free.
 char *engine_drawing_take_event(int32_t document);
+// On success, has_events receives 1 for a snapshot with interaction or resource events.
+char *engine_drawing_take_event_with_flags(int32_t document, uint8_t *has_events);
 void engine_drawing_touch(int32_t document, int32_t phase, float x, float y, float pressure);
 void engine_drawing_transform(int32_t document, float dx, float dy, float scale);
 void engine_drawing_invalidate(int32_t document);

@@ -1,8 +1,9 @@
 import CssMinifierPage from '@/components/tools/dev-tools/CssMinifierPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'CSS Minifier',
   description: 'Minify CSS by removing whitespace and comments.',
   path: '/tools/css-minifier',
@@ -15,7 +16,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'CSS Minifier', url: `${SITE_URL}/tools/css-minifier` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'CSS Minifier',
     description: 'Minify CSS by removing whitespace and comments.',
     url: `${SITE_URL}/tools/css-minifier`,

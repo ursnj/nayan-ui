@@ -1,8 +1,9 @@
 import ConvertImagePage from '@/components/tools/image-tools/ConvertImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Convert Image',
   description: 'Convert images between JPG, PNG, WebP, SVG, GIF, and other formats in bulk.',
   path: '/tools/convert-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Convert Image', url: `${SITE_URL}/tools/convert-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Convert Image',
     description: 'Convert images between JPG, PNG, WebP, SVG, GIF, and other formats.',
     url: `${SITE_URL}/tools/convert-image`,

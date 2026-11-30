@@ -1,8 +1,9 @@
 import TextReverserPage from '@/components/tools/text-tools/TextReverserPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Text Reverser',
   description: 'Reverse text, words, or lines in various modes.',
   path: '/tools/text-reverser',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Text Reverser', url: `${SITE_URL}/tools/text-reverser` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Text Reverser',
     description: 'Reverse text, words, or lines in various modes.',
     url: `${SITE_URL}/tools/text-reverser`,

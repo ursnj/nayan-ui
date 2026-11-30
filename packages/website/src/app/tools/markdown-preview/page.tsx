@@ -1,8 +1,9 @@
 import MarkdownPreviewPage from '@/components/tools/text-tools/MarkdownPreviewPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Markdown Preview',
   description: 'Learn how Markdown renders to HTML and how to check formatting before publishing.',
   path: '/tools/markdown-preview',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Markdown Preview', url: `${SITE_URL}/tools/markdown-preview` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Markdown Preview',
     description: 'Learn how Markdown renders to HTML and how to check formatting before publishing.',
     url: `${SITE_URL}/tools/markdown-preview`,

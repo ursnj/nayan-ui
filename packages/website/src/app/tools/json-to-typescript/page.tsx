@@ -1,8 +1,9 @@
 import JsonToTypescriptPage from '@/components/tools/json-tools/JsonToTypescriptPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'JSON to TypeScript',
   description: 'Generate TypeScript interfaces from JSON automatically, with nested object and array-of-object support.',
   path: '/tools/json-to-typescript',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'JSON to TypeScript', url: `${SITE_URL}/tools/json-to-typescript` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'JSON to TypeScript',
     description: 'Generate TypeScript interfaces from JSON automatically.',
     url: `${SITE_URL}/tools/json-to-typescript`,

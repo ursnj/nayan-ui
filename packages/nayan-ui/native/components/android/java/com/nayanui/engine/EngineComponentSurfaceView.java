@@ -215,8 +215,9 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
         EngineSurfaceView.nativeDrawingPresent(drawing, target, width, height, color);
         byte[] data = EngineSurfaceView.nativeDrawingEvent(drawing);
         if (data != null) {
-          String state = new String(data, StandardCharsets.UTF_8);
-          MAIN.post(() -> emitDrawingChange(drawing, version, state));
+          String state = new String(data, 1, data.length - 1, StandardCharsets.UTF_8);
+          boolean hasEvents = data[0] != 0;
+          MAIN.post(() -> emitDrawingChange(drawing, version, state, hasEvents));
         }
       } finally {
         Trace.endSection();
@@ -231,10 +232,10 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
     });
   }
 
-  private void emitDrawingChange(int drawing, int version, String state) {
+  private void emitDrawingChange(int drawing, int version, String state, boolean hasEvents) {
     if (!ticking || generation != version || !(getContext() instanceof ReactContext)) return;
     ReactContext context = (ReactContext) getContext();
     EventDispatcher dispatcher = UIManagerHelper.getEventDispatcherForReactTag(context, getId());
-    if (dispatcher != null) dispatcher.dispatchEvent(new EngineSurfaceView.DrawingChangeEvent(UIManagerHelper.getSurfaceId(context), getId(), drawing, state));
+    if (dispatcher != null) dispatcher.dispatchEvent(new EngineSurfaceView.DrawingChangeEvent(UIManagerHelper.getSurfaceId(context), getId(), drawing, state, hasEvents));
   }
 }

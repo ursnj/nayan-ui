@@ -1,8 +1,9 @@
 import JsonQueryStringConverterPage from '@/components/tools/json-tools/JsonQueryStringConverterPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'JSON ⇄ Query String',
   description:
     'Convert a JSON object into a URL query string, or parse a query string back into JSON, with correct percent-encoding and array support.',
@@ -17,7 +18,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'JSON ⇄ Query String', url: `${SITE_URL}/tools/json-query-string-converter` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'JSON ⇄ Query String',
     description: 'Convert a JSON object into a URL query string, or parse a query string back into JSON.',
     url: `${SITE_URL}/tools/json-query-string-converter`,

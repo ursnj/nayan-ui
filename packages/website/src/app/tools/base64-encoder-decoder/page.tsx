@@ -1,8 +1,9 @@
 import Base64EncoderDecoderPage from '@/components/tools/text-tools/Base64EncoderDecoderPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Base64 Encoder/Decoder',
   description: 'Encode and decode text to and from Base64 format.',
   path: '/tools/base64-encoder-decoder',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Base64 Encoder/Decoder', url: `${SITE_URL}/tools/base64-encoder-decoder` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Base64 Encoder/Decoder',
     description: 'Encode and decode text to and from Base64 format.',
     url: `${SITE_URL}/tools/base64-encoder-decoder`,

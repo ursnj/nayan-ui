@@ -1,8 +1,9 @@
 import PdfToTextPage from '@/components/tools/pdf-tools/PdfToTextPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'PDF to Text',
   description: 'Learn how to extract searchable text from PDFs and when OCR is needed.',
   path: '/tools/pdf-to-text',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'PDF to Text', url: `${SITE_URL}/tools/pdf-to-text` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'PDF to Text',
     description: 'Learn how to extract searchable text from PDFs and when OCR is needed.',
     url: `${SITE_URL}/tools/pdf-to-text`,

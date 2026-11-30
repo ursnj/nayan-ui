@@ -13,12 +13,45 @@ pub(crate) struct Surface {
     event_revision: u64,
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_updates_preserve_the_snapshot_schema_and_mark_ordered_events() {
+        let parse = |wire: &str| serde_json::from_str::<Value>(wire).unwrap();
+        let mut surface = Surface::default();
+        surface.document.content_size = [123.25, 98.3];
+        surface.invalidate();
+        let (state, has_events) = surface.take_frame_update().unwrap();
+        assert!(!has_events);
+        assert_eq!(parse(&state), parse(&json!({"components": surface.document.snapshot()}).to_string()));
+        assert!(surface.take_frame_update().is_none());
+
+        surface.document.change("list", json!({"endReached": true}));
+        surface.document.click("button");
+        let expected = surface.document.snapshot();
+        let (state, has_events) = surface.take_frame_update().unwrap();
+        assert!(has_events);
+        assert_eq!(parse(&state), parse(&json!({"components": expected}).to_string()));
+        assert!(surface.take_frame_update().is_none());
+
+        surface.invalidate();
+        assert!(!surface.take_frame_update().unwrap().1);
+    }
+}
+
 pub(crate) struct Frame {
     pub background: egui::Color32,
     pub pixels_per_point: f32,
     pub jobs: Vec<egui::ClippedPrimitive>,
     pub textures: egui::TexturesDelta,
     pub overlays: Vec<[f32; 4]>,
+}
+
+#[derive(serde::Serialize)]
+struct FrameUpdate<'a> {
+    components: super::Snapshot<'a>,
 }
 
 impl Surface {
@@ -63,6 +96,19 @@ impl Surface {
         }
         self.event_revision = revision;
         Some(json!({"components": self.document.take_snapshot()}))
+    }
+
+    pub(crate) fn take_frame_update(&mut self) -> Option<(String, bool)> {
+        let revision = self.document.revision();
+        if revision == self.event_revision {
+            return None;
+        }
+        let components = self.document.snapshot_data();
+        let has_events = !components.events.is_empty();
+        let wire = serde_json::to_string(&FrameUpdate { components }).ok()?;
+        self.document.events.clear();
+        self.event_revision = revision;
+        Some((wire, has_events))
     }
 
     pub(crate) fn image_result(&mut self, value: &Value, image: Option<Arc<Image>>) -> Value {

@@ -1599,11 +1599,16 @@ extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineSurfaceView_nati
 
 #ifdef __ANDROID__
 extern "C" JNIEXPORT jbyteArray JNICALL Java_com_nayanui_engine_EngineSurfaceView_nativeDrawingEvent(JNIEnv *env, jclass, jint drawing) {
-  char *event = engine_drawing_take_event(drawing);
+  uint8_t hasEvents = 0;
+  char *event = engine_drawing_take_event_with_flags(drawing, &hasEvents);
   if (event == nullptr) return nullptr;
   const size_t length = std::strlen(event);
-  jbyteArray result = env->NewByteArray(static_cast<jsize>(length));
-  if (result != nullptr) env->SetByteArrayRegion(result, 0, static_cast<jsize>(length), reinterpret_cast<const jbyte *>(event));
+  jbyteArray result = env->NewByteArray(static_cast<jsize>(length + 1));
+  if (result != nullptr) {
+    const jbyte flag = static_cast<jbyte>(hasEvents);
+    env->SetByteArrayRegion(result, 0, 1, &flag);
+    env->SetByteArrayRegion(result, 1, static_cast<jsize>(length), reinterpret_cast<const jbyte *>(event));
+  }
   engine_drawing_result_free(event);
   return result;
 }

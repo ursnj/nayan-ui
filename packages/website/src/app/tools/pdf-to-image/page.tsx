@@ -1,8 +1,9 @@
 import PdfToImagePage from '@/components/tools/pdf-tools/PdfToImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'PDF to Image',
   description: 'Extract PDF pages as individual image files.',
   path: '/tools/pdf-to-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'PDF to Image', url: `${SITE_URL}/tools/pdf-to-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'PDF to Image',
     description: 'Extract PDF pages as individual image files.',
     url: `${SITE_URL}/tools/pdf-to-image`,

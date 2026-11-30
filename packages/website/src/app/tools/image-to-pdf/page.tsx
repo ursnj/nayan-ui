@@ -1,8 +1,9 @@
 import ImageToPdfPage from '@/components/tools/pdf-tools/ImageToPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Image to PDF',
   description: 'Convert JPG, PNG, and WebP images to PDF documents.',
   path: '/tools/image-to-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Image to PDF', url: `${SITE_URL}/tools/image-to-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Image to PDF',
     description: 'Convert JPG, PNG, and WebP images to PDF documents.',
     url: `${SITE_URL}/tools/image-to-pdf`,

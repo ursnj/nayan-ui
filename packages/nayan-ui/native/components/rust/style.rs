@@ -18,7 +18,7 @@ pub(super) struct Cache {
 
 struct CachedNode {
     kind: String,
-    props: Value,
+    props: serde_json::Map<String, Value>,
     measure: Option<CachedStyle>,
     paint: Option<CachedStyle>,
 }
@@ -36,6 +36,32 @@ struct CachedStyle {
     style: Style,
 }
 
+// These are the node properties consumed by resolve_sized. Image data, text and
+// other payloads can be large and never need a second copy in the style cache.
+fn style_props(props: &Value) -> impl Iterator<Item = (&String, &Value)> {
+    props.as_object().into_iter().flatten().filter(|(key, _)| {
+        matches!(
+            key.as_str(),
+            "className" | "color" | "containerClassName" | "height" | "isOutline" | "safeArea" | "size" | "style" | "variant" | "width"
+        )
+    })
+}
+
+impl CachedNode {
+    fn new(node: &Node) -> Self {
+        Self {
+            kind: node.kind.clone(),
+            props: style_props(&node.props).map(|(key, value)| (key.clone(), value.clone())).collect(),
+            measure: None,
+            paint: None,
+        }
+    }
+
+    fn matches(&self, node: &Node) -> bool {
+        self.kind == node.kind && self.props.iter().eq(style_props(&node.props))
+    }
+}
+
 impl Cache {
     pub fn retain(&mut self, ids: &HashSet<String>) {
         self.nodes.retain(|id, _| ids.contains(id));
@@ -43,25 +69,16 @@ impl Cache {
 
     pub fn resolve(&mut self, node: &Node, palette: &theme::Palette, inputs: Inputs, measuring: bool) -> Style {
         if let Some(entry) = self.nodes.get(node.id.as_str())
-            && entry.kind == node.kind
-            && entry.props == node.props
+            && entry.matches(node)
             && let Some(cached) = if measuring { &entry.measure } else { &entry.paint }
             && &cached.palette == palette
             && cached.inputs == inputs
         {
             return cached.style.clone();
         }
-        let entry = self.nodes.entry(node.id.clone()).or_insert_with(|| CachedNode {
-            kind: node.kind.clone(),
-            props: node.props.clone(),
-            measure: None,
-            paint: None,
-        });
-        if entry.kind != node.kind || entry.props != node.props {
-            entry.kind.clone_from(&node.kind);
-            entry.props.clone_from(&node.props);
-            entry.measure = None;
-            entry.paint = None;
+        let entry = self.nodes.entry(node.id.clone()).or_insert_with(|| CachedNode::new(node));
+        if !entry.matches(node) {
+            *entry = CachedNode::new(node);
         }
         let slot = if measuring { &mut entry.measure } else { &mut entry.paint };
         let style = Style::resolve_sized(&node.kind, &node.props, palette, inputs.conditions, inputs.available, inputs.size);
@@ -105,6 +122,20 @@ mod cache_tests {
         let updated = cache.resolve(&row, &dark, inputs(120., false), false);
         assert_eq!(updated.width, Some(64.));
         assert_eq!(updated.background, Some(dark.get("surface")));
+    }
+
+    #[test]
+    fn image_payloads_do_not_fill_the_style_cache() {
+        let row = Node {
+            id: "image".into(),
+            kind: "NImage".into(),
+            props: json!({"className":"w-full", "source":{"uri":"data:image/png;base64,large"}}),
+            children: vec![],
+        };
+        let cached = CachedNode::new(&row);
+        assert!(cached.matches(&row));
+        assert_eq!(cached.props.len(), 1);
+        assert!(!cached.props.contains_key("source"));
     }
 }
 

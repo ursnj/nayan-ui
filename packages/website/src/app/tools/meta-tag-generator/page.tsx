@@ -1,8 +1,9 @@
 import MetaTagGeneratorPage from '@/components/tools/seo-tools/MetaTagGeneratorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Meta Tag Generator',
   description: 'Generate HTML meta tags, Open Graph, and Twitter Card tags for SEO optimization.',
   path: '/tools/meta-tag-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Meta Tag Generator', url: `${SITE_URL}/tools/meta-tag-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Meta Tag Generator',
     description: 'Generate HTML meta tags, Open Graph, and Twitter Card tags for SEO optimization.',
     url: `${SITE_URL}/tools/meta-tag-generator`,

@@ -1,8 +1,9 @@
 import ImageExifViewerPage from '@/components/tools/image-tools/ImageExifViewerPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Image EXIF Viewer',
   description: 'View EXIF metadata embedded in JPEG photos — camera make and model, exposure settings, and GPS location —.',
   path: '/tools/image-exif-viewer',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Image EXIF Viewer', url: `${SITE_URL}/tools/image-exif-viewer` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Image EXIF Viewer',
     description: 'View EXIF metadata embedded in JPEG photos.',
     url: `${SITE_URL}/tools/image-exif-viewer`,

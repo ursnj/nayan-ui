@@ -1,8 +1,9 @@
 import ImageColorPickerPage from '@/components/tools/image-tools/ImageColorPickerPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Image Color Picker',
   description: 'Learn how to sample image colours and build palettes from representative pixels.',
   path: '/tools/image-color-picker',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Image Color Picker', url: `${SITE_URL}/tools/image-color-picker` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Image Color Picker',
     description: 'Learn how to sample image colours and build palettes from representative pixels.',
     url: `${SITE_URL}/tools/image-color-picker`,

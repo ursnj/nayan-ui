@@ -1,8 +1,9 @@
 import TextComparePage from '@/components/tools/text-tools/TextComparePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Text Compare',
   description: 'Compare two texts side by side and find differences.',
   path: '/tools/text-compare',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Text Compare', url: `${SITE_URL}/tools/text-compare` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Text Compare',
     description: 'Compare two texts side by side and find differences.',
     url: `${SITE_URL}/tools/text-compare`,

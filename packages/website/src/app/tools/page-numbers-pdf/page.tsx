@@ -1,8 +1,9 @@
 import PageNumbersPdfPage from '@/components/tools/pdf-tools/PageNumbersPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'PDF Page Numbers',
   description: 'Add page numbers to PDF documents with custom formatting and positioning.',
   path: '/tools/page-numbers-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'PDF Page Numbers', url: `${SITE_URL}/tools/page-numbers-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'PDF Page Numbers',
     description: 'Add page numbers to PDF documents with custom formatting and positioning.',
     url: `${SITE_URL}/tools/page-numbers-pdf`,

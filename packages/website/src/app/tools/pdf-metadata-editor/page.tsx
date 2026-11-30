@@ -1,8 +1,9 @@
 import PdfMetadataEditorPage from '@/components/tools/pdf-tools/PdfMetadataEditorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'PDF Metadata Editor',
   description: 'Learn how PDF metadata stores the title, author, subject, and keywords.',
   path: '/tools/pdf-metadata-editor',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'PDF Metadata Editor', url: `${SITE_URL}/tools/pdf-metadata-editor` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'PDF Metadata Editor',
     description: 'Learn how PDF metadata stores the title, author, subject, and keywords.',
     url: `${SITE_URL}/tools/pdf-metadata-editor`,

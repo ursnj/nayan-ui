@@ -1,8 +1,9 @@
 import UtmCampaignBuilderPage from '@/components/tools/seo-tools/UtmCampaignBuilderPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'UTM Campaign URL Builder',
   description: 'Build correctly-encoded UTM campaign tracking URLs for Google Analytics with source, medium, campaign, term, and content parameters.',
   path: '/tools/utm-campaign-builder',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'UTM Campaign URL Builder', url: `${SITE_URL}/tools/utm-campaign-builder` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'UTM Campaign URL Builder',
     description: 'Build correctly-encoded UTM campaign tracking URLs for Google Analytics.',
     url: `${SITE_URL}/tools/utm-campaign-builder`,

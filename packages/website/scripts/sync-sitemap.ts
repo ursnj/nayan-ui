@@ -8,7 +8,7 @@ import { engineNavigation } from '../src/services/ui/navigation';
 import { referenceTopics } from '../src/services/ui/reference-tags';
 import { SITE_URL } from '../src/services/seo';
 import { canonicalPageAliases } from '../src/services/site-routes';
-import { toolTopics } from '../src/services/tool-topics';
+import { allToolTopics } from '../src/services/tool-topics';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = join(ROOT, 'src/app');
@@ -58,7 +58,7 @@ export function collectPublicPaths(app = APP): string[] {
     }
   }
   if (dynamic.has('/tools/topics/[topic]')) {
-    for (const { path, tools } of toolTopics) {
+    for (const { path, tools } of allToolTopics) {
       if (tools.length > 1 && tools.every(({ link }) => paths.has(link))) paths.add(path);
     }
   }

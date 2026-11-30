@@ -1,7 +1,7 @@
 import { NView } from 'nayan-ui/components';
 import Link from 'next/link';
 import { PILL_INTERACTIVE } from '@/design/system';
-import { toolTopicForTags } from '@/services/tool-topics';
+import { toolTopicForTags, toolWorkflowTopicsForTags } from '@/services/tool-topics';
 
 interface Props {
   type?: 'tools';
@@ -12,9 +12,7 @@ const TagsList = ({ type, tags }: Props) => {
   const topic = type === 'tools' ? toolTopicForTags(tags) : undefined;
   const links =
     type === 'tools'
-      ? topic
-        ? [{ href: topic.path, text: topic.title }]
-        : []
+      ? [...(topic ? [topic] : []), ...toolWorkflowTopicsForTags(tags)].map(({ path, title }) => ({ href: path, text: title }))
       : tags.map(({ sku, text }) => ({ href: `/tags/${encodeURIComponent(sku)}`, text }));
   if (!links.length) return null;
   return (

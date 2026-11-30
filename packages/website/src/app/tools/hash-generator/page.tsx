@@ -1,8 +1,9 @@
 import HashGeneratorPage from '@/components/tools/text-tools/HashGeneratorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Hash Generator',
   description: 'Generate SHA-1, SHA-256, SHA-384, and SHA-512 hashes from text.',
   path: '/tools/hash-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Hash Generator', url: `${SITE_URL}/tools/hash-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Hash Generator',
     description: 'Generate SHA-1, SHA-256, SHA-384, and SHA-512 hashes from text.',
     url: `${SITE_URL}/tools/hash-generator`,

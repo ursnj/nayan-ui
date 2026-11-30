@@ -1,8 +1,9 @@
 import HtmlToPdfPage from '@/components/tools/pdf-tools/HtmlToPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'HTML to PDF',
   description: 'Convert HTML content to PDF documents.',
   path: '/tools/html-to-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'HTML to PDF', url: `${SITE_URL}/tools/html-to-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'HTML to PDF',
     description: 'Convert HTML content to PDF documents.',
     url: `${SITE_URL}/tools/html-to-pdf`,

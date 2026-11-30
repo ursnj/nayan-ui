@@ -1,8 +1,9 @@
 import FlipImagePage from '@/components/tools/image-tools/FlipImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Flip Image',
   description: 'Flip JPG, PNG, or WebP images horizontally or vertically.',
   path: '/tools/flip-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Flip Image', url: `${SITE_URL}/tools/flip-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Flip Image',
     description: 'Flip images horizontally or vertically.',
     url: `${SITE_URL}/tools/flip-image`,

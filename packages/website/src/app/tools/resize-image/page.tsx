@@ -1,8 +1,9 @@
 import ResizeImagePage from '@/components/tools/image-tools/ResizeImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Resize Image',
   description: 'Define your dimensions by percentage or pixels, and resize your JPG, PNG, SVG, and GIF images.',
   path: '/tools/resize-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Resize Image', url: `${SITE_URL}/tools/resize-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Resize Image',
     description: 'Define your dimensions by percentage or pixels, and resize your images.',
     url: `${SITE_URL}/tools/resize-image`,

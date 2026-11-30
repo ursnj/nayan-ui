@@ -1,8 +1,9 @@
 import XmlToExcelPage from '@/components/tools/xml-tools/XmlToExcelPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'XML to Excel',
   description: 'Convert XML data to Excel (XLSX) spreadsheets.',
   path: '/tools/xml-to-excel',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'XML to Excel', url: `${SITE_URL}/tools/xml-to-excel` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'XML to Excel',
     description: 'Convert XML data to Excel (XLSX) spreadsheets.',
     url: `${SITE_URL}/tools/xml-to-excel`,

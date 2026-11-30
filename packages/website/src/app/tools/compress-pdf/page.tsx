@@ -1,8 +1,9 @@
 import CompressPdfPage from '@/components/tools/pdf-tools/CompressPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Compress PDF',
   description: 'Reduce PDF file size while preserving content quality.',
   path: '/tools/compress-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Compress PDF', url: `${SITE_URL}/tools/compress-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Compress PDF',
     description: 'Reduce PDF file size while preserving content quality.',
     url: `${SITE_URL}/tools/compress-pdf`,

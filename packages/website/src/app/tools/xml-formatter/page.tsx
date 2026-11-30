@@ -1,8 +1,9 @@
 import XmlFormatterPage from '@/components/tools/xml-tools/XmlFormatterPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'XML Formatter',
   description: 'Format and beautify XML with customizable indentation.',
   path: '/tools/xml-formatter',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'XML Formatter', url: `${SITE_URL}/tools/xml-formatter` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'XML Formatter',
     description: 'Format and beautify XML with customizable indentation.',
     url: `${SITE_URL}/tools/xml-formatter`,

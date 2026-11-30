@@ -1,8 +1,9 @@
 import OrganizePdfPage from '@/components/tools/pdf-tools/OrganizePdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Organize PDF',
   description: 'Reorder, delete, and rearrange PDF pages.',
   path: '/tools/organize-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Organize PDF', url: `${SITE_URL}/tools/organize-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Organize PDF',
     description: 'Reorder, delete, and rearrange PDF pages.',
     url: `${SITE_URL}/tools/organize-pdf`,

@@ -1,8 +1,9 @@
 import JsonDiffPage from '@/components/tools/json-tools/JsonDiffPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'JSON Diff',
   description: 'Compare two JSON objects and find differences.',
   path: '/tools/json-diff',
@@ -15,7 +16,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'JSON Diff', url: `${SITE_URL}/tools/json-diff` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'JSON Diff',
     description: 'Compare two JSON objects and find differences.',
     url: `${SITE_URL}/tools/json-diff`,

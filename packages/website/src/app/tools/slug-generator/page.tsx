@@ -1,8 +1,9 @@
 import SlugGeneratorPage from '@/components/tools/text-tools/SlugGeneratorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Slug Generator',
   description: 'Generate URL-friendly slugs from any text.',
   path: '/tools/slug-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Slug Generator', url: `${SITE_URL}/tools/slug-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Slug Generator',
     description: 'Generate URL-friendly slugs from any text.',
     url: `${SITE_URL}/tools/slug-generator`,

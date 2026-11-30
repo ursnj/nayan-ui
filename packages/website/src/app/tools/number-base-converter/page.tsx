@@ -1,8 +1,9 @@
 import NumberBaseConverterPage from '@/components/tools/dev-tools/NumberBaseConverterPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Number Base Converter',
   description: 'Convert numbers between binary, octal, decimal, and hexadecimal, with support for arbitrarily large and negative values.',
   path: '/tools/number-base-converter',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Number Base Converter', url: `${SITE_URL}/tools/number-base-converter` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Number Base Converter',
     description: 'Convert numbers between binary, octal, decimal, and hexadecimal.',
     url: `${SITE_URL}/tools/number-base-converter`,

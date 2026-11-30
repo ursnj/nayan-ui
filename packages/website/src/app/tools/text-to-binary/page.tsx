@@ -1,8 +1,9 @@
 import TextToBinaryPage from '@/components/tools/text-tools/TextToBinaryPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Text to Binary',
   description: 'Convert text to binary, hex, octal, or decimal and back.',
   path: '/tools/text-to-binary',
@@ -15,7 +16,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Text to Binary', url: `${SITE_URL}/tools/text-to-binary` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Text to Binary',
     description: 'Convert text to binary, hex, octal, or decimal and back.',
     url: `${SITE_URL}/tools/text-to-binary`,

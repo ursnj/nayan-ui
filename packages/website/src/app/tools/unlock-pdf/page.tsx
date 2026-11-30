@@ -1,8 +1,9 @@
 import UnlockPdfPage from '@/components/tools/pdf-tools/UnlockPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Unlock PDF',
   description: 'Remove password protection from PDF files. Decrypt and save unprotected copies.',
   path: '/tools/unlock-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Unlock PDF', url: `${SITE_URL}/tools/unlock-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Unlock PDF',
     description: 'Remove password protection from PDF files.',
     url: `${SITE_URL}/tools/unlock-pdf`,

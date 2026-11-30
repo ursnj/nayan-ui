@@ -1,8 +1,9 @@
 import RotateImagePage from '@/components/tools/image-tools/RotateImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Rotate Image',
   description: 'Rotate or flip JPG, PNG, or GIF images individually or in bulk.',
   path: '/tools/rotate-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Rotate Image', url: `${SITE_URL}/tools/rotate-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Rotate Image',
     description: 'Rotate or flip JPG, PNG, or GIF images individually or in bulk.',
     url: `${SITE_URL}/tools/rotate-image`,

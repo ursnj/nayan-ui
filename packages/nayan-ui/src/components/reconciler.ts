@@ -11,6 +11,11 @@ interface Instance {
   props: Record<string, unknown>;
   children: Instance[];
   hidden?: boolean;
+  serialized?: {
+    id: string;
+    props: Record<string, unknown>;
+    handlers: Record<string, unknown>;
+  };
 }
 
 interface Container {
@@ -63,17 +68,27 @@ function insert(parent: { children: Instance[] }, child: Instance, before: Insta
 }
 
 function serialize(children: Instance[], handlers: Map<string, Record<string, unknown>>): ComponentNode[] {
-  return children
-    .filter((c) => !c.hidden && c.kind !== 'script' && c.kind !== 'style')
-    .map((c) => {
-      const id = typeof c.props.id === 'string' ? c.props.id : c.id;
-      handlers.set(id, { ...c.props, __uiKind: c.kind });
+  const nodes: ComponentNode[] = [];
+  for (const child of children) {
+    if (child.hidden || child.kind === 'script' || child.kind === 'style') continue;
+    if (!child.serialized) {
       const props = Object.fromEntries(
-        Object.entries(c.props).filter(([key, value]) => key !== 'children' && key !== 'ref' && typeof value !== 'function')
+        Object.entries(child.props).filter(([key, value]) => key !== 'children' && key !== 'ref' && typeof value !== 'function')
       );
-      if (typeof c.props.onVisibleChange === 'function') props.observedVisible = true;
-      return { id, kind: c.kind, props, children: serialize(c.children, handlers) };
-    });
+      if (typeof child.props.onVisibleChange === 'function') props.observedVisible = true;
+      child.serialized = {
+        id: typeof child.props.id === 'string' ? child.props.id : child.id,
+        props,
+        handlers: { ...child.props, __uiKind: child.kind }
+      };
+    }
+    // Keyed rows retain their host instance as the window moves. Reuse its already
+    // filtered props, while walking the live children to reflect inserts and removals.
+    const { id, props, handlers: callbacks } = child.serialized;
+    handlers.set(id, callbacks);
+    nodes.push({ id, kind: child.kind, props, children: serialize(child.children, handlers) });
+  }
+  return nodes;
 }
 
 const config: Config = {
@@ -114,9 +129,11 @@ const config: Config = {
   detachDeletedInstance: noop,
   commitUpdate: (instance, _kind, _old, props) => {
     instance.props = props;
+    instance.serialized = undefined;
   },
   commitTextUpdate: (instance, _old, text) => {
     instance.props = { text };
+    instance.serialized = undefined;
   },
   resetTextContent: (instance) => {
     instance.children = [];

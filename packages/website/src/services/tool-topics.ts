@@ -1,4 +1,6 @@
 import { toolsSidebarItems, type SidebarItem } from './Utils';
+import { findToolGuide } from './tool-guides';
+import { toolWorkflows, type ToolWorkflowId } from './tool-workflows';
 
 const definitions = [
   {
@@ -95,17 +97,36 @@ for (const item of toolsSidebarItems) {
 
 export const toolTopics = definitions.map((topic) => ({
   ...topic,
+  isWorkflow: false,
   path: `/tools/topics/${topic.id}`,
   tools: itemsByHeading.get(topic.title) ?? []
 }));
 
-export const findToolTopic = (id: string) => toolTopics.find((topic) => topic.id === id);
+const tools = toolTopics.flatMap((topic) => topic.tools);
 
-const topicByTags = new Map<ReadonlyArray<{ sku: string; text: string }>, (typeof toolTopics)[number]>();
+export const toolWorkflowTopics = (Object.keys(toolWorkflows) as ToolWorkflowId[]).map((id) => ({
+  ...toolWorkflows[id],
+  id,
+  isWorkflow: true,
+  path: `/tools/topics/${id}`,
+  tools: tools.filter(({ link }) => findToolGuide(link)?.topics.includes(id))
+}));
+
+export const allToolTopics = [...toolTopics, ...toolWorkflowTopics];
+export const findToolTopic = (id: string) => allToolTopics.find((topic) => topic.id === id);
+
+type Tags = ReadonlyArray<{ sku: string; text: string }>;
+const topicByTags = new Map<Tags, (typeof toolTopics)[number]>();
+const workflowTopicsByTags = new Map<Tags, (typeof toolWorkflowTopics)[number][]>();
 for (const topic of toolTopics) {
-  for (const { tags } of topic.tools) {
-    if (tags) topicByTags.set(tags, topic);
+  for (const { link, tags } of topic.tools) {
+    if (tags) {
+      topicByTags.set(tags, topic);
+      const workflows = findToolGuide(link)?.topics;
+      if (workflows) workflowTopicsByTags.set(tags, toolWorkflowTopics.filter(({ id }) => workflows.includes(id)));
+    }
   }
 }
 
-export const toolTopicForTags = (tags: ReadonlyArray<{ sku: string; text: string }>) => topicByTags.get(tags);
+export const toolTopicForTags = (tags: Tags) => topicByTags.get(tags);
+export const toolWorkflowTopicsForTags = (tags: Tags) => workflowTopicsByTags.get(tags) ?? [];

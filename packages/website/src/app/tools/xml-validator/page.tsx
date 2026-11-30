@@ -1,8 +1,9 @@
 import XmlValidatorPage from '@/components/tools/xml-tools/XmlValidatorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'XML Validator',
   description: 'Validate XML syntax and analyze document structure.',
   path: '/tools/xml-validator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'XML Validator', url: `${SITE_URL}/tools/xml-validator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'XML Validator',
     description: 'Validate XML syntax and analyze document structure.',
     url: `${SITE_URL}/tools/xml-validator`,

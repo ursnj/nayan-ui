@@ -1,8 +1,9 @@
 import YamlToJsonPage from '@/components/tools/json-tools/YamlToJsonPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'YAML to JSON',
   description: 'Convert YAML to JSON format for APIs and configs.',
   path: '/tools/yaml-to-json',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'YAML to JSON', url: `${SITE_URL}/tools/yaml-to-json` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'YAML to JSON',
     description: 'Convert YAML to JSON format for APIs and configs.',
     url: `${SITE_URL}/tools/yaml-to-json`,

@@ -216,10 +216,10 @@ public class EngineSurfaceView extends SurfaceView implements SurfaceHolder.Call
       lastDrawingEvent = frameTimeNanos;
       byte[] data = nativeDrawingEvent(drawingId);
       if (data != null) {
-        String state = new String(data, StandardCharsets.UTF_8);
+        String state = new String(data, 1, data.length - 1, StandardCharsets.UTF_8);
         ReactContext context = (ReactContext)getContext();
         EventDispatcher dispatcher = UIManagerHelper.getEventDispatcherForReactTag(context, getId());
-        if (dispatcher != null) dispatcher.dispatchEvent(new DrawingChangeEvent(UIManagerHelper.getSurfaceId(context), getId(), drawingId, state));
+        if (dispatcher != null) dispatcher.dispatchEvent(new DrawingChangeEvent(UIManagerHelper.getSurfaceId(context), getId(), drawingId, state, data[0] != 0));
       }
     }
     Choreographer.getInstance().postFrameCallback(this);
@@ -227,9 +227,15 @@ public class EngineSurfaceView extends SurfaceView implements SurfaceHolder.Call
   static final class DrawingChangeEvent extends Event<DrawingChangeEvent> {
     private final String state;
     private final int document;
-    DrawingChangeEvent(int surface, int view, int document, String state) { super(surface, view); this.document = document; this.state = state; }
+    private final boolean hasEvents;
+    DrawingChangeEvent(int surface, int view, int document, String state, boolean hasEvents) {
+      super(surface, view);
+      this.document = document;
+      this.state = state;
+      this.hasEvents = hasEvents;
+    }
     @Override public String getEventName() { return "topDrawingChange"; }
-    @Override public boolean canCoalesce() { return true; }
+    @Override public boolean canCoalesce() { return !hasEvents; }
     @Override protected WritableMap getEventData() { WritableMap data = Arguments.createMap(); data.putString("state", state); data.putInt("documentId", document); return data; }
   }
   @Override public void onWindowFocusChanged(boolean focused) {

@@ -69,9 +69,20 @@ pub extern "C" fn engine_drawing_present(id: i32, surface: i32, width: f32, heig
 /// Null means there is no state change; callers do no JSON or bridge work for live samples.
 #[unsafe(no_mangle)]
 pub extern "C" fn engine_drawing_take_event(id: i32) -> *mut c_char {
-    crate::render::document::event(id)
-        .and_then(|value| CString::new(value.to_string()).ok())
-        .map_or(std::ptr::null_mut(), CString::into_raw)
+    unsafe { engine_drawing_take_event_with_flags(id, std::ptr::null_mut()) }
+}
+
+/// # Safety
+/// `has_events` must be null or point to a writable byte.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_drawing_take_event_with_flags(id: i32, has_events: *mut u8) -> *mut c_char {
+    let Some((wire, queued)) = crate::render::document::event(id) else {
+        return std::ptr::null_mut();
+    };
+    if !has_events.is_null() {
+        unsafe { *has_events = u8::from(queued) };
+    }
+    CString::new(wire).map_or(std::ptr::null_mut(), CString::into_raw)
 }
 
 #[unsafe(no_mangle)]

@@ -1,8 +1,9 @@
 import ExtractImagesFromPdfPage from '@/components/tools/pdf-tools/ExtractImagesFromPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Extract Images from PDF',
   description: 'Find and extract every embedded image from a PDF and download them all as a ZIP.',
   path: '/tools/extract-images-from-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Extract Images from PDF', url: `${SITE_URL}/tools/extract-images-from-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Extract Images from PDF',
     description: 'Find and extract every embedded image from a PDF and download them all as a ZIP.',
     url: `${SITE_URL}/tools/extract-images-from-pdf`,

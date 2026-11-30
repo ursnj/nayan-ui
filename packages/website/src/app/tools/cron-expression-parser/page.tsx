@@ -1,8 +1,9 @@
 import CronExpressionParserPage from '@/components/tools/dev-tools/CronExpressionParserPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Cron Expression Parser',
   description: 'Learn how to read cron fields and verify a schedule against expected run times.',
   path: '/tools/cron-expression-parser',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Cron Expression Parser', url: `${SITE_URL}/tools/cron-expression-parser` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Cron Expression Parser',
     description: 'Learn how to read cron fields and verify a schedule against expected run times.',
     url: `${SITE_URL}/tools/cron-expression-parser`,

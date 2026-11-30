@@ -1,8 +1,9 @@
 import SerpSnippetPreviewPage from '@/components/tools/seo-tools/SerpSnippetPreviewPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Google SERP Snippet Preview',
   description: 'Learn how to write clear title tags and meta descriptions for search results.',
   path: '/tools/serp-snippet-preview',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Google SERP Snippet Preview', url: `${SITE_URL}/tools/serp-snippet-preview` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Google SERP Snippet Preview',
     description: 'Learn how to write clear title tags and meta descriptions for search results.',
     url: `${SITE_URL}/tools/serp-snippet-preview`,

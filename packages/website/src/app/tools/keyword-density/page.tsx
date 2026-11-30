@@ -1,8 +1,9 @@
 import KeywordDensityPage from '@/components/tools/seo-tools/KeywordDensityPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Keyword Density Analyzer',
   description: 'Analyze keyword frequency and density in your content for SEO optimization.',
   path: '/tools/keyword-density',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Keyword Density Analyzer', url: `${SITE_URL}/tools/keyword-density` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Keyword Density Analyzer',
     description: 'Analyze keyword frequency and density in your content for SEO optimization.',
     url: `${SITE_URL}/tools/keyword-density`,

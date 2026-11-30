@@ -1,8 +1,9 @@
 import Rot13CaesarCipherPage from '@/components/tools/text-tools/Rot13CaesarCipherPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'ROT13 / Caesar Cipher',
   description: 'Encode or decode text with a classic Caesar cipher, including ROT13. Choose any shift from 1 to 25.',
   path: '/tools/rot13-caesar-cipher',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'ROT13 / Caesar Cipher', url: `${SITE_URL}/tools/rot13-caesar-cipher` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'ROT13 / Caesar Cipher',
     description: 'Encode or decode text with a classic Caesar cipher, including ROT13.',
     url: `${SITE_URL}/tools/rot13-caesar-cipher`,

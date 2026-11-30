@@ -70,6 +70,7 @@ pub struct Semantic {
     heading_level: Option<u8>,
     value: Value,
     disabled: bool,
+    #[serde(serialize_with = "serialize_points")]
     rect: [f32; 4],
     #[serde(skip)]
     focus_id: egui::Id,
@@ -98,6 +99,35 @@ pub struct Semantic {
     value_label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     editor: Option<Value>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Snapshot<'a> {
+    revision: u64,
+    focused: Option<&'a str>,
+    selection_text: &'a str,
+    cursor: &'a str,
+    nodes: &'a [Semantic],
+    input_fields: &'a [String],
+    events: &'a [Value],
+    #[serde(serialize_with = "serialize_rectangles")]
+    overlays: BTreeMap<&'a str, [f32; 4]>,
+    #[serde(serialize_with = "serialize_rectangles")]
+    overlay_clips: BTreeMap<&'a str, [f32; 4]>,
+    image_requests: Vec<image::Request<'a>>,
+    priority_images_pending: bool,
+    #[serde(serialize_with = "serialize_points")]
+    content_size: [f32; 2],
+}
+
+// Match the f64 representation used by commands that return a JSON Value.
+fn serialize_points<S: serde::Serializer, const N: usize>(points: &[f32; N], serializer: S) -> Result<S::Ok, S::Error> {
+    points.map(f64::from).as_slice().serialize(serializer)
+}
+
+fn serialize_rectangles<S: serde::Serializer>(rects: &BTreeMap<&str, [f32; 4]>, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(rects.iter().map(|(id, rect)| (id, rect.map(f64::from))))
 }
 
 #[derive(Default)]
@@ -931,10 +961,25 @@ impl ComponentDocument {
     }
 
     pub fn snapshot(&self) -> Value {
-        let overlays = self.overlay_bounds();
+        serde_json::to_value(self.snapshot_data()).expect("UI snapshot serializes")
+    }
+
+    fn snapshot_data(&self) -> Snapshot<'_> {
         let focused = self.context.memory(|memory| memory.focused());
-        let focused = self.semantics.iter().find(|node| Some(node.focus_id) == focused).map(|node| &node.id);
-        json!({"revision": self.revision, "focused":focused,"selectionText":self.selection.text,"cursor": if self.cursor.is_empty() { "default" } else { self.cursor }, "nodes": self.semantics, "inputFields": self.input_fields, "events": self.events, "overlays": overlays,"overlayClips":self.overlay_clips(),"imageRequests":self.images.requests(),"priorityImagesPending":self.images.priority_pending(),"contentSize":self.content_size})
+        Snapshot {
+            revision: self.revision,
+            focused: self.semantics.iter().find(|node| Some(node.focus_id) == focused).map(|node| node.id.as_str()),
+            selection_text: &self.selection.text,
+            cursor: if self.cursor.is_empty() { "default" } else { self.cursor },
+            nodes: &self.semantics,
+            input_fields: &self.input_fields,
+            events: &self.events,
+            overlays: self.overlay_bounds(),
+            overlay_clips: self.overlay_clips(),
+            image_requests: self.images.request_data(),
+            priority_images_pending: self.images.priority_pending(),
+            content_size: self.content_size,
+        }
     }
 
     fn drain_image_events(&mut self) {

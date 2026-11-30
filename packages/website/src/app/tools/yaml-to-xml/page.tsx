@@ -1,8 +1,9 @@
 import YamlToXmlPage from '@/components/tools/xml-tools/YamlToXmlPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'YAML to XML',
   description: 'Convert YAML configuration files to well-formed XML, including nested mappings and lists.',
   path: '/tools/yaml-to-xml',
@@ -15,7 +16,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'YAML to XML', url: `${SITE_URL}/tools/yaml-to-xml` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'YAML to XML',
     description: 'Convert YAML configuration files to well-formed XML.',
     url: `${SITE_URL}/tools/yaml-to-xml`,

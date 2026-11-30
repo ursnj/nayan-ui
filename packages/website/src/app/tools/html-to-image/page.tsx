@@ -4,15 +4,17 @@ import JsonLd from '@/components/helpers/JsonLd';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
 import { DocsIntro } from '@/design/Primitives';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 import { getMenuItem } from '@/services/Utils';
 
 const path = '/tools/html-to-image';
 const { title, description, tags } = getMenuItem(path)!;
 const url = SITE_URL + path;
 
-export const metadata = buildPageMetadata({ title, description, path });
+export const metadata = buildToolPageMetadata({ title, description, path });
 
 const schemas = [
   buildBreadcrumbSchema([
@@ -20,7 +22,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: title, url }
   ]),
-  buildTechArticleSchema({ title, description, url })
+  buildToolArticleSchema({ title, description, url })
 ];
 
 export default function HtmlToImagePage() {
@@ -51,6 +53,8 @@ export default function HtmlToImagePage() {
             Image format guide
           </Link>
         </SubHeader>
+        <ToolGuide slug="html-to-image" />
+
         {tags?.length && (
           <SubHeader title="Tags">
             <TagsList type="tools" tags={tags} />

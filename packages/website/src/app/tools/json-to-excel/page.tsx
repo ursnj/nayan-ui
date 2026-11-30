@@ -1,8 +1,9 @@
 import JsonToExcelPage from '@/components/tools/json-tools/JsonToExcelPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'JSON to Excel',
   description: 'Convert JSON data to Excel (XLSX) spreadsheets.',
   path: '/tools/json-to-excel',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'JSON to Excel', url: `${SITE_URL}/tools/json-to-excel` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'JSON to Excel',
     description: 'Convert JSON data to Excel (XLSX) spreadsheets.',
     url: `${SITE_URL}/tools/json-to-excel`,

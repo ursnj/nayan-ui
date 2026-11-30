@@ -1,8 +1,9 @@
 import RotatePdfPage from '@/components/tools/pdf-tools/RotatePdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Rotate PDF',
   description: 'Rotate PDF pages by 90°, 180°, or 270°.',
   path: '/tools/rotate-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Rotate PDF', url: `${SITE_URL}/tools/rotate-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Rotate PDF',
     description: 'Rotate PDF pages by 90°, 180°, or 270°.',
     url: `${SITE_URL}/tools/rotate-pdf`,

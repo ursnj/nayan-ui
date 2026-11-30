@@ -1,8 +1,9 @@
 import SitemapPage from '@/components/tools/seo-tools/SitemapPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Sitemap Generator',
   description: 'Create XML sitemaps with URLs, change frequency, and priority settings.',
   path: '/tools/sitemap-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Sitemap Generator', url: `${SITE_URL}/tools/sitemap-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Sitemap Generator',
     description: 'Create XML sitemaps with URLs, change frequency, and priority settings.',
     url: `${SITE_URL}/tools/sitemap-generator`,

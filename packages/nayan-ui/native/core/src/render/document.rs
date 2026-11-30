@@ -4,7 +4,7 @@ use serde_json::Value;
 #[cfg(any(feature = "components", feature = "drawing"))]
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex},
+    sync::{Arc, LazyLock, Mutex},
 };
 
 #[cfg(any(feature = "components", feature = "drawing"))]
@@ -18,7 +18,9 @@ enum Document {
 #[cfg(any(feature = "components", feature = "drawing"))]
 struct Registry {
     next: i32,
-    documents: HashMap<i32, Document>,
+    documents: HashMap<i32, Arc<Mutex<Document>>>,
+    #[cfg(all(feature = "games", feature = "drawing"))]
+    drawings: std::collections::HashSet<i32>,
 }
 
 #[cfg(any(feature = "components", feature = "drawing"))]
@@ -26,6 +28,8 @@ static DOCUMENTS: LazyLock<Mutex<Registry>> = LazyLock::new(|| {
     Mutex::new(Registry {
         next: 500_000,
         documents: HashMap::new(),
+        #[cfg(all(feature = "games", feature = "drawing"))]
+        drawings: Default::default(),
     })
 });
 
@@ -34,7 +38,11 @@ fn insert(document: Document) -> Result<i32, String> {
     let mut registry = DOCUMENTS.lock().map_err(|_| "Surface registry unavailable")?;
     let id = registry.next;
     registry.next = id.checked_add(1).ok_or("Surface identifiers exhausted")?;
-    registry.documents.insert(id, document);
+    #[cfg(all(feature = "games", feature = "drawing"))]
+    if matches!(&document, Document::Drawing(_)) {
+        registry.drawings.insert(id);
+    }
+    registry.documents.insert(id, Arc::new(Mutex::new(document)));
     Ok(id)
 }
 
@@ -60,23 +68,41 @@ pub(crate) fn with_art<T>(id: i32, f: impl FnOnce(&mut crate::drawing::Document)
 
 pub(crate) fn destroy(id: i32) {
     #[cfg(any(feature = "components", feature = "drawing"))]
-    if let Ok(mut registry) = DOCUMENTS.lock() {
-        registry.documents.remove(&id);
+    {
+        // Destructors can release textures and other shared resources.
+        let removed = DOCUMENTS.lock().ok().and_then(|mut registry| {
+            #[cfg(all(feature = "games", feature = "drawing"))]
+            registry.drawings.remove(&id);
+            registry.documents.remove(&id)
+        });
+        drop(removed);
     }
     let _ = id;
 }
 
 #[cfg(any(feature = "components", feature = "drawing"))]
+fn lookup(id: i32) -> Option<Arc<Mutex<Document>>> {
+    DOCUMENTS.lock().ok()?.documents.get(&id).cloned()
+}
+
+#[cfg(any(feature = "components", feature = "drawing"))]
 fn with<T>(id: i32, f: impl FnOnce(&mut Document) -> T) -> Option<T> {
-    DOCUMENTS.lock().ok()?.documents.get_mut(&id).map(f)
+    let document = lookup(id)?;
+    let mut document = document.lock().ok()?;
+    Some(f(&mut document))
 }
 
 /// Refresh drawing textures before the game renderer takes its own lock.
 #[cfg(all(feature = "games", feature = "drawing"))]
 pub(crate) fn sync_textures() {
-    if let Ok(mut registry) = DOCUMENTS.lock() {
-        for entry in registry.documents.values_mut() {
-            match entry {
+    let documents: Vec<_> = match DOCUMENTS.lock() {
+        Ok(registry) => registry.drawings.iter().filter_map(|id| registry.documents.get(id)).cloned().collect(),
+        Err(_) => return,
+    };
+    for document in documents {
+        // Keep the previous GPU texture for this frame if the drawing is busy.
+        if let Ok(mut entry) = document.try_lock() {
+            match &mut *entry {
                 Document::Drawing(art) => art.sync_texture(),
                 #[cfg(feature = "components")]
                 Document::Components(_) => {}
@@ -121,6 +147,10 @@ pub(crate) fn command(id: i32, value: Value) -> Result<Value, String> {
             #[cfg(all(feature = "components", feature = "drawing"))]
             if matches!(document, Document::Drawing(_)) && value["op"] == "components" && value["action"] == "tree" {
                 *document = Document::Components(Box::default());
+                #[cfg(feature = "games")]
+                if let Ok(mut registry) = DOCUMENTS.lock() {
+                    registry.drawings.remove(&id);
+                }
             }
             match document {
                 #[cfg(feature = "drawing")]
@@ -160,26 +190,66 @@ macro_rules! route {
 route!(touch(phase: i32, x: f32, y: f32, pressure: f32) -> () = (), |art: &mut crate::drawing::Document| art.touch(phase, x, y, pressure), |ui: &mut crate::components::surface::Surface| ui.touch(phase, x, y));
 route!(transform(dx: f32, dy: f32, scale: f32) -> () = (), |art: &mut crate::drawing::Document| art.transform(dx, dy, scale), |ui: &mut crate::components::surface::Surface| ui.scroll(dx, dy));
 route!(invalidate() -> () = (), crate::drawing::Document::invalidate, crate::components::surface::Surface::invalidate);
-route!(event() -> Option<Value> = None, crate::drawing::Document::take_event, crate::components::surface::Surface::take_event);
+route!(event() -> Option<(String, bool)> = None,
+    |art: &mut crate::drawing::Document| art.take_event().map(|value| (value.to_string(), false)),
+    crate::components::surface::Surface::take_frame_update);
 pub(crate) fn present(id: i32, surface: i32, width: f32, height: f32, color: u32) -> Result<bool, String> {
     let _ = (id, surface, width, height, color);
     #[cfg(any(feature = "components", feature = "drawing"))]
-    if let Ok(mut registry) = DOCUMENTS.lock() {
+    if let Some(document) = lookup(id) && let Ok(mut locked) = document.lock() {
         #[cfg(feature = "components")]
-        if matches!(registry.documents.get(&id), Some(Document::Components(_))) {
+        if matches!(&*locked, Document::Components(_)) {
             // Layout and input take the document lock. GPU uploads and eglSwapBuffers can
             // wait on the driver, so release it before presenting the prepared frame.
             return super::draw_components(surface, width, height, move |new_target, ratio| {
-                let Some(Document::Components(ui)) = registry.documents.get_mut(&id) else { unreachable!() };
+                let ui = match &mut *locked {
+                    Document::Components(ui) => ui,
+                    #[cfg(feature = "drawing")]
+                    Document::Drawing(_) => unreachable!(),
+                };
                 let frame = ui.frame(width, height, ratio, new_target);
-                drop(registry);
+                drop(locked);
                 frame
             });
         }
         #[cfg(feature = "drawing")]
-        if let Some(Document::Drawing(art)) = registry.documents.get_mut(&id) {
+        if let Document::Drawing(art) = &mut *locked {
             return art.present_rgb(surface, width, height, [(color >> 16) as u8, (color >> 8) as u8, color as u8]);
         }
     }
     Ok(false)
+}
+
+#[cfg(all(test, feature = "components"))]
+mod tests {
+    use super::*;
+    use std::{sync::mpsc, thread, time::Duration};
+
+    #[test]
+    fn a_busy_document_leaves_other_surfaces_and_the_registry_available() {
+        let busy = create_component().unwrap();
+        let other = create_component().unwrap();
+        let (entered, waiting) = mpsc::channel();
+        let (release, blocked) = mpsc::channel();
+        let (finished, observed) = mpsc::channel();
+        thread::scope(|scope| {
+            scope.spawn(move || {
+                with(busy, |_| {
+                    entered.send(()).unwrap();
+                    blocked.recv().unwrap();
+                }).unwrap();
+            });
+            waiting.recv().unwrap();
+            scope.spawn(move || {
+                assert!(with(other, |_| {}).is_some());
+                destroy(other);
+                assert!(with(other, |_| {}).is_none());
+                finished.send(()).unwrap();
+            });
+            let result = observed.recv_timeout(Duration::from_secs(2));
+            release.send(()).unwrap();
+            result.expect("another document must complete while the first is locked");
+        });
+        destroy(busy);
+    }
 }

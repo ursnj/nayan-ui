@@ -70,12 +70,12 @@ import {
 import Link from 'next/link';
 import { starterCliCode, starterCliNote } from '@/services/GamesCodeBlocks';
 import { DocsIntro } from '@/design/Primitives';
-import { ACCENT_SOFT, BUTTON_SMALL, CARD, CARD_INTERACTIVE, GRID_GAP, H3 } from '@/design/system';
+import { ACCENT_SOFT, BUTTON_SMALL, CARD, CARD_INTERACTIVE, GRID_GAP, H3, PILL_INTERACTIVE } from '@/design/system';
 import Code from '@/components/helpers/Code';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import { REPO_URL } from '@/services/seo';
-import { findToolTopic } from '@/services/tool-topics';
+import { findToolTopic, toolWorkflowTopics } from '@/services/tool-topics';
 
 const SEO_TOOLS = [
   {
@@ -785,6 +785,16 @@ const DevtoolsMain = () => {
           <ArrowUpRight aria-hidden size={15} />
         </NView>
       </NView>
+
+      <SubHeader title="Browse by workflow">
+        <NView tag="ul" className="flex flex-wrap gap-2">
+          {toolWorkflowTopics.map(({ path, title }) => (
+            <NView tag="li" key={path}>
+              <Link href={path} prefetch={false} className={PILL_INTERACTIVE}>{title}</Link>
+            </NView>
+          ))}
+        </NView>
+      </SubHeader>
 
       {TOOL_GROUPS.map(({ id, label, description, tone, tools }) => (
         <SubHeader

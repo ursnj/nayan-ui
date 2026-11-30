@@ -1,8 +1,9 @@
 import CropImagePage from '@/components/tools/image-tools/CropImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Crop Image',
   description: 'Learn how to crop images using pixel coordinates and aspect ratios.',
   path: '/tools/crop-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Crop Image', url: `${SITE_URL}/tools/crop-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Crop Image',
     description: 'Learn how to crop images using pixel coordinates and aspect ratios.',
     url: `${SITE_URL}/tools/crop-image`,

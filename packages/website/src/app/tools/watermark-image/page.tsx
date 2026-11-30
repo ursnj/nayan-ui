@@ -1,8 +1,9 @@
 import WatermarkImagePage from '@/components/tools/image-tools/WatermarkImagePage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Watermark Image',
   description: 'Learn how to add text or logo watermarks using placement, typography, and opacity.',
   path: '/tools/watermark-image',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Watermark Image', url: `${SITE_URL}/tools/watermark-image` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Watermark Image',
     description: 'Learn how to add text or logo watermarks using placement, typography, and opacity.',
     url: `${SITE_URL}/tools/watermark-image`,

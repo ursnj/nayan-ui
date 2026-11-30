@@ -1,8 +1,9 @@
 import PasswordGeneratorPage from '@/components/tools/dev-tools/PasswordGeneratorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Password Generator',
   description: 'Generate strong, cryptographically secure passwords with customizable length and character sets.',
   path: '/tools/password-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Password Generator', url: `${SITE_URL}/tools/password-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Password Generator',
     description: 'Generate strong, cryptographically secure passwords with customizable length and character sets.',
     url: `${SITE_URL}/tools/password-generator`,

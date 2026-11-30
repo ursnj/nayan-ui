@@ -1,8 +1,9 @@
 import WordCounterPage from '@/components/tools/text-tools/WordCounterPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Word Counter',
   description: 'Analyze word frequency and vocabulary density.',
   path: '/tools/word-counter',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Word Counter', url: `${SITE_URL}/tools/word-counter` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Word Counter',
     description: 'Analyze word frequency and vocabulary density.',
     url: `${SITE_URL}/tools/word-counter`,

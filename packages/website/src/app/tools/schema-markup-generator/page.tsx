@@ -1,8 +1,9 @@
 import SchemaMarkupGeneratorPage from '@/components/tools/seo-tools/SchemaMarkupGeneratorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Schema Markup Generator',
   description: 'Generate valid JSON-LD structured data for FAQ, Article, Product, Local Business, and Breadcrumb schema types.',
   path: '/tools/schema-markup-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Schema Markup Generator', url: `${SITE_URL}/tools/schema-markup-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Schema Markup Generator',
     description: 'Generate valid JSON-LD structured data for FAQ, Article, Product, Local Business, and Breadcrumb schema types.',
     url: `${SITE_URL}/tools/schema-markup-generator`,

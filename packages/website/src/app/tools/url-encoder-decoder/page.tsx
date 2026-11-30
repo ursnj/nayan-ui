@@ -1,8 +1,9 @@
 import UrlEncoderDecoderPage from '@/components/tools/seo-tools/UrlEncoderDecoderPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'URL Encoder/Decoder',
   description: 'Encode and decode URLs with encodeURIComponent and encodeURI.',
   path: '/tools/url-encoder-decoder',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'URL Encoder/Decoder', url: `${SITE_URL}/tools/url-encoder-decoder` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'URL Encoder/Decoder',
     description: 'Encode and decode URLs with encodeURIComponent and encodeURI.',
     url: `${SITE_URL}/tools/url-encoder-decoder`,

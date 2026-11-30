@@ -1,8 +1,9 @@
 import LetterFrequencyAnalyzerPage from '@/components/tools/text-tools/LetterFrequencyAnalyzerPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Letter Frequency Analyzer',
   description: 'Analyze how often each letter appears in your text, with counts and percentages for every letter A-Z.',
   path: '/tools/letter-frequency-analyzer',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Letter Frequency Analyzer', url: `${SITE_URL}/tools/letter-frequency-analyzer` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Letter Frequency Analyzer',
     description: 'Analyze how often each letter appears in your text, with counts and percentages for every letter A-Z.',
     url: `${SITE_URL}/tools/letter-frequency-analyzer`,

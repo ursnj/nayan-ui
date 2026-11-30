@@ -1,8 +1,9 @@
 import OpenGraphPreviewPage from '@/components/tools/seo-tools/OpenGraphPreviewPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Open Graph Preview',
   description: 'Learn how to review Open Graph and social card metadata before sharing a page.',
   path: '/tools/open-graph-preview',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Open Graph Preview', url: `${SITE_URL}/tools/open-graph-preview` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Open Graph Preview',
     description: 'Learn how to review Open Graph and social card metadata before sharing a page.',
     url: `${SITE_URL}/tools/open-graph-preview`,

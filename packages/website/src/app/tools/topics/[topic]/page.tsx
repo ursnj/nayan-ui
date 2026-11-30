@@ -7,14 +7,15 @@ import SubHeader from '@/components/helpers/SubHeader';
 import { DocsIntro } from '@/design/Primitives';
 import { CARD_INTERACTIVE, H4_CARD } from '@/design/system';
 import { SITE_URL, buildBreadcrumbSchema, buildCollectionSchema, buildPageMetadata } from '@/services/seo';
-import { findToolTopic, toolTopics } from '@/services/tool-topics';
+import { findToolGuide } from '@/services/tool-guides';
+import { allToolTopics, findToolTopic } from '@/services/tool-topics';
 
 export const dynamicParams = false;
 
 type Props = { params: Promise<{ topic: string }> };
 
 export function generateStaticParams() {
-  return toolTopics.map(({ id }) => ({ topic: id }));
+  return allToolTopics.map(({ id }) => ({ topic: id }));
 }
 
 async function getTopic({ params }: Props) {
@@ -22,12 +23,12 @@ async function getTopic({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props) {
-  const { title, description, path } = await getTopic(props);
-  return buildPageMetadata({ title: `${title} and Guides`, description, path, bannerFor: '/tools', ogType: 'website' });
+  const { title, description, path, isWorkflow } = await getTopic(props);
+  return buildPageMetadata({ title: isWorkflow ? title : `${title} and Guides`, description, path, bannerFor: '/tools', ogType: 'website' });
 }
 
 export default async function ToolTopicPage(props: Props) {
-  const { title, description, path, tools, workflow } = await getTopic(props);
+  const { title, description, path, tools, workflow, isWorkflow } = await getTopic(props);
   const entries = tools.map(({ title, link }) => ({ title, path: link }));
   return (
     <>
@@ -61,7 +62,7 @@ export default async function ToolTopicPage(props: Props) {
             })}
           </NView>
         </SubHeader>
-        <SubHeader title="All guides">
+        <SubHeader title={isWorkflow ? 'Tools for this workflow' : 'All guides'}>
           <NView tag="ul" className="grid gap-3 sm:grid-cols-2">
             {tools.map(({ title, link, description }) => (
               <NView key={link} tag="li">
@@ -70,7 +71,7 @@ export default async function ToolTopicPage(props: Props) {
                     {title}
                   </NText>
                   <NText tag="p" className="mt-1 text-sm text-muted">
-                    {description}
+                    {isWorkflow ? findToolGuide(link)?.description ?? description : description}
                   </NText>
                 </Link>
               </NView>

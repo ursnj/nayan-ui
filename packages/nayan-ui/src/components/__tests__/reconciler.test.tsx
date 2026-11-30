@@ -63,13 +63,16 @@ test('keyed children retain their IDs when moved or updated', async () => {
       throw error;
     }
   );
-  renderer.render([<NText key="a">A</NText>, <NText key="b">B</NText>]);
+  const stable = <NText key="a">A</NText>;
+  renderer.render([stable, <NText key="b">B</NText>]);
   await flush();
   const first = nodes.map((n) => n.id);
-  renderer.render([<NText key="b">B2</NText>, <NText key="a">A</NText>]);
+  const retained = nodes[0]?.props;
+  renderer.render([<NText key="b">B2</NText>, stable]);
   await flush();
   expect(nodes.map((n) => n.id)).toEqual([first[1]!, first[0]!]);
   expect(nodes[0]?.children[0]?.props.text).toBe('B2');
+  expect(nodes[1]?.props).toBe(retained);
   renderer.dispose();
   await flush();
 });

@@ -1,6 +1,7 @@
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
 import { cssGradientGeneratorTags } from '@/services/Tags';
 import { CssGradientGeneratorContent } from './DevToolsContent';
 import CssGradientGenerator from './CssGradientGenerator';
@@ -11,6 +12,8 @@ const CssGradientGeneratorPage = () => {
       <CssGradientGenerator />
 
       <CssGradientGeneratorContent />
+
+      <ToolGuide slug="css-gradient-generator" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={cssGradientGeneratorTags} />

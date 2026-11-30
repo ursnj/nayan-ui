@@ -1205,7 +1205,40 @@
     <loc>https://www.nayanui.com/tools/topics/ai-tools</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tools/topics/api-payloads</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/campaign-links</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/config-conversion</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/copy-editing</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/crawl-and-index</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/data-validation</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/developer-debugging</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tools/topics/developer-tools</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/documents-to-pdf</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/frontend-assets</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/image-assets</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/image-inspection</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tools/topics/image-tools</loc>
@@ -1214,13 +1247,43 @@
     <loc>https://www.nayanui.com/tools/topics/json-tools</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tools/topics/pdf-page-editing</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/pdf-review-sharing</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/pdf-to-editable</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tools/topics/pdf-tools</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/repository-maintenance</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/search-and-social-previews</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tools/topics/seo-tools</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tools/topics/spreadsheet-import</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/text-cleanup</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/text-encoding</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tools/topics/text-tools</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/web-image-prep</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tools/topics/xml-feeds</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tools/topics/xml-tools</loc>

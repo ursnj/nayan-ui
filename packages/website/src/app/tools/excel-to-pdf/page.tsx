@@ -1,8 +1,9 @@
 import ExcelToPdfPage from '@/components/tools/pdf-tools/ExcelToPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Excel to PDF',
   description: 'Convert Excel spreadsheets (XLS, XLSX) to PDF format.',
   path: '/tools/excel-to-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Excel to PDF', url: `${SITE_URL}/tools/excel-to-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Excel to PDF',
     description: 'Convert Excel spreadsheets (XLS, XLSX) to PDF format.',
     url: `${SITE_URL}/tools/excel-to-pdf`,

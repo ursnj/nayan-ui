@@ -1,8 +1,9 @@
 import ImageToBase64Page from '@/components/tools/image-tools/ImageToBase64Page';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Image to Base64 Converter',
   description: 'Convert images to Base64-encoded strings or decode Base64 back to an image.',
   path: '/tools/image-to-base64',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Image to Base64', url: `${SITE_URL}/tools/image-to-base64` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Image to Base64 Converter',
     description: 'Convert images to Base64-encoded strings or decode Base64 back to an image.',
     url: `${SITE_URL}/tools/image-to-base64`,

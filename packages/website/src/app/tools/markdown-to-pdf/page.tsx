@@ -1,8 +1,9 @@
 import MarkdownToPdfPage from '@/components/tools/pdf-tools/MarkdownToPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Markdown to PDF',
   description: 'Convert Markdown content to PDF documents.',
   path: '/tools/markdown-to-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Markdown to PDF', url: `${SITE_URL}/tools/markdown-to-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Markdown to PDF',
     description: 'Convert Markdown content to PDF documents.',
     url: `${SITE_URL}/tools/markdown-to-pdf`,

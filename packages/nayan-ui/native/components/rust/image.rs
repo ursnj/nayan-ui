@@ -102,6 +102,15 @@ struct Target {
     height: u32,
     fit: u32,
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Request<'a> {
+    request: u64,
+    source: &'a Value,
+    cache_policy: &'a str,
+    decode: Option<Target>,
+}
 impl Target {
     fn layout(size: Vec2, density: f32, props: &Value) -> Self {
         let fit = match props["contentFit"].as_str().or(props["resizeMode"].as_str()).unwrap_or("cover") {
@@ -396,11 +405,20 @@ impl Images {
     }
 
     pub fn requests(&self) -> Vec<Value> {
+        self.request_data().into_iter().map(|request| json!(request)).collect()
+    }
+
+    pub(super) fn request_data(&self) -> Vec<Request<'_>> {
         let mut requests: Vec<_> = self.active_requests().collect();
         requests.sort_unstable_by_key(|r| r.request);
         requests
             .into_iter()
-            .map(|r| json!({"request":r.request,"source":r.source,"cachePolicy":r.policy,"decode":r.target}))
+            .map(|r| Request {
+                request: r.request,
+                source: &r.source,
+                cache_policy: &r.policy,
+                decode: r.target,
+            })
             .collect()
     }
 

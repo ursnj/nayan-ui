@@ -1,8 +1,9 @@
 import CssGradientGeneratorPage from '@/components/tools/dev-tools/CssGradientGeneratorPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'CSS Gradient Generator',
   description: 'Learn how to design CSS gradients with colour stops, angles, and positions.',
   path: '/tools/css-gradient-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'CSS Gradient Generator', url: `${SITE_URL}/tools/css-gradient-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'CSS Gradient Generator',
     description: 'Learn how to design CSS gradients with colour stops, angles, and positions.',
     url: `${SITE_URL}/tools/css-gradient-generator`,

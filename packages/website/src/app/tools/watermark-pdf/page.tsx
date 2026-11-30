@@ -1,8 +1,9 @@
 import WatermarkPdfPage from '@/components/tools/pdf-tools/WatermarkPdfPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Watermark PDF',
   description: 'Add text watermarks to every page of a PDF document.',
   path: '/tools/watermark-pdf',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Watermark PDF', url: `${SITE_URL}/tools/watermark-pdf` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Watermark PDF',
     description: 'Add text watermarks to every page of a PDF document.',
     url: `${SITE_URL}/tools/watermark-pdf`,

@@ -5,7 +5,11 @@ import { dirname, join } from 'node:path';
 import { componentReferences } from '../src/services/ui/component-reference';
 import { moduleReferences } from '../src/services/ui/module-reference';
 import { findReferenceTag, referenceTopics, tagsForReference } from '../src/services/ui/reference-tags';
-import { toolTopicForTags, toolTopics } from '../src/services/tool-topics';
+import { toolsSidebarItems } from '../src/services/Utils';
+import { findToolGuide, toolGuides } from '../src/services/tool-guides';
+import { buildToolArticleSchema, buildToolPageMetadata } from '../src/services/tool-seo';
+import { allToolTopics, toolTopicForTags, toolTopics, toolWorkflowTopicsForTags } from '../src/services/tool-topics';
+import { SITE_URL } from '../src/services/seo';
 import { tagAliasDestination } from '../src/proxy';
 import { collectPublicPaths, renderSitemap } from './sync-sitemap';
 
@@ -152,13 +156,52 @@ test('published guides and canonical topic pages are indexed alongside the unifi
     expect(findReferenceTag(`react-${slug}`)?.entries.map((entry) => entry.path)).toContain(path);
   }
   expect(paths.filter((path) => path.startsWith('/tags/'))).toHaveLength(referenceTopics.length);
-  expect(paths.filter((path) => path.startsWith('/tools/topics/'))).toHaveLength(toolTopics.length);
-  for (const topic of toolTopics) {
+  expect(paths.filter((path) => path.startsWith('/tools/topics/')).sort()).toEqual(allToolTopics.map(({ path }) => path).sort());
+  for (const topic of allToolTopics) {
     const links = new Set(topic.tools.map(({ link }) => link));
+    expect(links.size).toBeGreaterThanOrEqual(topic.isWorkflow ? 3 : 2);
     expect(topic.workflow.every(({ slug }) => links.has(`/tools/${slug}`))).toBe(true);
+  }
+  for (const topic of toolTopics) {
     for (const { link, tags } of topic.tools) {
       expect(paths).toContain(link);
       expect(toolTopicForTags(tags ?? [])?.path).toBe(topic.path);
     }
   }
+});
+
+test('each canonical tool has distinct guide copy and links to its workflow and related tools', () => {
+  const canonicalPaths = collectPublicPaths().filter((path) => /^\/tools\/[^/]+$/.test(path));
+  expect(canonicalPaths.sort()).toEqual(Object.keys(toolGuides).map((slug) => `/tools/${slug}`).sort());
+  expect(new Set(Object.values(toolGuides).map(({ description }) => description)).size).toBe(canonicalPaths.length);
+  expect(new Set(Object.values(toolGuides).map(({ example }) => example)).size).toBe(canonicalPaths.length);
+
+  for (const item of toolsSidebarItems) {
+    if (!('tags' in item) || !item.tags) continue;
+    const guide = findToolGuide(item.link)!;
+    const workflows = toolWorkflowTopicsForTags(item.tags);
+    expect(workflows.map(({ id }) => id).sort()).toEqual([...guide.topics].sort());
+    expect(workflows.length).toBeGreaterThan(0);
+    expect(workflows.every(({ tools }) => tools.some(({ link }) => link === item.link))).toBe(true);
+    expect(guide.steps).toHaveLength(2);
+    expect(new Set(guide.related).size).toBe(2);
+    for (const slug of guide.related) {
+      expect(canonicalPaths).toContain(`/tools/${slug}`);
+      expect(`/tools/${slug}`).not.toBe(item.link);
+    }
+  }
+});
+
+test('tool metadata and article markup share the guide description and preserve canonical URLs and keywords', () => {
+  const path = '/tools/json-formatter';
+  const url = SITE_URL + path;
+  const options = { title: 'JSON Formatter', description: 'Original description', keywords: 'json, indent' };
+  const seo = buildToolPageMetadata({ ...options, path });
+  const article = buildToolArticleSchema({ ...options, url });
+  expect(seo.description).toBe(toolGuides['json-formatter'].description);
+  expect(article.description).toBe(toolGuides['json-formatter'].description);
+  expect(seo.alternates?.canonical).toBe(url);
+  expect(article.url).toBe(url);
+  expect(seo.keywords).toBe(options.keywords);
+  expect(article.keywords).toBe(options.keywords);
 });

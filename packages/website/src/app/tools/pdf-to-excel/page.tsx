@@ -1,8 +1,9 @@
 import PdfToExcelPage from '@/components/tools/pdf-tools/PdfToExcelPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'PDF to Excel',
   description: 'Convert PDF files to Excel (XLSX) spreadsheets.',
   path: '/tools/pdf-to-excel',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'PDF to Excel', url: `${SITE_URL}/tools/pdf-to-excel` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'PDF to Excel',
     description: 'Convert PDF files to Excel (XLSX) spreadsheets.',
     url: `${SITE_URL}/tools/pdf-to-excel`,

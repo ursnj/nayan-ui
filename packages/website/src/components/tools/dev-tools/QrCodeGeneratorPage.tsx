@@ -1,6 +1,7 @@
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
 import { qrCodeGeneratorTags } from '@/services/Tags';
 import { QrCodeGeneratorContent } from './DevToolsContent';
 import QrCodeGenerator from './QrCodeGenerator';
@@ -11,6 +12,8 @@ const QrCodeGeneratorPage = () => {
       <QrCodeGenerator />
 
       <QrCodeGeneratorContent />
+
+      <ToolGuide slug="qr-code-generator" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={qrCodeGeneratorTags} />

@@ -1,8 +1,9 @@
 import JsonToTsvPage from '@/components/tools/json-tools/JsonToTsvPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'JSON to TSV',
   description: 'Convert JSON arrays to tab-separated values.',
   path: '/tools/json-to-tsv',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'JSON to TSV', url: `${SITE_URL}/tools/json-to-tsv` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'JSON to TSV',
     description: 'Convert JSON arrays to tab-separated values.',
     url: `${SITE_URL}/tools/json-to-tsv`,

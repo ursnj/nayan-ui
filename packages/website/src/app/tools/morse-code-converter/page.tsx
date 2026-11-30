@@ -1,8 +1,9 @@
 import MorseCodeConverterPage from '@/components/tools/text-tools/MorseCodeConverterPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Morse Code Converter',
   description: 'Convert text to Morse code and back, with support for letters, digits, and punctuation.',
   path: '/tools/morse-code-converter',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Morse Code Converter', url: `${SITE_URL}/tools/morse-code-converter` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Morse Code Converter',
     description: 'Convert text to Morse code and back, with support for letters, digits, and punctuation.',
     url: `${SITE_URL}/tools/morse-code-converter`,

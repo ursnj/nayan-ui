@@ -1,8 +1,9 @@
 import RobotsPage from '@/components/tools/seo-tools/RobotsPage';
 import JsonLd from '@/components/helpers/JsonLd';
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema } from '@/services/seo';
+import { buildToolArticleSchema, buildToolPageMetadata } from '@/services/tool-seo';
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: 'Robots.txt Generator',
   description: 'Build robots.txt files with user-agent rules, allow/disallow paths, and sitemap directives.',
   path: '/tools/robots-generator',
@@ -16,7 +17,7 @@ const schemas = [
     { name: 'Developer Tools', url: `${SITE_URL}/tools` },
     { name: 'Robots.txt Generator', url: `${SITE_URL}/tools/robots-generator` }
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: 'Robots.txt Generator',
     description: 'Build robots.txt files with user-agent rules, allow/disallow paths, and sitemap directives.',
     url: `${SITE_URL}/tools/robots-generator`,
