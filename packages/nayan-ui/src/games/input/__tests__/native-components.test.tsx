@@ -32,7 +32,6 @@ class ValueXY {
 const knobs: ValueXY[] = [];
 mock.module('react-native', () => ({
   AssetRegistry: { getAssetByID: () => undefined },
-  NativeModules: {},
   Platform: { OS: 'android' },
   processColor: (color: string) => parseInt(color.replace('#', ''), 16),
   AppState: {

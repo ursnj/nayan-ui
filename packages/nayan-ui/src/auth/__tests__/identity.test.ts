@@ -1,31 +1,17 @@
 import { beforeEach, expect, mock, test } from 'bun:test';
-import type { AppleNativeSignInOptions, AppleNativeSignInResult, GoogleNativeSignInOptions, GoogleNativeSignInResult } from '../index';
+import type { GoogleNativeSignInOptions } from '../index';
 import * as web from '../identity.web';
 
 const platform = { OS: 'android' };
-const signInWithGoogle = mock(async (_options: GoogleNativeSignInOptions): Promise<GoogleNativeSignInResult> => ({
-  status: 'success',
-  idToken: 'google-token'
-}));
-const signInWithApple = mock(async (_options: AppleNativeSignInOptions): Promise<AppleNativeSignInResult> => ({
-  status: 'success',
-  identityToken: 'apple-token',
-  givenName: 'Ada'
-}));
-const native = { signInWithGoogle, signInWithApple };
 const appRequest = mock(async (_command: string): Promise<string> => JSON.stringify({ status: 'cancelled' }));
 const hasNativeAuth = mock((_provider: string) => true);
-const engine: { hasNativeAuth?: typeof hasNativeAuth; appRequest: typeof appRequest } = { hasNativeAuth, appRequest };
 const requestAuth = mock(async (_command: string) => JSON.stringify({ ok: true, value: { status: 'success', code: 'oauth-code' } }));
-mock.module('react-native', () => ({ NativeModules: { NayanNativeAuth: native }, Platform: platform }));
-mock.module('../../native/NativeNayanEngine', () => ({ default: engine }));
+mock.module('react-native', () => ({ Platform: platform }));
+mock.module('../../native/NativeNayanEngine', () => ({ default: { hasNativeAuth, appRequest } }));
 mock.module('../bridge', () => ({ requestAuth }));
 
 const { auth } = await import('../index');
-beforeEach(() => {
-  engine.hasNativeAuth = hasNativeAuth;
-  appRequest.mockClear();
-});
+beforeEach(() => appRequest.mockClear());
 
 test('Google passes the client IDs to the native bridge and surfaces cancellation and failures', async () => {
   platform.OS = 'android';
@@ -57,20 +43,6 @@ test('Apple requires an iOS bridge and passes through the nonce and first-sign-i
   expect(await auth.signInWithApple(options)).toEqual({ status: 'success', identityToken: 'apple-token', givenName: 'Ada' });
   expect(appRequest).toHaveBeenCalledWith(JSON.stringify({ action: 'auth.apple', options }));
   expect(await auth.signInWithApple(options)).toEqual({ status: 'cancelled' });
-});
-
-test('existing app builds can use their original native bridge', async () => {
-  platform.OS = 'ios';
-  engine.hasNativeAuth = undefined;
-  await expect(auth.signInWithGoogle({ webClientId: 'web-client' })).resolves.toEqual({ status: 'success', idToken: 'google-token' });
-  await expect(auth.signInWithApple({ nonce: 'fresh-nonce' })).resolves.toEqual({
-    status: 'success',
-    identityToken: 'apple-token',
-    givenName: 'Ada'
-  });
-  expect(signInWithGoogle).toHaveBeenCalledWith({ webClientId: 'web-client' });
-  expect(signInWithApple).toHaveBeenCalledWith({ nonce: 'fresh-nonce' });
-  expect(appRequest).not.toHaveBeenCalled();
 });
 
 test('a current build with auth disabled reports no provider', async () => {

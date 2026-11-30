@@ -21,7 +21,7 @@ def review = enabled("review")
 def location = enabled("location")
 def contacts = enabled("contacts")
 def permissions = location || contacts || enabled("permissions")
-def nativeAuth = features?.contains("auth") || hostProperties.getProperty("nayanEngine.nativeAuth") == "true"
+def nativeAuth = features?.contains("auth")
 
 android {
   namespace "com.nayanui.engine"

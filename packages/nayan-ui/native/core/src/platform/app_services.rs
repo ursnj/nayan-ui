@@ -9,6 +9,7 @@ mod image_picker;
 #[cfg(feature = "document-picker")]
 #[path = "../../../document-picker/rust/options.rs"]
 mod document_picker;
+#[cfg(feature = "auth")]
 #[path = "../../../auth/rust/native_options.rs"]
 mod native_auth;
 
@@ -23,6 +24,7 @@ pub fn prepare(owner: u64, #[allow(unused_mut)] mut value: Value) -> Result<Valu
         return Err("Contacts were disabled in this engine build".into());
     }
     let validation: Result<(), &str> = match action.as_str() {
+        #[cfg(feature = "auth")]
         "auth.google" | "auth.apple" => native_auth::validate(&action, &value["options"]),
         #[cfg(feature = "keep-awake")]
         "awake.activate" | "awake.deactivate" => {

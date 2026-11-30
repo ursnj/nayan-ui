@@ -80,18 +80,13 @@ module.exports = function withNayanEngine(
     microphonePermission,
     locationPermission,
     contactsPermission,
-    nativeAuth,
-    googleIosClientId = nativeAuth?.googleIosClientId
+    googleIosClientId
   } = {}
 ) {
   const pickerKey = 'nayanEngine.imagePicker';
   const featuresKey = 'nayanEngine.features';
-  const authKey = 'nayanEngine.nativeAuth';
-  const profile = features === undefined ? undefined : selectFeatures(nativeAuth && Array.isArray(features) ? [...features, 'auth'] : features);
+  const profile = features === undefined ? undefined : selectFeatures(features);
   const usesPicker = profile === undefined ? imagePicker : profile.split(',').includes('image-picker');
-  if (nativeAuth !== undefined && (!nativeAuth || typeof nativeAuth !== 'object' || Array.isArray(nativeAuth))) {
-    throw new Error('Nayan Engine nativeAuth must be an options object.');
-  }
   const authFeature = profile?.split(',').includes('auth');
   if (
     googleIosClientId !== undefined &&
@@ -99,7 +94,7 @@ module.exports = function withNayanEngine(
   ) {
     throw new Error('Nayan Engine googleIosClientId must be a Google iOS OAuth client ID.');
   }
-  if (googleIosClientId && !authFeature && !nativeAuth) {
+  if (googleIosClientId && !authFeature) {
     throw new Error('Nayan Engine googleIosClientId requires the auth feature.');
   }
   if (microphonePermission !== undefined && (typeof microphonePermission !== 'string' || !microphonePermission.trim())) {
@@ -127,15 +122,12 @@ module.exports = function withNayanEngine(
     mod.modResults[pickerKey] = String(usesPicker);
     if (profile === undefined) delete mod.modResults[featuresKey];
     else mod.modResults[featuresKey] = profile;
-    if (nativeAuth && !authFeature) mod.modResults[authKey] = 'true';
-    else delete mod.modResults[authKey];
     return mod;
   });
   config = withGradleProperties(config, (mod) => {
-    mod.modResults = mod.modResults.filter((entry) => entry.type !== 'property' || ![pickerKey, featuresKey, authKey].includes(entry.key));
+    mod.modResults = mod.modResults.filter((entry) => entry.type !== 'property' || ![pickerKey, featuresKey].includes(entry.key));
     mod.modResults.push({ type: 'property', key: pickerKey, value: String(usesPicker) });
     if (profile !== undefined) mod.modResults.push({ type: 'property', key: featuresKey, value: profile });
-    if (nativeAuth && !authFeature) mod.modResults.push({ type: 'property', key: authKey, value: 'true' });
     return mod;
   });
   config = withInfoPlist(config, (mod) => {
@@ -171,7 +163,7 @@ module.exports = function withNayanEngine(
     return mod;
   });
   config = withGoogleSignInUrl(config, Boolean(googleIosClientId));
-  if ((authFeature || nativeAuth) && config.ios?.usesAppleSignIn) {
+  if (authFeature && config.ios?.usesAppleSignIn) {
     config = withEntitlementsPlist(config, (mod) => {
       mod.modResults['com.apple.developer.applesignin'] = ['Default'];
       return mod;

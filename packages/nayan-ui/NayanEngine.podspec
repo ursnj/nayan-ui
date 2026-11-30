@@ -7,8 +7,6 @@ features = properties["nayanEngine.features"]
 if features && (!features.is_a?(String) || !features.match?(/\A(?:[a-z-]+(?:,[a-z-]+)*)?\z/))
   raise "Nayan Engine: nayanEngine.features must be a comma-separated feature list"
 end
-legacy_auth = properties["nayanEngine.nativeAuth"] == "true"
-features = (features.split(",") | ["auth"]).join(",") if features && legacy_auth
 image_picker = features ? features.split(",").include?("image-picker") : ENV.fetch("NAYAN_ENGINE_IMAGE_PICKER", properties.fetch("nayanEngine.imagePicker", "false")) == "true"
 document_picker = features.nil? || features.split(",").include?("document-picker")
 location = features.nil? || features.split(",").include?("location")
@@ -16,7 +14,7 @@ contacts = features.nil? || features.split(",").include?("contacts")
 permissions = location || contacts || features.split(",").include?("permissions")
 video = features.nil? || features.split(",").include?("video")
 review = features.nil? || features.split(",").include?("review")
-native_auth = features&.split(",")&.include?("auth") || legacy_auth
+native_auth = features&.split(",")&.include?("auth")
 
 Pod::Spec.new do |s|
   s.name         = "NayanEngine"
