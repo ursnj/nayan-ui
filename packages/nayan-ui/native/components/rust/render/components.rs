@@ -52,7 +52,7 @@ impl Gpu {
         target: &mut Target,
         width: f32,
         height: f32,
-        prepare: impl FnOnce(bool, f32) -> crate::components::surface::Frame,
+        prepare: impl FnOnce(bool, f32) -> Option<crate::components::surface::Frame>,
     ) -> Result<bool, String> {
         if target.ui.is_none() {
             let caps = target.surface.get_capabilities(&self.adapter);
@@ -90,7 +90,9 @@ impl Gpu {
             e => return Err(format!("UI surface: {e:?}")),
         };
         let ratio = (target.config.width as f32 / width).min(target.config.height as f32 / height).max(0.1);
-        let frame = prepare(target.ui.is_none(), ratio);
+        let Some(frame) = prepare(target.ui.is_none(), ratio) else {
+            return Ok(false);
+        };
         let background = frame.background;
         let rgba = if target.srgb {
             egui::Rgba::from(background).to_array()
@@ -137,9 +139,10 @@ impl Gpu {
             overlay_clear: None,
             backdrop: None,
         });
-        for (id, deltas) in &frame.textures.set {
-            for delta in deltas {
-                renderer.paint.update_texture(&self.device, &self.queue, *id, delta);
+        let mut textures = frame.textures;
+        for (id, deltas) in textures.set.drain() {
+            for delta in &deltas {
+                renderer.paint.update_texture(&self.device, &self.queue, id, delta);
             }
         }
         let mut encoder = self
@@ -235,8 +238,8 @@ impl Gpu {
         }
         self.queue.submit(buffers.into_iter().chain(std::iter::once(encoder.finish())));
         self.queue.present(output);
-        for id in &frame.textures.free {
-            renderer.paint.free_texture(id);
+        for id in textures.free.drain() {
+            renderer.paint.free_texture(&id);
         }
         Ok(true)
     }

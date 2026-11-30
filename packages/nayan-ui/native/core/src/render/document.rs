@@ -142,24 +142,31 @@ pub(crate) fn command(id: i32, value: Value) -> Result<Value, String> {
     }
     #[cfg(any(feature = "components", feature = "drawing"))]
     {
-        return with(id, |document| {
-            // Older React Native bundles initialize UI by creating a drawing-backed handle first.
-            #[cfg(all(feature = "components", feature = "drawing"))]
-            if matches!(document, Document::Drawing(_)) && value["op"] == "components" && value["action"] == "tree" {
-                *document = Document::Components(Box::default());
-                #[cfg(feature = "games")]
-                if let Ok(mut registry) = DOCUMENTS.lock() {
-                    registry.drawings.remove(&id);
-                }
+        let disposed = || "Surface document has been disposed".to_owned();
+        let document = lookup(id).ok_or_else(disposed)?;
+        let mut locked = document.lock().map_err(|_| disposed())?;
+        // Older React Native bundles initialize UI by creating a drawing-backed handle first.
+        #[cfg(all(feature = "components", feature = "drawing"))]
+        if matches!(&*locked, Document::Drawing(_)) && value["op"] == "components" && value["action"] == "tree" {
+            *locked = Document::Components(Box::default());
+            #[cfg(feature = "games")]
+            if let Ok(mut registry) = DOCUMENTS.lock() {
+                registry.drawings.remove(&id);
             }
-            match document {
-                #[cfg(feature = "drawing")]
-                Document::Drawing(art) => art.surface_command(id, value),
-                #[cfg(feature = "components")]
-                Document::Components(ui) => ui.command(id, &value),
+        }
+        return match &mut *locked {
+            #[cfg(feature = "drawing")]
+            Document::Drawing(art) => art.surface_command(id, value),
+            #[cfg(feature = "components")]
+            Document::Components(_) if value["op"] == "render" => {
+                drop(locked);
+                let surface = number(&value, "surface", id as f32) as i32;
+                super::resize_art_target(surface, number(&value, "pixelWidth", 0.) as u32, number(&value, "pixelHeight", 0.) as u32);
+                present_components(&document, surface, number(&value, "width", 1.), number(&value, "height", 1.)).map(Value::Bool)
             }
-        })
-        .ok_or_else(|| "Surface document has been disposed".to_owned())?;
+            #[cfg(feature = "components")]
+            Document::Components(ui) => ui.command(&value),
+        };
     }
     #[cfg(not(any(feature = "components", feature = "drawing")))]
     {
@@ -193,29 +200,46 @@ route!(invalidate() -> () = (), crate::drawing::Document::invalidate, crate::com
 route!(event() -> Option<(String, bool)> = None,
     |art: &mut crate::drawing::Document| art.take_event().map(|value| (value.to_string(), false)),
     crate::components::surface::Surface::take_frame_update);
+
+#[cfg(feature = "components")]
+fn prepare_components(
+    document: &Mutex<Document>,
+    width: f32,
+    height: f32,
+    ratio: f32,
+    new_target: bool,
+) -> Option<crate::components::surface::Frame> {
+    // The renderer owns the GPU lock here. Skip a busy document so input and tree
+    // commits do not wait behind the driver, and never wait for a document under that lock.
+    match &mut *document.try_lock().ok()? {
+        Document::Components(ui) => Some(ui.frame(width, height, ratio, new_target)),
+        #[cfg(feature = "drawing")]
+        Document::Drawing(_) => None,
+    }
+}
+
+#[cfg(feature = "components")]
+fn present_components(document: &Mutex<Document>, surface: i32, width: f32, height: f32) -> Result<bool, String> {
+    super::draw_component_frame(surface, width, height, |new_target, ratio| {
+        prepare_components(document, width, height, ratio, new_target)
+    })
+}
+
 pub(crate) fn present(id: i32, surface: i32, width: f32, height: f32, color: u32) -> Result<bool, String> {
     let _ = (id, surface, width, height, color);
     #[cfg(any(feature = "components", feature = "drawing"))]
-    if let Some(document) = lookup(id) && let Ok(mut locked) = document.lock() {
-        #[cfg(feature = "components")]
-        if matches!(&*locked, Document::Components(_)) {
-            // Layout and input take the document lock. GPU uploads and eglSwapBuffers can
-            // wait on the driver, so release it before presenting the prepared frame.
-            return super::draw_components(surface, width, height, move |new_target, ratio| {
-                let ui = match &mut *locked {
-                    Document::Components(ui) => ui,
-                    #[cfg(feature = "drawing")]
-                    Document::Drawing(_) => unreachable!(),
-                };
-                let frame = ui.frame(width, height, ratio, new_target);
+    if let Some(document) = lookup(id)
+        && let Ok(mut locked) = document.lock()
+    {
+        return match &mut *locked {
+            #[cfg(feature = "components")]
+            Document::Components(_) => {
                 drop(locked);
-                frame
-            });
-        }
-        #[cfg(feature = "drawing")]
-        if let Document::Drawing(art) = &mut *locked {
-            return art.present_rgb(surface, width, height, [(color >> 16) as u8, (color >> 8) as u8, color as u8]);
-        }
+                present_components(&document, surface, width, height)
+            }
+            #[cfg(feature = "drawing")]
+            Document::Drawing(art) => art.present_rgb(surface, width, height, [(color >> 16) as u8, (color >> 8) as u8, color as u8]),
+        };
     }
     Ok(false)
 }
@@ -237,7 +261,8 @@ mod tests {
                 with(busy, |_| {
                     entered.send(()).unwrap();
                     blocked.recv().unwrap();
-                }).unwrap();
+                })
+                .unwrap();
             });
             waiting.recv().unwrap();
             scope.spawn(move || {
@@ -251,5 +276,23 @@ mod tests {
             result.expect("another document must complete while the first is locked");
         });
         destroy(busy);
+    }
+
+    #[test]
+    fn component_frame_skips_a_busy_document_and_can_retry() {
+        let id = create_component().unwrap();
+        let document = lookup(id).unwrap();
+        let data = document.lock().unwrap();
+        thread::scope(|scope| {
+            let (sent, observed) = mpsc::channel();
+            let document = &document;
+            scope.spawn(move || sent.send(prepare_components(document, 320., 480., 1., false).is_none()).unwrap());
+            let skipped = observed.recv_timeout(Duration::from_secs(2));
+            drop(data);
+            assert!(skipped.unwrap(), "GPU frame prep must skip a locked document");
+        });
+        // There is no GPU in this test to consume the prepared texture updates.
+        prepare_components(&document, 320., 480., 1., true).unwrap().textures.clear();
+        destroy(id);
     }
 }

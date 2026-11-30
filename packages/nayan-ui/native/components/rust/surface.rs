@@ -1,9 +1,6 @@
 //! UI document state attached directly to an engine surface.
 use super::ComponentDocument;
-use crate::{
-    assets::texture::Image,
-    render::{self, document::number},
-};
+use crate::{assets::texture::Image, render::document::number};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -49,13 +46,32 @@ pub(crate) struct Frame {
     pub overlays: Vec<[f32; 4]>,
 }
 
+impl Frame {
+    pub(crate) fn prepare(document: &mut ComponentDocument, width: f32, height: f32, ratio: f32, new_target: bool) -> Self {
+        if new_target {
+            document.reupload_textures();
+        }
+        let output = document.present_frame(width, height, ratio);
+        Self {
+            background: document.background,
+            pixels_per_point: output.pixels_per_point,
+            jobs: document.context.tessellate(output.shapes, output.pixels_per_point),
+            textures: output.textures_delta,
+            #[cfg(not(target_arch = "wasm32"))]
+            overlays: document.overlay_clips().into_values().collect(),
+            #[cfg(target_arch = "wasm32")]
+            overlays: Vec::new(),
+        }
+    }
+}
+
 #[derive(serde::Serialize)]
 struct FrameUpdate<'a> {
     components: super::Snapshot<'a>,
 }
 
 impl Surface {
-    pub(crate) fn command(&mut self, id: i32, value: &Value) -> Result<Value, String> {
+    pub(crate) fn command(&mut self, value: &Value) -> Result<Value, String> {
         match value["op"].as_str() {
             Some("components") => self.document.command(value),
             Some("touch") => {
@@ -66,12 +82,6 @@ impl Surface {
             Some("invalidateView") => {
                 self.invalidate();
                 Ok(Value::Null)
-            }
-            Some("render") => {
-                let surface = number(value, "surface", id as f32) as i32;
-                render::resize_art_target(surface, number(value, "pixelWidth", 0.) as u32, number(value, "pixelHeight", 0.) as u32);
-                self.present(surface, number(value, "width", 1.), number(value, "height", 1.))
-                    .map(Value::Bool)
             }
             _ => Err("Unknown UI surface command".into()),
         }
@@ -116,24 +126,7 @@ impl Surface {
             .image_result(value["request"].as_u64().unwrap_or(0), image, value["error"].as_str())
     }
 
-    pub(crate) fn present(&mut self, surface: i32, width: f32, height: f32) -> Result<bool, String> {
-        render::draw_components(surface, width, height, |new_target, ratio| self.frame(width, height, ratio, new_target))
-    }
-
     pub(crate) fn frame(&mut self, width: f32, height: f32, ratio: f32, new_target: bool) -> Frame {
-        if new_target {
-            self.document.reupload_textures();
-        }
-        let output = self.document.present_frame(width, height, ratio);
-        Frame {
-            background: self.document.background,
-            pixels_per_point: output.pixels_per_point,
-            jobs: self.document.context.tessellate(output.shapes, output.pixels_per_point),
-            textures: output.textures_delta,
-            #[cfg(not(target_arch = "wasm32"))]
-            overlays: self.document.overlay_clips().into_values().collect(),
-            #[cfg(target_arch = "wasm32")]
-            overlays: Vec::new(),
-        }
+        Frame::prepare(&mut self.document, width, height, ratio, new_target)
     }
 }
