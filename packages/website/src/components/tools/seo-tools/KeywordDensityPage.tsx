@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { keywordDensityTags } from '@/services/Tags';
 import { KeywordDensityContent } from './SeoToolsContent';
+import KeywordDensityAnalyzer from './KeywordDensityAnalyzer';
 
 const KeywordDensityPage = () => {
   return (
     <Sidebar title="Keyword Density Analyzer">
+      <KeywordDensityAnalyzer />
+
       <KeywordDensityContent />
 
       <SubHeader title="Tags">

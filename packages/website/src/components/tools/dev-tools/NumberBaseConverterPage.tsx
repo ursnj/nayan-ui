@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { numberBaseConverterTags } from '@/services/Tags';
 import { NumberBaseConverterContent } from './DevToolsContent';
+import NumberBaseConverter from './NumberBaseConverter';
 
 const NumberBaseConverterPage = () => {
   return (
     <Sidebar title="Number Base Converter">
+      <NumberBaseConverter />
+
       <NumberBaseConverterContent />
 
       <SubHeader title="Tags">

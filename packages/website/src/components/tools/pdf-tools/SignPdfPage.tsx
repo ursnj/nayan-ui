@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { signPdfTags } from '@/services/Tags';
 import { SignPdfContent } from './PdfToolsContent';
+import SignPdf from './SignPdf';
 
 const SignPdfPage = () => {
   return (
     <Sidebar title="Sign PDF">
+      <SignPdf />
+
       <SignPdfContent />
 
       <SubHeader title="Tags">

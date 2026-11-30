@@ -290,11 +290,19 @@ pub fn resize_art_target(id: i32, width: u32, height: u32) -> bool {
 
 /// Presents UI on the existing engine surface, without simulation or game mesh registries.
 #[cfg(feature = "components")]
-pub fn draw_components(id: i32, ui: &mut crate::components::ComponentDocument, width: f32, height: f32) -> Result<bool, String> {
+pub(crate) fn draw_components(
+    id: i32,
+    width: f32,
+    height: f32,
+    prepare: impl FnOnce(bool, f32) -> crate::components::surface::Frame,
+) -> Result<bool, String> {
+    if width <= 0. || height <= 0. || !width.is_finite() || !height.is_finite() {
+        return Ok(false);
+    }
     let mut guard = state();
     let s = &mut *guard;
     let Some(SurfaceTarget { gpu, target, .. }) = s.target(id) else {
         return Ok(false);
     };
-    gpu.draw_components(target, ui, width, height)
+    gpu.draw_components(target, width, height, prepare)
 }

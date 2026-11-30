@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { textToBinaryTags } from '@/services/Tags';
 import { TextToBinaryContent } from './TextToolsContent';
+import TextToBinary from './TextToBinary';
 
 const TextToBinaryPage = () => {
   return (
     <Sidebar title="Text to Binary">
+      <TextToBinary />
+
       <TextToBinaryContent />
 
       <SubHeader title="Tags">

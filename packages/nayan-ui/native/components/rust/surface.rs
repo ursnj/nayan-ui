@@ -13,6 +13,14 @@ pub(crate) struct Surface {
     event_revision: u64,
 }
 
+pub(crate) struct Frame {
+    pub background: egui::Color32,
+    pub pixels_per_point: f32,
+    pub jobs: Vec<egui::ClippedPrimitive>,
+    pub textures: egui::TexturesDelta,
+    pub overlays: Vec<[f32; 4]>,
+}
+
 impl Surface {
     pub(crate) fn command(&mut self, id: i32, value: &Value) -> Result<Value, String> {
         match value["op"].as_str() {
@@ -63,9 +71,23 @@ impl Surface {
     }
 
     pub(crate) fn present(&mut self, surface: i32, width: f32, height: f32) -> Result<bool, String> {
-        if width <= 0. || height <= 0. || !width.is_finite() || !height.is_finite() {
-            return Ok(false);
+        render::draw_components(surface, width, height, |new_target, ratio| self.frame(width, height, ratio, new_target))
+    }
+
+    pub(crate) fn frame(&mut self, width: f32, height: f32, ratio: f32, new_target: bool) -> Frame {
+        if new_target {
+            self.document.reupload_textures();
         }
-        render::draw_components(surface, &mut self.document, width, height)
+        let output = self.document.present_frame(width, height, ratio);
+        Frame {
+            background: self.document.background,
+            pixels_per_point: output.pixels_per_point,
+            jobs: self.document.context.tessellate(output.shapes, output.pixels_per_point),
+            textures: output.textures_delta,
+            #[cfg(not(target_arch = "wasm32"))]
+            overlays: self.document.overlay_clips().into_values().collect(),
+            #[cfg(target_arch = "wasm32")]
+            overlays: Vec::new(),
+        }
     }
 }

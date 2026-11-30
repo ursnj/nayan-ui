@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { pdfToMarkdownTags } from '@/services/Tags';
 import { PdfToMarkdownContent } from './PdfToolsContent';
+import PdfToMarkdown from './PdfToMarkdown';
 
 const PdfToMarkdownPage = () => {
   return (
     <Sidebar title="PDF to Markdown">
+      <PdfToMarkdown />
+
       <PdfToMarkdownContent />
 
       <SubHeader title="Tags">

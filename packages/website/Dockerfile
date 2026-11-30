@@ -41,15 +41,15 @@ RUN cd packages/nayan-ui && bun scripts/build-web.mjs
 RUN bun run --filter @nayan-ui/website build
 
 # Production image, copy all the files and run next.
-# Node, not Bun: Node returns memory after a burst of export requests (about 200 MiB against Bun
-# --smol's 290 MiB in the same test) and is the Next.js production runtime.
+# The image and PDF tools use native modules on the Node.js production runtime.
 FROM node:24-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN apk add --no-cache libc6-compat && \
+# libvips uses Fontconfig and DejaVu to draw text on image watermarks.
+RUN apk add --no-cache libc6-compat fontconfig ttf-dejavu && \
     addgroup --system --gid 1001 bunjs && \
     adduser --system --uid 1001 nextjs
 
@@ -74,4 +74,4 @@ ENV HOSTNAME="0.0.0.0"
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:7100/api/health || exit 1
 
-CMD ["node", "packages/website/server.js"]
+CMD ["node", "--expose-gc", "packages/website/server.js"]

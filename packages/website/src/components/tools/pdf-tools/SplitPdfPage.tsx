@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { splitPdfTags } from '@/services/Tags';
 import { SplitPdfContent } from './PdfToolsContent';
+import SplitPdf from './SplitPdf';
 
 const SplitPdfPage = () => {
   return (
     <Sidebar title="Split PDF">
+      <SplitPdf />
+
       <SplitPdfContent />
 
       <SubHeader title="Tags">

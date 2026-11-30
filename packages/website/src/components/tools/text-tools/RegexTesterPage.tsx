@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { regexTesterTags } from '@/services/Tags';
 import { RegexTesterContent } from './TextToolsContent';
+import RegexTester from './RegexTester';
 
 const RegexTesterPage = () => {
   return (
     <Sidebar title="Regex Tester">
+      <RegexTester />
+
       <RegexTesterContent />
 
       <SubHeader title="Tags">

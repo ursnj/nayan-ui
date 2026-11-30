@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
     root: path.resolve(__dirname, '../..')
   },
   output: 'standalone',
+  serverExternalPackages: ['@napi-rs/canvas', 'docx', 'exceljs', 'jszip', 'pdf-lib', 'pdf-lib-encrypt', 'pdfjs-dist', 'pptxgenjs', 'sharp', 'undici'],
+  outputFileTracingIncludes: {
+    '/api/pdf-tools/**/*': ['../../node_modules/pdfjs-dist/{legacy/build/pdf.worker.mjs,standard_fonts/**/*}']
+  },
   skipTrailingSlashRedirect: true,
   async rewrites() {
     return [

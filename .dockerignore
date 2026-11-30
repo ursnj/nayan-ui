@@ -36,3 +36,4 @@ examples/expo-app/dist
 
 # Regenerated inside the image by the editor build
 packages/website/public/editor
+packages/website/public/monaco

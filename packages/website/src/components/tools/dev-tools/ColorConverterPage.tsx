@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { colorConverterTags } from '@/services/Tags';
 import { ColorConverterContent } from './DevToolsContent';
+import ColorConverter from './ColorConverter';
 
 const ColorConverterPage = () => {
   return (
     <Sidebar title="Color Converter">
+      <ColorConverter />
+
       <ColorConverterContent />
 
       <SubHeader title="Tags">

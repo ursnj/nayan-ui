@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { wordToPdfTags } from '@/services/Tags';
 import { WordToPdfContent } from './PdfToolsContent';
+import WordToPdf from './WordToPdf';
 
 const WordToPdfPage = () => {
   return (
     <Sidebar title="Word to PDF">
+      <WordToPdf />
+
       <WordToPdfContent />
 
       <SubHeader title="Tags">

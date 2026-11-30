@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { uuidGeneratorTags } from '@/services/Tags';
 import { UuidGeneratorContent } from './DevToolsContent';
+import UuidGenerator from './UuidGenerator';
 
 const UuidGeneratorPage = () => {
   return (
     <Sidebar title="UUID Generator">
+      <UuidGenerator />
+
       <UuidGeneratorContent />
 
       <SubHeader title="Tags">

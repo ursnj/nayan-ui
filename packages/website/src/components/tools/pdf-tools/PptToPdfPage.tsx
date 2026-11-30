@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { pptToPdfTags } from '@/services/Tags';
 import { PptToPdfContent } from './PdfToolsContent';
+import PptToPdf from './PptToPdf';
 
 const PptToPdfPage = () => {
   return (
     <Sidebar title="PowerPoint to PDF">
+      <PptToPdf />
+
       <PptToPdfContent />
 
       <SubHeader title="Tags">

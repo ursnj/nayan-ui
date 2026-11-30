@@ -1,7 +1,7 @@
 //! A supported Tailwind utility vocabulary. Resolution, variants and painting remain in Rust.
 use super::*;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub(super) struct Conditions {
     pub dark: bool,
     pub disabled: bool,
@@ -9,6 +9,103 @@ pub(super) struct Conditions {
     pub focused: bool,
     pub active: bool,
     pub viewport: f32,
+}
+
+#[derive(Default)]
+pub(super) struct Cache {
+    nodes: HashMap<String, CachedNode>,
+}
+
+struct CachedNode {
+    kind: String,
+    props: Value,
+    measure: Option<CachedStyle>,
+    paint: Option<CachedStyle>,
+}
+
+#[derive(PartialEq)]
+pub(super) struct Inputs {
+    pub conditions: Conditions,
+    pub available: Vec2,
+    pub size: [Option<f32>; 2],
+}
+
+struct CachedStyle {
+    palette: theme::Palette,
+    inputs: Inputs,
+    style: Style,
+}
+
+impl Cache {
+    pub fn retain(&mut self, ids: &HashSet<String>) {
+        self.nodes.retain(|id, _| ids.contains(id));
+    }
+
+    pub fn resolve(&mut self, node: &Node, palette: &theme::Palette, inputs: Inputs, measuring: bool) -> Style {
+        if let Some(entry) = self.nodes.get(node.id.as_str())
+            && entry.kind == node.kind
+            && entry.props == node.props
+            && let Some(cached) = if measuring { &entry.measure } else { &entry.paint }
+            && &cached.palette == palette
+            && cached.inputs == inputs
+        {
+            return cached.style.clone();
+        }
+        let entry = self.nodes.entry(node.id.clone()).or_insert_with(|| CachedNode {
+            kind: node.kind.clone(),
+            props: node.props.clone(),
+            measure: None,
+            paint: None,
+        });
+        if entry.kind != node.kind || entry.props != node.props {
+            entry.kind.clone_from(&node.kind);
+            entry.props.clone_from(&node.props);
+            entry.measure = None;
+            entry.paint = None;
+        }
+        let slot = if measuring { &mut entry.measure } else { &mut entry.paint };
+        let style = Style::resolve_sized(&node.kind, &node.props, palette, inputs.conditions, inputs.available, inputs.size);
+        *slot = Some(CachedStyle {
+            palette: palette.clone(),
+            inputs,
+            style: style.clone(),
+        });
+        style
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+
+    #[test]
+    fn styles_follow_live_geometry_theme_and_props_for_reused_rows() {
+        let mut cache = Cache::default();
+        let mut row = Node {
+            id: "row".into(),
+            kind: "NView".into(),
+            props: json!({"className":"w-full bg-background active:bg-accent"}),
+            children: vec![],
+        };
+        let light = theme::Palette::new(false);
+        let dark = theme::Palette::new(true);
+        let inputs = |width, active| Inputs {
+            conditions: Conditions { active, ..Conditions::default() },
+            available: Vec2::new(width, 160.),
+            size: [None; 2],
+        };
+        let initial = cache.resolve(&row, &light, inputs(100., false), false);
+        assert_eq!(initial.width, Some(100.));
+        assert_eq!(initial.background, Some(light.get("background")));
+        let active = cache.resolve(&row, &light, inputs(120., true), false);
+        assert_eq!(active.width, Some(120.));
+        assert_eq!(active.background, Some(light.get("accent")));
+        assert_eq!(cache.resolve(&row, &dark, inputs(120., false), false).background, Some(dark.get("background")));
+        row.props = json!({"className":"w-16 bg-surface"});
+        let updated = cache.resolve(&row, &dark, inputs(120., false), false);
+        assert_eq!(updated.width, Some(64.));
+        assert_eq!(updated.background, Some(dark.get("surface")));
+    }
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]

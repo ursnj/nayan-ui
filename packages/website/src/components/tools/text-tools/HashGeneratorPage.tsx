@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { hashGeneratorTags } from '@/services/Tags';
 import { HashGeneratorContent } from './TextToolsContent';
+import HashGenerator from './HashGenerator';
 
 const HashGeneratorPage = () => {
   return (
     <Sidebar title="Hash Generator">
+      <HashGenerator />
+
       <HashGeneratorContent />
 
       <SubHeader title="Tags">

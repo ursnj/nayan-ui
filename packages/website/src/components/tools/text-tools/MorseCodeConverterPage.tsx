@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { morseCodeConverterTags } from '@/services/Tags';
 import { MorseCodeConverterContent } from './TextToolsContent';
+import MorseCodeConverter from './MorseCodeConverter';
 
 const MorseCodeConverterPage = () => {
   return (
     <Sidebar title="Morse Code Converter">
+      <MorseCodeConverter />
+
       <MorseCodeConverterContent />
 
       <SubHeader title="Tags">

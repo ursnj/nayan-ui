@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { base64EncoderDecoderTags } from '@/services/Tags';
 import { Base64EncoderDecoderContent } from './TextToolsContent';
+import Base64EncoderDecoder from './Base64EncoderDecoder';
 
 const Base64EncoderDecoderPage = () => {
   return (
     <Sidebar title="Base64 Encoder/Decoder">
+      <Base64EncoderDecoder />
+
       <Base64EncoderDecoderContent />
 
       <SubHeader title="Tags">

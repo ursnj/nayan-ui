@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { cssGradientGeneratorTags } from '@/services/Tags';
 import { CssGradientGeneratorContent } from './DevToolsContent';
+import CssGradientGenerator from './CssGradientGenerator';
 
 const CssGradientGeneratorPage = () => {
   return (
     <Sidebar title="CSS Gradient Generator">
+      <CssGradientGenerator />
+
       <CssGradientGeneratorContent />
 
       <SubHeader title="Tags">

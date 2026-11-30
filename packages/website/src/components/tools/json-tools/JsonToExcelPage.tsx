@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { jsonToExcelTags } from '@/services/Tags';
 import { JsonToExcelContent } from './JsonToolsContent';
+import JsonToExcel from './JsonToExcel';
 
 const JsonToExcelPage = () => {
   return (
     <Sidebar title="JSON to Excel">
+      <JsonToExcel />
+
       <JsonToExcelContent />
 
       <SubHeader title="Tags">

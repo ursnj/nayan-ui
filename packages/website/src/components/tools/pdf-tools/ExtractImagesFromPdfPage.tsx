@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { extractImagesFromPdfTags } from '@/services/Tags';
 import { ExtractImagesFromPdfContent } from './PdfToolsContent';
+import ExtractImagesFromPdf from './ExtractImagesFromPdf';
 
 const ExtractImagesFromPdfPage = () => {
   return (
     <Sidebar title="Extract Images from PDF">
+      <ExtractImagesFromPdf />
+
       <ExtractImagesFromPdfContent />
 
       <SubHeader title="Tags">

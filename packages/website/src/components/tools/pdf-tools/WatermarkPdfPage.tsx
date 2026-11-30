@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { watermarkPdfTags } from '@/services/Tags';
 import { WatermarkPdfContent } from './PdfToolsContent';
+import WatermarkPdf from './WatermarkPdf';
 
 const WatermarkPdfPage = () => {
   return (
     <Sidebar title="Watermark PDF">
+      <WatermarkPdf />
+
       <WatermarkPdfContent />
 
       <SubHeader title="Tags">

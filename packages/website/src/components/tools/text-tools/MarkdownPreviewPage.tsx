@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { markdownPreviewTags } from '@/services/Tags';
 import { MarkdownPreviewContent } from './TextToolsContent';
+import MarkdownPreview from './MarkdownPreview';
 
 const MarkdownPreviewPage = () => {
   return (
     <Sidebar title="Markdown Preview">
+      <MarkdownPreview />
+
       <MarkdownPreviewContent />
 
       <SubHeader title="Tags">

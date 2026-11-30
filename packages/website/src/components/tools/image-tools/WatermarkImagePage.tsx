@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { watermarkImageTags } from '@/services/Tags';
 import { WatermarkImageContent } from './ImageToolsContent';
+import WatermarkImage from './WatermarkImage';
 
 const WatermarkImagePage = () => {
   return (
     <Sidebar title="Watermark Image">
+      <WatermarkImage />
+
       <WatermarkImageContent />
 
       <SubHeader title="Tags">

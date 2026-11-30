@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { pdfInfoTags } from '@/services/Tags';
 import { PdfInfoContent } from './PdfToolsContent';
+import PdfInfo from './PdfInfo';
 
 const PdfInfoPage = () => {
   return (
     <Sidebar title="PDF Info">
+      <PdfInfo />
+
       <PdfInfoContent />
 
       <SubHeader title="Tags">

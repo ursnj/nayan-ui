@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { faviconGeneratorTags } from '@/services/Tags';
 import { FaviconGeneratorContent } from './ImageToolsContent';
+import FaviconGenerator from './FaviconGenerator';
 
 const FaviconGeneratorPage = () => {
   return (
     <Sidebar title="Favicon Generator">
+      <FaviconGenerator />
+
       <FaviconGeneratorContent />
 
       <SubHeader title="Tags">

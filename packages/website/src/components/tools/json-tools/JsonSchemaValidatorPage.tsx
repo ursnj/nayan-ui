@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { jsonSchemaValidatorTags } from '@/services/Tags';
 import { JsonSchemaValidatorContent } from './JsonToolsContent';
+import JsonSchemaValidator from './JsonSchemaValidator';
 
 const JsonSchemaValidatorPage = () => {
   return (
     <Sidebar title="JSON Schema Validator">
+      <JsonSchemaValidator />
+
       <JsonSchemaValidatorContent />
 
       <SubHeader title="Tags">

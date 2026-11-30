@@ -36,13 +36,41 @@ const DARK: &[(&str, [u8; 3])] = &[
     ("separator", [33, 33, 36]),
 ];
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(super) struct Palette {
     pub dark: bool,
     pub native: bool,
     pub radius: f32,
     pub components: std::sync::Arc<BTreeMap<String, Value>>,
-    overrides: BTreeMap<String, Color32>,
+    overrides: Arc<BTreeMap<String, Color32>>,
+}
+
+pub(super) struct CachedPalette {
+    parent: Palette,
+    props: Value,
+    system_dark: bool,
+    palette: Palette,
+}
+
+pub(super) fn cached_palette(cache: &mut HashMap<String, CachedPalette>, node: &Node, parent: &Palette, system_dark: bool) -> Palette {
+    if let Some(cached) = cache.get(node.id.as_str())
+        && cached.parent == *parent
+        && cached.props == node.props
+        && cached.system_dark == system_dark
+    {
+        return cached.palette.clone();
+    }
+    let palette = Palette::configure(parent, &node.props, system_dark);
+    cache.insert(
+        node.id.clone(),
+        CachedPalette {
+            parent: parent.clone(),
+            props: node.props.clone(),
+            system_dark,
+            palette: palette.clone(),
+        },
+    );
+    palette
 }
 
 impl Palette {
@@ -52,7 +80,7 @@ impl Palette {
             native: false,
             radius: 8.,
             components: Default::default(),
-            overrides: BTreeMap::new(),
+            overrides: Arc::default(),
         }
     }
 
@@ -87,7 +115,7 @@ impl Palette {
             if let Some(colors) = colors.as_object() {
                 for (name, value) in colors {
                     if let Some(color) = value.as_str().and_then(parse_color) {
-                        result.overrides.insert(name.clone(), color);
+                        Arc::make_mut(&mut result.overrides).insert(name.clone(), color);
                     }
                 }
             }
@@ -97,7 +125,7 @@ impl Palette {
 
     /// Stylesheet tokens supply defaults; explicit NTheme colors retain priority.
     pub fn inherit_color(&mut self, name: &str, color: Color32) {
-        self.overrides.entry(name.to_owned()).or_insert(color);
+        Arc::make_mut(&mut self.overrides).entry(name.to_owned()).or_insert(color);
     }
 
     pub fn color(&self, name: &str) -> Option<Color32> {

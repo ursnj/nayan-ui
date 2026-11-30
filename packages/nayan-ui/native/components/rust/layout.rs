@@ -38,16 +38,19 @@ pub(super) fn page_safe_area(nodes: &mut [Node]) {
 
 impl ComponentDocument {
     pub(super) fn measure_style(&self, node: &Node, width: f32) -> style::Style {
-        style::Style::resolve(
-            &node.kind,
-            &node.props,
+        self.styles.borrow_mut().resolve(
+            node,
             &self.palette,
-            style::Conditions {
-                dark: self.palette.dark,
-                viewport: self.context.viewport_rect().width(),
-                ..Default::default()
+            style::Inputs {
+                conditions: style::Conditions {
+                    dark: self.palette.dark,
+                    viewport: self.context.viewport_rect().width(),
+                    ..Default::default()
+                },
+                available: Vec2::new(width, 16384.),
+                size: [None; 2],
             },
-            Vec2::new(width, 16384.),
+            true,
         )
     }
 

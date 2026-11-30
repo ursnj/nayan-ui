@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { imageToPdfTags } from '@/services/Tags';
 import { ImageToPdfContent } from './PdfToolsContent';
+import ImageToPdf from './ImageToPdf';
 
 const ImageToPdfPage = () => {
   return (
     <Sidebar title="Image to PDF">
+      <ImageToPdf />
+
       <ImageToPdfContent />
 
       <SubHeader title="Tags">

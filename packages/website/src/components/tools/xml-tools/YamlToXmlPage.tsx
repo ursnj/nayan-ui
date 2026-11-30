@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { yamlToXmlTags } from '@/services/Tags';
 import { YamlToXmlContent } from './XmlToolsContent';
+import YamlToXml from './YamlToXml';
 
 const YamlToXmlPage = () => {
   return (
     <Sidebar title="YAML to XML">
+      <YamlToXml />
+
       <YamlToXmlContent />
 
       <SubHeader title="Tags">

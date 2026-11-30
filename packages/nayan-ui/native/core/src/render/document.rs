@@ -161,6 +161,25 @@ route!(touch(phase: i32, x: f32, y: f32, pressure: f32) -> () = (), |art: &mut c
 route!(transform(dx: f32, dy: f32, scale: f32) -> () = (), |art: &mut crate::drawing::Document| art.transform(dx, dy, scale), |ui: &mut crate::components::surface::Surface| ui.scroll(dx, dy));
 route!(invalidate() -> () = (), crate::drawing::Document::invalidate, crate::components::surface::Surface::invalidate);
 route!(event() -> Option<Value> = None, crate::drawing::Document::take_event, crate::components::surface::Surface::take_event);
-route!(present(surface: i32, width: f32, height: f32, color: u32) -> Result<bool, String> = Ok(false),
-    |art: &mut crate::drawing::Document| art.present_rgb(surface, width, height, [(color >> 16) as u8, (color >> 8) as u8, color as u8]),
-    |ui: &mut crate::components::surface::Surface| ui.present(surface, width, height));
+pub(crate) fn present(id: i32, surface: i32, width: f32, height: f32, color: u32) -> Result<bool, String> {
+    let _ = (id, surface, width, height, color);
+    #[cfg(any(feature = "components", feature = "drawing"))]
+    if let Ok(mut registry) = DOCUMENTS.lock() {
+        #[cfg(feature = "components")]
+        if matches!(registry.documents.get(&id), Some(Document::Components(_))) {
+            // Layout and input take the document lock. GPU uploads and eglSwapBuffers can
+            // wait on the driver, so release it before presenting the prepared frame.
+            return super::draw_components(surface, width, height, move |new_target, ratio| {
+                let Some(Document::Components(ui)) = registry.documents.get_mut(&id) else { unreachable!() };
+                let frame = ui.frame(width, height, ratio, new_target);
+                drop(registry);
+                frame
+            });
+        }
+        #[cfg(feature = "drawing")]
+        if let Some(Document::Drawing(art)) = registry.documents.get_mut(&id) {
+            return art.present_rgb(surface, width, height, [(color >> 16) as u8, (color >> 8) as u8, color as u8]);
+        }
+    }
+    Ok(false)
+}

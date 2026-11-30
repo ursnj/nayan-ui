@@ -47,9 +47,14 @@ fn overlay_clear_pipeline(device: &wgpu::Device, format: wgpu::TextureFormat) ->
     })
 }
 impl Gpu {
-    pub fn draw_components(&mut self, target: &mut Target, ui: &mut crate::components::ComponentDocument, width: f32, height: f32) -> Result<bool, String> {
+    pub fn draw_components(
+        &mut self,
+        target: &mut Target,
+        width: f32,
+        height: f32,
+        prepare: impl FnOnce(bool, f32) -> crate::components::surface::Frame,
+    ) -> Result<bool, String> {
         if target.ui.is_none() {
-            ui.reupload_textures();
             let caps = target.surface.get_capabilities(&self.adapter);
             #[cfg(target_arch = "wasm32")]
             let caps = {
@@ -85,8 +90,8 @@ impl Gpu {
             e => return Err(format!("UI surface: {e:?}")),
         };
         let ratio = (target.config.width as f32 / width).min(target.config.height as f32 / height).max(0.1);
-        let frame = ui.present_frame(width, height, ratio);
-        let background = ui.background;
+        let frame = prepare(target.ui.is_none(), ratio);
+        let background = frame.background;
         let rgba = if target.srgb {
             egui::Rgba::from(background).to_array()
         } else {
@@ -98,7 +103,7 @@ impl Gpu {
             b: rgba[2] as f64,
             a: rgba[3] as f64,
         };
-        let mut jobs = ui.context.tessellate(frame.shapes, frame.pixels_per_point);
+        let mut jobs = frame.jobs;
         let mut panels = Vec::new();
         let mut index = 0;
         jobs.retain(|job| {
@@ -132,7 +137,7 @@ impl Gpu {
             overlay_clear: None,
             backdrop: None,
         });
-        for (id, deltas) in &frame.textures_delta.set {
+        for (id, deltas) in &frame.textures.set {
             for delta in deltas {
                 renderer.paint.update_texture(&self.device, &self.queue, *id, delta);
             }
@@ -194,11 +199,7 @@ impl Gpu {
                 &screen,
             );
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        let overlays = ui.overlay_clips();
-        #[cfg(target_arch = "wasm32")]
-        let overlays: std::collections::BTreeMap<String, [f32; 4]> = Default::default();
-        if !overlays.is_empty() {
+        if !frame.overlays.is_empty() {
             // Android SurfaceView is composited above the RN window. Attachments own these
             // pixels, including their backdrop, so the GPU cannot tint native images/pickers.
             let pipeline = renderer
@@ -221,7 +222,7 @@ impl Gpu {
                 multiview_mask: None,
             });
             pass.set_pipeline(pipeline);
-            for [x, y, w, h] in overlays.values() {
+            for [x, y, w, h] in frame.overlays {
                 let left = (x * ratio).floor().clamp(0., target.config.width as f32) as u32;
                 let top = (y * ratio).floor().clamp(0., target.config.height as f32) as u32;
                 let right = ((x + w) * ratio).ceil().clamp(0., target.config.width as f32) as u32;
@@ -234,7 +235,7 @@ impl Gpu {
         }
         self.queue.submit(buffers.into_iter().chain(std::iter::once(encoder.finish())));
         self.queue.present(output);
-        for id in &frame.textures_delta.free {
+        for id in &frame.textures.free {
             renderer.paint.free_texture(id);
         }
         Ok(true)

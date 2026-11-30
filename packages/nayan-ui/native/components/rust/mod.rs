@@ -37,6 +37,7 @@ use egui::{Color32, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, HashMap, HashSet},
     sync::Arc,
 };
@@ -134,6 +135,8 @@ pub struct ComponentDocument {
     drag_target: Option<egui::Id>,
     scroll_targets: Vec<scroll::ScrollTarget>,
     palette: theme::Palette,
+    theme_palettes: HashMap<String, theme::CachedPalette>,
+    styles: RefCell<style::Cache>,
     previous_semantics: Vec<Semantic>,
     previous_focus: Option<(egui::Id, Option<String>)>,
     layout_rects: HashMap<String, Rect>,
@@ -183,30 +186,44 @@ fn complex_button(n: &Node) -> bool {
 }
 
 fn text(n: &Node) -> String {
-    let p = &n.props;
-    if n.kind == "NIcon" {
-        return ["accessibilityLabel", "aria-label", "ariaLabel"]
-            .iter()
-            .find_map(|key| p[*key].as_str())
-            .unwrap_or("")
-            .to_owned();
-    }
-    for key in ["label", "title", "name", "text", "message", "fallback", "alt"] {
-        let s = string(&p[key]);
-        if !s.is_empty() {
-            return s;
+    fn append(n: &Node, output: &mut String) {
+        let props = &n.props;
+        if n.kind == "NIcon" {
+            if let Some(label) = ["accessibilityLabel", "aria-label", "ariaLabel"].iter().find_map(|key| props[*key].as_str()) {
+                output.push_str(label);
+            }
+            return;
+        }
+        for key in ["label", "title", "name", "text", "message", "fallback", "alt"] {
+            match &props[key] {
+                Value::String(value) if !value.is_empty() => {
+                    output.push_str(value);
+                    return;
+                }
+                Value::Number(value) => {
+                    use std::fmt::Write;
+                    let _ = write!(output, "{value}");
+                    return;
+                }
+                _ => {}
+            }
+        }
+        let start = output.len();
+        for child in &n.children {
+            append(child, output);
+        }
+        if output.len() == start {
+            output.push_str(match n.kind.as_str() {
+                "NProgress" => "Progress",
+                "NLoading" => "Loading",
+                _ => "",
+            });
         }
     }
-    let value = n.children.iter().map(text).collect::<Vec<_>>().join("");
-    if value.is_empty() {
-        match n.kind.as_str() {
-            "NProgress" => "Progress".into(),
-            "NLoading" => "Loading".into(),
-            _ => value,
-        }
-    } else {
-        value
-    }
+
+    let mut output = String::new();
+    append(n, &mut output);
+    output
 }
 
 fn flag(p: &Value, keys: &[&str]) -> bool {
@@ -297,7 +314,7 @@ fn clock_seconds() -> f64 {
 
 impl ComponentDocument {
     pub fn set_tree(&mut self, value: &Value) -> Result<(), String> {
-        let mut tree: Vec<Node> = serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+        let mut tree = Vec::<Node>::deserialize(value).map_err(|e| e.to_string())?;
         fn validate(nodes: &[Node], depth: usize, ids: &mut HashSet<String>) -> Result<(), String> {
             if depth > 64 {
                 return Err("UI exceeds 64 levels".into());
@@ -463,6 +480,8 @@ impl ComponentDocument {
         self.row_widths.retain(|id, _| ids.contains(id));
         self.presses.retain(|id, _| ids.contains(id));
         self.patterns.retain(|id, _| ids.contains(id));
+        self.theme_palettes.retain(|id, _| ids.contains(id));
+        self.styles.get_mut().retain(&ids);
         self.images.sync(&tree);
         self.drain_image_events();
         #[cfg(any(target_arch = "wasm32", test))]
@@ -1122,7 +1141,7 @@ impl ComponentDocument {
             .tree
             .iter()
             .find(|n| n.kind == "NTheme")
-            .map(|root| theme::Palette::configure(&self.palette, &root.props, self.dark).get("background"))
+            .map(|root| theme::cached_palette(&mut self.theme_palettes, root, &self.palette, self.dark).get("background"))
             .unwrap_or_else(|| self.palette.get("background"));
         if let Some(background) = self.surface_background {
             self.background = background;
@@ -1410,7 +1429,7 @@ impl ComponentDocument {
     fn one_sized(&mut self, ui: &mut egui::Ui, n: &Node, size: [Option<f32>; 2]) {
         ui.push_id(&n.id, |ui| {
             let saved = if n.kind == "NTheme" {
-                let palette = theme::Palette::configure(&self.palette, &n.props, self.dark);
+                let palette = theme::cached_palette(&mut self.theme_palettes, n, &self.palette, self.dark);
                 let saved = std::mem::replace(&mut self.palette, palette);
                 *ui.visuals_mut() = self.palette.visuals();
                 Some(saved)
@@ -1441,13 +1460,15 @@ impl ComponentDocument {
                 active: hovered && ui.input(|i| i.pointer.any_down()),
                 viewport: ui.ctx().viewport_rect().width(),
             };
-            let resolved = style::Style::resolve_sized(
-                &n.kind,
-                &n.props,
+            let resolved = self.styles.get_mut().resolve(
+                n,
                 &self.palette,
-                conditions,
-                Vec2::new(ui.available_width(), ui.available_height().min(ui.ctx().viewport_rect().height())),
-                size,
+                style::Inputs {
+                    conditions,
+                    available: Vec2::new(ui.available_width(), ui.available_height().min(ui.ctx().viewport_rect().height())),
+                    size,
+                },
+                false,
             );
             if !resolved.hidden {
                 ui.add_enabled_ui(!disabled, |ui| {
@@ -1565,34 +1586,12 @@ impl ComponentDocument {
     }
 
     fn has_backdrop(&self, node: &Node, width: f32) -> bool {
-        style::Style::resolve(
-            &node.kind,
-            &node.props,
-            &self.palette,
-            style::Conditions {
-                dark: self.palette.dark,
-                viewport: self.context.viewport_rect().width(),
-                ..Default::default()
-            },
-            Vec2::new(width, 16384.),
-        )
-        .backdrop_blur
-            > 0.
+        self.measure_style(node, width).backdrop_blur > 0.
             || node.children.iter().any(|child| self.has_backdrop(child, width))
     }
 
     fn preferred_height(&self, node: &Node, width: f32) -> f32 {
-        let style = style::Style::resolve(
-            &node.kind,
-            &node.props,
-            &self.palette,
-            style::Conditions {
-                dark: self.palette.dark,
-                viewport: self.context.viewport_rect().width(),
-                ..Default::default()
-            },
-            Vec2::new(width, 16384.),
-        );
+        let style = self.measure_style(node, width);
         if let Some(height) = style.height {
             return height + style.margin.top + style.margin.bottom;
         }
@@ -1626,7 +1625,6 @@ impl ComponentDocument {
 
     fn node(&mut self, ui: &mut egui::Ui, n: &Node, resolved: &style::Style) {
         let p = &n.props;
-        let label = text(n);
         match n.kind.as_str() {
             "NList" => self.virtual_list(ui, n, resolved),
             "NCarousel" => self.carousel(ui, n, resolved),
@@ -1696,7 +1694,7 @@ impl ComponentDocument {
                 } else if n.kind == "NCode" {
                     string(&p["code"])
                 } else {
-                    label
+                    text(n)
                 };
                 let text = resolved.text_transform.unwrap_or(style::TextTransform::Normal).apply(text);
                 let scale = self.font_scale.max(1.);
@@ -1772,7 +1770,7 @@ impl ComponentDocument {
                 let label = if flag(p, &["isLoading"]) {
                     p["loadingText"].as_str().unwrap_or("Loading…").into()
                 } else {
-                    label
+                    text(n)
                 };
                 let mut caption = egui::RichText::new(label.clone());
                 if let Some(child) = n.children.iter().find(|child| child.kind == "NText") {
@@ -1813,6 +1811,7 @@ impl ComponentDocument {
                 }
             }
             "NCheck" | "NSwitch" | "NToggleButton" => {
+                let label = text(n);
                 let mut value = self
                     .value(
                         n,
@@ -1851,6 +1850,7 @@ impl ComponentDocument {
                 self.semantic(ui, n, &response, json!(value));
             }
             "NInput" | "NTextarea" | "NSearchField" | "NInputOtp" => {
+                let label = text(n);
                 ui.spacing_mut().item_spacing.y = if self.native { 6. } else { ui.spacing().item_spacing.y };
                 if !label.is_empty() {
                     let label = egui::RichText::new(&label).line_height(self.native.then_some(24. * self.font_scale.max(1.)));
@@ -1942,6 +1942,7 @@ impl ComponentDocument {
                 }
             }
             "NSlider" | "NNumberField" => {
+                let label = text(n);
                 let mut value = self.value(n, &["value"], json!(0.)).as_f64().unwrap_or(0.);
                 let min = numeric(p, &["min", "minValue", "minimumValue"], 0.);
                 let max = numeric(p, &["max", "maxValue", "maximumValue"], 100.).max(min);
@@ -1990,7 +1991,7 @@ impl ComponentDocument {
             "NProgress" => {
                 let value = numeric(p, &["value"], 0.).clamp(0., 100.);
                 if p["showLabel"] == true {
-                    ui.label(format!("{} — {}%", if label.is_empty() { "Progress" } else { &label }, value));
+                    ui.label(format!("{} — {}%", text(n), value));
                 }
                 ui.visuals_mut().extreme_bg_color = resolved.background.unwrap_or_else(|| self.palette.get("default"));
                 let color = p["color"]
@@ -2016,7 +2017,7 @@ impl ComponentDocument {
             "NLink" => {
                 let size = resolved.text_size.unwrap_or(16.);
                 let scale = self.font_scale.max(1.);
-                let mut caption = egui::RichText::new(label).line_height(Some(resolved.line_height.map_or(size * 1.625, |h| h.points(size)) * scale));
+                let mut caption = egui::RichText::new(text(n)).line_height(Some(resolved.line_height.map_or(size * 1.625, |h| h.points(size)) * scale));
                 if p["className"].as_str().unwrap_or("").split_whitespace().any(|s| s == "underline") {
                     caption = caption.underline();
                 }

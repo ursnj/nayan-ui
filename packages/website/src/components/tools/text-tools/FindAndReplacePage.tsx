@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { findAndReplaceTags } from '@/services/Tags';
 import { FindAndReplaceContent } from './TextToolsContent';
+import FindAndReplace from './FindAndReplace';
 
 const FindAndReplacePage = () => {
   return (
     <Sidebar title="Find & Replace">
+      <FindAndReplace />
+
       <FindAndReplaceContent />
 
       <SubHeader title="Tags">

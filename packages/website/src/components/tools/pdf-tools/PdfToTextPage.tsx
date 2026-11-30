@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { pdfToTextTags } from '@/services/Tags';
 import { PdfToTextContent } from './PdfToolsContent';
+import PdfToText from './PdfToText';
 
 const PdfToTextPage = () => {
   return (
     <Sidebar title="PDF to Text">
+      <PdfToText />
+
       <PdfToTextContent />
 
       <SubHeader title="Tags">

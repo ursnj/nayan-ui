@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { textReverserTags } from '@/services/Tags';
 import { TextReverserContent } from './TextToolsContent';
+import TextReverser from './TextReverser';
 
 const TextReverserPage = () => {
   return (
     <Sidebar title="Text Reverser">
+      <TextReverser />
+
       <TextReverserContent />
 
       <SubHeader title="Tags">

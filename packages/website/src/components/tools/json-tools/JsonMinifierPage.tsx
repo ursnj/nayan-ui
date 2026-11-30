@@ -3,10 +3,13 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { jsonMinifierTags } from '@/services/Tags';
 import { JsonMinifierContent } from './JsonToolsContent';
+import JsonMinifier from './JsonMinifier';
 
 const JsonMinifierPage = () => {
   return (
     <Sidebar title="JSON Minifier">
+      <JsonMinifier />
+
       <JsonMinifierContent />
 
       <SubHeader title="Tags">
