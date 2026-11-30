@@ -81,6 +81,14 @@ test('a current build with auth disabled reports no provider', async () => {
   expect(appRequest).not.toHaveBeenCalled();
 });
 
+test('malformed options and unknown providers never start a native request', async () => {
+  platform.OS = 'ios';
+  await expect(auth.signInWithGoogle(undefined as unknown as GoogleNativeSignInOptions)).rejects.toThrow('A Google web client ID is required.');
+  await expect(auth.signInWithApple({ nonce: 42 as unknown as string })).rejects.toThrow('An Apple sign-in nonce is required.');
+  expect(auth.isNativeSignInAvailable('other' as 'apple')).toBe(false);
+  expect(appRequest).not.toHaveBeenCalled();
+});
+
 test('web reports native sign-in unavailable without a browser window', async () => {
   expect(web.isNativeSignInAvailable('google')).toBe(false);
   expect(web.isNativeSignInAvailable('apple')).toBe(false);

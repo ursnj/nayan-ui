@@ -89,25 +89,24 @@ final class EngineAuth extends BaseActivityEventListener {
 
   @Override public void onActivityResult(Activity activity, int requestCode, int resultCode, Intent data) {
     if (pending == null || requestCode != pending.code) return;
-    if (data == null && resultCode == Activity.RESULT_CANCELED) {
-      finish(CANCELLED);
-      return;
-    }
+    finish(googleResult(resultCode, data));
+  }
+
+  private static String googleResult(int resultCode, Intent data) {
+    if (data == null && resultCode == Activity.RESULT_CANCELED) return CANCELLED;
     try {
       GoogleSignInAccount account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class);
       String token = account == null ? null : account.getIdToken();
       if (token == null || token.isEmpty()) {
-        finish(error("ERR_GOOGLE_ID_TOKEN", "Google did not return an identity token."));
-      } else {
-        finish("{\"status\":\"success\",\"idToken\":" + JSONObject.quote(token) + "}");
+        return error("ERR_GOOGLE_ID_TOKEN", "Google did not return an identity token.");
       }
+      return "{\"status\":\"success\",\"idToken\":" + JSONObject.quote(token) + "}";
     } catch (ApiException failure) {
       int code = failure.getStatusCode();
-      if (code == GoogleSignInStatusCodes.SIGN_IN_CANCELLED || code == CommonStatusCodes.CANCELED) {
-        finish(CANCELLED);
-      } else {
-        finish(error("ERR_GOOGLE_SIGN_IN", "Google sign-in failed (" + code + ")."));
-      }
+      if (code == GoogleSignInStatusCodes.SIGN_IN_CANCELLED || code == CommonStatusCodes.CANCELED) return CANCELLED;
+      return error("ERR_GOOGLE_SIGN_IN", "Google sign-in failed (" + code + ").");
+    } catch (RuntimeException failure) {
+      return error("ERR_GOOGLE_SIGN_IN", "Google returned an unreadable sign-in result.");
     }
   }
 

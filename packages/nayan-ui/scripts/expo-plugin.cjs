@@ -12,34 +12,45 @@ const {
 const { selectFeatures } = require('./features.cjs');
 
 const INITIALIZE = 'com.nayanui.engine.EngineSystemBars.initialize(this)';
-function withGoogleSignInUrl(config) {
+const googleUrlName = 'com.nayanui.auth.google';
+const googleSection = (source) => `\n// @generated begin nayan-google-sign-in\n${source}\n// @generated end nayan-google-sign-in\n`;
+const googleSections = /\r?\n[ \t]*\/\/ @generated begin nayan-google-sign-in\r?\n[\s\S]*?\r?\n[ \t]*\/\/ @generated end nayan-google-sign-in\r?\n/g;
+
+function withGoogleSignInUrl(config, enabled) {
   const handle = 'GIDSignIn.sharedInstance.handle';
+  const route = (url) => `    if ${url}.scheme?.lowercased().hasPrefix("com.googleusercontent.apps.") == true, ${handle}(${url}) { return true }`;
   return withAppDelegate(config, (mod) => {
     if (mod.modResults.language !== 'swift') {
+      if (!enabled) return mod;
       throw new Error('Nayan Engine automatic Google URL handling requires a Swift AppDelegate. Configure GoogleSignIn.handleURL manually.');
     }
-    let source = mod.modResults.contents;
-    if (source.includes(handle)) return mod;
+    let source = mod.modResults.contents.replace(googleSections, '');
+    if (!enabled || source.includes(handle)) {
+      mod.modResults.contents = source;
+      return mod;
+    }
     const openUrl = /(override\s+func\s+application\s*\([^)]*\bopen\s+(\w+)\s*:\s*URL[^)]*\)\s*->\s*Bool\s*\{)/;
     if (openUrl.test(source)) {
-      source = source.replace(openUrl, (match, _signature, url) => `${match}\n    if ${handle}(${url}) { return true }`);
+      source = source.replace(openUrl, (match, _signature, url) => match + googleSection(route(url)));
     } else {
       source = source.replace(
         /(class\s+\w+\s*:\s*ExpoAppDelegate[^\n{]*\{)/,
-        `$1\n
+        (match) =>
+          match +
+          googleSection(`
   public override func application(
     _ app: UIApplication,
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
-    if ${handle}(url) { return true }
+${route('url')}
     return super.application(app, open: url, options: options)
   }
-`
+`)
       );
     }
     if (!source.includes(handle)) throw new Error('Nayan Engine could not configure Google URL handling in AppDelegate.');
-    if (!/^import GoogleSignIn$/m.test(source)) source = `import GoogleSignIn\n${source}`;
+    if (!/^import GoogleSignIn$/m.test(source)) source = googleSection('import GoogleSignIn') + source;
     mod.modResults.contents = source;
     return mod;
   });
@@ -133,12 +144,23 @@ module.exports = function withNayanEngine(
     if (microphonePermission) mod.modResults.NSMicrophoneUsageDescription = microphonePermission;
     if (locationPermission) mod.modResults.NSLocationWhenInUseUsageDescription = locationPermission;
     if (contactsPermission) mod.modResults.NSContactsUsageDescription = contactsPermission;
+    const urlTypes = mod.modResults.CFBundleURLTypes ?? [];
+    const previousGoogleUrl = urlTypes.find((entry) => entry.CFBundleURLName === googleUrlName);
+    const hostUrlTypes = urlTypes.filter((entry) => entry.CFBundleURLName !== googleUrlName);
     if (googleIosClientId) {
       mod.modResults.GIDClientID = googleIosClientId;
       const scheme = googleIosClientId.split('.').reverse().join('.');
-      const urlTypes = mod.modResults.CFBundleURLTypes ?? [];
-      if (!urlTypes.some((entry) => entry.CFBundleURLSchemes?.includes(scheme))) urlTypes.push({ CFBundleURLSchemes: [scheme] });
-      mod.modResults.CFBundleURLTypes = urlTypes;
+      if (!hostUrlTypes.some((entry) => entry.CFBundleURLSchemes?.includes(scheme))) {
+        hostUrlTypes.push({ CFBundleURLName: googleUrlName, CFBundleURLSchemes: [scheme] });
+      }
+      mod.modResults.CFBundleURLTypes = hostUrlTypes;
+    } else if (previousGoogleUrl) {
+      const clientId = mod.modResults.GIDClientID;
+      if (typeof clientId === 'string' && previousGoogleUrl.CFBundleURLSchemes?.includes(clientId.split('.').reverse().join('.'))) {
+        delete mod.modResults.GIDClientID;
+      }
+      if (hostUrlTypes.length) mod.modResults.CFBundleURLTypes = hostUrlTypes;
+      else delete mod.modResults.CFBundleURLTypes;
     }
     if (systemTheme) {
       mod.modResults.NayanEngineSystemThemeEnabled = true;
@@ -148,7 +170,7 @@ module.exports = function withNayanEngine(
     }
     return mod;
   });
-  if (googleIosClientId) config = withGoogleSignInUrl(config);
+  config = withGoogleSignInUrl(config, Boolean(googleIosClientId));
   if ((authFeature || nativeAuth) && config.ios?.usesAppleSignIn) {
     config = withEntitlementsPlist(config, (mod) => {
       mod.modResults['com.apple.developer.applesignin'] = ['Default'];

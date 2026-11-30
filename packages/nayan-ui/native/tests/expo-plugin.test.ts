@@ -102,7 +102,6 @@ test('native sign-in uses the shared feature profile and accepts legacy opt-in',
     expect(android.modResults.filter((entry) => entry.type === 'property' && entry.key === key)).toEqual(
       legacy ? [{ type: 'property', key, value: 'true' }] : []
     );
-    expect(configured.mods?.ios?.appDelegate).toBeUndefined();
     expect(configured.mods?.ios?.entitlements).toBeUndefined();
   }
 });
@@ -123,7 +122,7 @@ test('native sign-in prebuild preserves host URL handling and configures the req
   expect(secondPlist.modResults.GIDClientID).toBe(googleIosClientId);
   expect(secondPlist.modResults.CFBundleURLTypes).toEqual([
     { CFBundleURLSchemes: ['host'] },
-    { CFBundleURLSchemes: ['com.googleusercontent.apps.123-app'] }
+    { CFBundleURLName: 'com.nayanui.auth.google', CFBundleURLSchemes: ['com.googleusercontent.apps.123-app'] }
   ]);
 
   const runDelegate = configured.mods!.ios!.appDelegate!;
@@ -145,7 +144,8 @@ test('native sign-in prebuild preserves host URL handling and configures the req
   const secondDelegate = await runDelegate(firstDelegate);
   expect(secondDelegate.modResults.contents).toBe(configuredDelegate);
   expect(configuredDelegate).toContain('import GoogleSignIn');
-  const googleHandler = 'if GIDSignIn.sharedInstance.handle(incoming) { return true }';
+  const googleHandler =
+    'if incoming.scheme?.lowercased().hasPrefix("com.googleusercontent.apps.") == true, GIDSignIn.sharedInstance.handle(incoming)';
   expect(configuredDelegate).toContain(googleHandler);
   expect(configuredDelegate).toContain(originalHandler);
   expect(configuredDelegate.indexOf(googleHandler)).toBeLessThan(configuredDelegate.indexOf(originalHandler));
@@ -158,6 +158,44 @@ test('native sign-in prebuild preserves host URL handling and configures the req
   expect(entitlements.modResults['com.apple.developer.applesignin']).toEqual(['Default']);
   expect(() => withEngine(host, { nativeAuth: { googleIosClientId: 'invalid' } })).toThrow('must be a Google iOS OAuth client ID');
   expect(() => withEngine(host, { googleIosClientId })).toThrow('googleIosClientId requires the auth feature');
+});
+
+test('prebuild removes its Google handler when disabled and preserves the host Swift code', async () => {
+  const host = { name: 'Host', slug: 'host' };
+  const enabled = withEngine({ ...host }, { features: ['auth'], googleIosClientId: '123-app.apps.googleusercontent.com' }) as ExportedConfig;
+  const disabled = withEngine({ ...host }, { features: [] }) as ExportedConfig;
+  const run = async (config: ExportedConfig, contents: string) =>
+    config.mods!.ios!.appDelegate!({
+      ...config,
+      modRawConfig: config,
+      modResults: { path: '/tmp/host/ios/AppDelegate.swift', language: 'swift', contents },
+      modRequest: { projectRoot: '/tmp/host', platformProjectRoot: '/tmp/host/ios', platform: 'ios', modName: 'appDelegate', introspect: false }
+    });
+  for (const contents of [
+    'import Expo\nclass AppDelegate: ExpoAppDelegate {}\n',
+    'import Expo\nclass AppDelegate: ExpoAppDelegate {\n  override func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool { return false }\n}\n'
+  ]) {
+    const configured = (await run(enabled, contents)).modResults.contents;
+    expect(configured).toContain('import GoogleSignIn');
+    expect(configured).toContain('GIDSignIn.sharedInstance.handle(url)');
+    expect((await run(enabled, configured)).modResults.contents).toBe(configured);
+    expect((await run(disabled, configured)).modResults.contents).toBe(contents);
+  }
+  const manual = 'import GoogleSignIn\nlet handle = GIDSignIn.sharedInstance.handle\n';
+  expect((await run(disabled, manual)).modResults.contents).toBe(manual);
+
+  const runPlist = (config: ExportedConfig, modResults: { CFBundleURLTypes: { CFBundleURLSchemes: string[] }[] }) =>
+    config.mods!.ios!.infoPlist!({
+      ...config,
+      modRawConfig: config,
+      modResults,
+      modRequest: { projectRoot: '/tmp/host', platformProjectRoot: '/tmp/host/ios', platform: 'ios', modName: 'infoPlist', introspect: false }
+    });
+  const hostSchemes = [{ CFBundleURLSchemes: ['host'] }];
+  const plist = (await runPlist(enabled, { CFBundleURLTypes: hostSchemes })).modResults;
+  const removed = (await runPlist(disabled, { ...plist, CFBundleURLTypes: plist.CFBundleURLTypes! })).modResults;
+  expect(removed.GIDClientID).toBeUndefined();
+  expect(removed.CFBundleURLTypes).toEqual(hostSchemes);
 });
 
 test('location host declarations are opt-in and require the matching Rust feature', async () => {
