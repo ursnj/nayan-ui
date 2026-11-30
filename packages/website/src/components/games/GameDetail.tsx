@@ -86,6 +86,13 @@ const GameDetail = ({ slug }: Props) => {
         </NView>
       </NView>
 
+      {game.assetCredit && (
+        <NText tag="p" className={`mt-4 ${BODY}`}>
+          Adapted from <a className="underline" href={game.assetCredit.source}>{game.assetCredit.title}</a> by {game.assetCredit.author} under{" "}
+          <a className="underline" href={game.assetCredit.license}>CC BY 4.0</a>.
+        </NText>
+      )}
+
       {game.benefits.length > 0 && (
         <NView tag="section">
           <NText tag="h3" className={H2_DOC}>Why play {game.name}?</NText>

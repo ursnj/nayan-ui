@@ -17,7 +17,7 @@ adapters for text editing, accessibility, permissions and OS services.
 - **Games and drawing** · [World basics](#core-concepts) · [Game guides](#guides) · [Performance](#performance) · [Drawing](#drawing)
 - **Components** · [Component overview](#rust-components-experimental) · [Theming](#application-theming) · [Forms](#forms-and-keyboard) · [Tabs and button groups](#tabs-and-button-groups) · [Alerts and empty states](#alerts-and-empty-states) · [Lists](#virtualized-lists) · [Safe areas](#safe-areas) · [Drawer](#drawer) · [Dialogs and sheets](#sheets-dialogs-and-confirmations)
 - **Styling and content** · [Tailwind utilities](#tailwind-style-customization-in-rust) · [Web stylesheet compiler](#compiling-website-classes-without-tailwind) · [Responsive layouts](#responsive-layout-contract) · [Fonts](#unicode-and-fonts) · [Icons](#icons) · [Markdown](#markdown-and-json-frontmatter) · [Accessibility](#accessibility-and-platform-integration)
-- **Application services** · [Module reference](#shared-modules) · [Assets](#asset-loading) · [Files](#private-files) · [Storage](#application-storage) · [SQLite](#sqlite) · [Network](#connectivity) · [Permissions](#permissions) · [Location](#location) · [Audio](#audio-playback) · [Video](#video)
+- **Application services** · [Module reference](#shared-modules) · [Auth](#auth) · [Assets](#asset-loading) · [Files](#private-files) · [Storage](#application-storage) · [SQLite](#sqlite) · [Network](#connectivity) · [Permissions](#permissions) · [Location](#location) · [Audio](#audio-playback) · [Video](#video)
 - **Packaging and help** · [Bundle and binary size](#bundle-and-binary-size) · [Development and verification](#development-and-verification) · [Publishing](#publishing-the-package) · [Troubleshooting](#troubleshooting) · [Prebuilt games](#prebuilt-games) · [Learn more](#learn-more)
 
 ## Features
@@ -27,7 +27,7 @@ adapters for text editing, accessibility, permissions and OS services.
 - **Fast loading.** Images, glTF models, fonts and sounds decode on native background threads, and procedural meshes can be cached on disk between launches.
 - **Same code on the web.** The core compiles to WebAssembly and draws with WebGPU, falling back to WebGL2.
 - **Shared application UI.** Nayan Components provide Rust-owned widget behavior and layout, native text editors, accessibility bridges, responsive classes, images, patterns, sheets, lists and a root theme controller.
-- **Application services.** Files, storage, SQLite, connectivity, permissions, location and media have dedicated public modules.
+- **Application services.** Auth, files, storage, SQLite, connectivity, permissions, location and media have dedicated public modules. Native Google and Apple sign-in return identity tokens for the host backend to verify.
 - **Independent JavaScript imports.** Components, games, drawing, icons, Markdown and the Node/Bun stylesheet compiler have separate entry points. [Bundle and binary size](#bundle-and-binary-size)
 
 ### Platforms
@@ -53,9 +53,10 @@ npm install nayan-ui
 When a preview is published under the `beta` tag, install it with `bun add nayan-ui@beta`
 or `npm install nayan-ui@beta`. You can also install a specific published version by number.
 
-The peer dependencies are `react` and, for native apps, `react-native`. Nayan UI installs
-`react-reconciler` as an optional dependency for its custom UI renderer. The current
-renderer uses React 19.3. Install `lightningcss` as a development dependency when using
+The peer dependencies are `react` and, for native apps, `react-native`. The Rust component
+renderer uses React 19.3 and the `react-reconciler` dependency declared by `nayan-ui`.
+Keep optional dependencies enabled in apps that render engine component surfaces.
+Install `lightningcss` as a development dependency when using
 the default CSS lowering in `/styles`.
 Bundled files load through the engine; no Expo asset or font peer is required.
 
@@ -111,16 +112,18 @@ APIs and image hosts remain subject to browser CORS and platform permissions.
 
 ### Create a starter project
 
-The starter CLI ships with `nayan-ui` starting in `1.0.0-beta.6`. Use Node.js with npm to run the CLI and Bun to install and run the generated project.
+Run the starter CLI with Node.js and npm, then use Bun to install and run the generated project. The CLI was introduced in `1.0.0-beta.6`.
 
 ```sh
-npx nayan-ui@1.0.0-beta.6 new my-app
+npx nayan-ui new my-app
 cd my-app
 bun install --frozen-lockfile
 bun run web
 ```
 
 The command creates a standalone Bun workspace with a Vite app in `web/`, an Expo app in `mobile/`, and a shared landing page and theme in `shared/`. For a native development build, install the platform SDK and run `bun run ios` or `bun run android` from the project root. Set your app's iOS bundle identifier and Android package in `mobile/app.json` before distributing it.
+
+The starter pins its own SDK version. To use APIs from a newer release, update the engine dependency in the generated workspaces, regenerate the lockfile and rebuild the native app.
 
 You can also use the [starter template from the repository](https://github.com/ursnj/nayan-ui/tree/main/templates/nayan-ui), then run the same Bun install and start commands from `templates/nayan-ui`.
 
@@ -240,6 +243,7 @@ runtime. An explicit empty list selects the shared wgpu and surface runtime.
 | Drawing canvas with an app UI | `["components", "drawing"]` |
 | 3D game with sound and saved progress | `["games", "audio", "storage"]` |
 | App with a photo picker, video and local database | `["components", "image-picker", "video", "sqlite"]` |
+| App with native provider sign-in | `["components", "auth"]` |
 
 The lists are starting points. Add the features behind the APIs you use on that
 platform. For example, native UUID generation needs `uuid`, whereas browser
@@ -263,8 +267,9 @@ Cargo runs from the native build using Rust and the platform SDK. Include `image
 explicit feature list to enable the picker and its camera configuration.
 Include `video` to enable native `VideoPlayer` playback and Android Media3.
 Apps without an explicit feature list retain the existing native video support.
-Explicit profiles also select the native adapters for `review`, `permissions`,
-and `location`. The `location` feature includes permissions support. Android
+Explicit profiles also select the native adapters for `auth`, `review`, `permissions`,
+and `location`. Include `auth` to enable native sign-in and configure your providers
+as described in [Auth](#auth). The `location` feature includes permissions support. Android
 includes the Google Play review SDK only when review is enabled.
 
 **Bare React Native** apps set the same comma-separated list in
@@ -614,13 +619,17 @@ Use CSS strings (`'#FF4757'`, `'rgba(0, 0, 0, 0.5)'`) or linear 0..1 tuples (`[1
 The engine is built so that a game written the obvious way stays smooth on mid-range Android phones.
 
 - **Display clock and render thread (iOS and Android).** The display's vsync (`CADisplayLink` on iOS, `Choreographer` on Android) asks for each frame at 60 Hz. `onUpdate` steps the game and hands a copy of the frame to a native render thread, which culls, submits and presents it. The JS thread never waits on the GPU, and a frame that is still waiting when a newer one arrives is replaced, not queued. The clock stops while the app is in the background or the view is off screen. On the web, `requestAnimationFrame` drives the same loop.
-- **Culling in Rust.** Everything outside the camera's view (and outside the light's box for shadows) is skipped every frame, so open levels and long tracks only pay for what is on screen. Don't cull scenery in JS.
+- **Culling in Rust.** The renderer culls static mesh instances against the camera frustum and shadow casters against the light bounds. Skinned meshes stay eligible for rendering as their animated bounds change.
 - **Automatic quality.** `quality="auto"` (the default) starts at `high` and steps down (shadows off first, then anti-aliasing, resolution last) only while the device can't keep up. Shadows always come from a full-resolution map (soft at `high`, crisp at `medium`): `low` and `lowest` skip the shadow pass rather than show blurred low-resolution shadows. `lowest` smooths edges with FXAA (in the pass that stretches its reduced scene), and `lowest`'s pixel cap shrinks only the 3D scene (stretched to fill the view): the overlay, and so all HUD text, is always drawn at the screen's own resolution. With a `qualityKey` (games pass their id) the level it settles on is saved in the engine's durable store, so later visits, after app restarts too, start there. Pass `adaptQuality={false}` while what's on screen isn't the game being played (a menu, a results card): those frames then never change or save the level. `onStats` reports fps, update and render time, the quality chosen and the graphics backend.
 - **Cached backdrops.** Spawn scenery that never moves (a sky, distant hills, a board's background) with `still: true`, or a whole still scene into `world.backdropLayer(capacity)` (then `update(0)` it). `GameView` draws the world's backdrop layer once into an image behind the scene and draws that image each frame instead, redrawing it only after a still entity changes, the camera moves or the light changes. Live entities are always drawn in front of it and it receives no live shadows, so keep anything that moves, or that live pieces pass behind, in the world. A still entity takes `set` and `despawn` but can't be attached, animated, picked or given physics or text.
 - **Small things stay cheap.** Built-in spheres a few pixels across on screen (stars, pellets, beads) are drawn with 8- or 12-sided stand-ins, and instances scaled to nothing are never drawn, so pools of hidden pieces cost nothing on the GPU.
 - **Background loading.** `loadTexture`, `loadModel`, `loadFont` and `audio.load` decode on native threads in parallel, and meshes are registered with the renderer inside Rust.
 - **Work between frames.** `afterNextFrame(fn)` runs `fn` right after the next frame leaves, so you can spread long setup work (map generation, mesh building) over several frames behind a loading screen.
 - **Cached procedural assets.** `ProceduralCache` saves built geometry on disk keyed by a recipe, so later launches restore it instead of rebuilding; `peek(key)` returns a saved value without building anything.
+
+`GameView.onStats` reports `updateMs` for game logic, `publishMs` for the JavaScript frame handoff,
+and `renderMs` for drawing. Use `backend` to distinguish Android Vulkan from OpenGL ES
+when comparing devices.
 
 Keep these habits:
 
@@ -693,6 +702,9 @@ Use `DrawingCanvas mode="draw" | "move" | "view"` with `active`, `onChange` and
 path; React consumes change snapshots for controls rather than tracking live stroke
 geometry. For games, `input(..., 'document')` accepts document-space points, such as
 texture UVs scaled by paper dimensions. `coverage()` returns a 0..1 painted fraction.
+
+On Android, change updates that carry drawing events are delivered in order.
+The bridge can coalesce snapshot-only updates.
 
 ## Rust components (experimental)
 
@@ -1719,7 +1731,10 @@ initial/visible ranges, scroll targeting and clamping, end thresholds, callback
 deduplication, viewport clipping and row placement. Rust uses `overscan` to buffer
 rows around the viewport and moves the mounted window in batches. Visible-range
 callbacks still report the rows on screen as they change. The dataset stays in JavaScript,
-and retained rows are memoized by stable item key. The private React adapter retains only a read-only Rust row-window
+and retained rows are memoized by stable item key. The renderer reuses resolved styles and
+theme palettes for unchanged rows. Native component surfaces can keep their previous frame
+while a document update is in progress, letting input and commits proceed during rendering.
+The private React adapter retains only a read-only Rust row-window
 snapshot and forwards imperative scroll intents; it does not calculate list
 geometry or notification policy.
 
@@ -2801,13 +2816,68 @@ screen's focus state when a retained screen should keep the display awake.
 
 #### Auth
 
-For native token-based sign-in, call `auth.signInWithGoogle({ webClientId })` on Android or iOS, or `auth.signInWithApple({ nonce })` on iOS. Both open the provider UI and return a signed identity token or a `cancelled` result. Send the token to your backend for signature, issuer, audience and expiration verification. Generate a fresh Apple nonce for each attempt and verify it on the backend. `auth.isNativeSignInAvailable(provider)` checks whether this build has the provider bridge. The native methods reject on web.
+**Native ID token sign-in**
 
-Add `auth` to the Expo plugin's `features` list to build the native provider adapters. Set the plugin's `googleIosClientId` to your Google iOS OAuth client ID to configure its URL scheme and handler. Enable `ios.usesAppleSignIn` for the Apple capability. Bare hosts can include `auth` in `nayanEngine.features` in Gradle and Podfile properties. On bare iOS, configure the Google client via `GIDClientID` or `iosClientId`, register its reversed URL scheme, and forward incoming URLs through Google Sign-In. These settings require a native rebuild.
+Add `auth` to the Expo plugin's `features` list and rebuild the native app. Set
+`googleIosClientId` for Google on iOS and `ios.usesAppleSignIn` to add the Apple
+capability. Keep any other engine features your app uses in the same list.
+
+```json
+{
+  "expo": {
+    "ios": { "usesAppleSignIn": true },
+    "plugins": [
+      [
+        "nayan-ui",
+        {
+          "features": ["auth"],
+          "googleIosClientId": "YOUR_IOS_CLIENT_ID.apps.googleusercontent.com"
+        }
+      ]
+    ]
+  }
+}
+```
+
+Use the Google **Web application** client ID as `webClientId` on both Android and iOS.
+On Android, register the native app's package name and signing certificate with Google.
+`auth.isNativeSignInAvailable(provider)` checks whether the current build includes
+the native adapter. The provider flow opens from a foreground window.
 
 Run `expo prebuild --clean --platform ios` once when migrating generated iOS files from an earlier native-auth integration. This regenerates the Google URL handler so subsequent prebuilds can update or remove it when provider configuration changes.
 
-Use `auth.createRequest` for browser-based Google or Apple authorization on Android, iOS, and web. The Rust core generates fresh state and nonce values and uses S256 PKCE for Google. The default engine ships this module. Include `auth` when selecting a custom Rust feature profile.
+Bare hosts set `nayanEngine.features` in Gradle and Podfile properties. On bare iOS,
+configure Google with `GIDClientID` or the `iosClientId` option, register its reversed
+URL scheme and forward provider URLs through Google Sign-In. Add the Sign in with
+Apple capability to the Xcode target when using Apple.
+
+```ts
+import { auth } from 'nayan-ui/auth';
+
+const google = await auth.signInWithGoogle({ webClientId });
+if (google.status === 'success') {
+  await verifyGoogleOnBackend(google.idToken);
+}
+
+// Use a fresh nonce from your backend for each Apple sign-in attempt.
+const apple = await auth.signInWithApple({ nonce });
+if (apple.status === 'success') {
+  await verifyAppleOnBackend(apple.identityToken, nonce);
+}
+```
+
+Google is available on Android and iOS. Apple is available on iOS and may include
+`givenName` and `familyName` when the user first grants access. Both return
+`{ status: 'cancelled' }` when dismissed, and provider failures reject the promise.
+The host backend verifies the provider token's signature, issuer, audience, expiry,
+and Apple nonce, then issues the app's own credentials for subsequent requests.
+
+**Browser-based OAuth**
+
+Use `auth.createRequest` and `auth.readCallback` for browser-based Google or Apple
+authorization on Android, iOS and web. The Rust core generates fresh state and nonce
+values and uses S256 PKCE for Google. The default Rust profile includes this flow.
+Include `auth` when selecting a custom profile that uses it.
 
 Register a Google **Web application** client and an Apple **Services ID** with separate HTTPS return URLs on your backend. Google returns the code in a query string. Apple sends an `application/x-www-form-urlencoded` POST to its return URL. [Google setup](https://developers.google.com/identity/protocols/oauth2/web-server) · [Apple authorization setup](https://developer.apple.com/documentation/signinwithapplerestapi/request-an-authorization-to-the-sign-in-with-apple-server)
 
@@ -3083,7 +3153,8 @@ maintainer account to create the package record. [npm Trusted Publishing](https:
 
 ## Prebuilt games
 
-[nayan-games](https://www.nayanui.com/games) offers ready-made 3D games built on this engine. Each is one component with the same props.
+[nayan-games](https://www.nayanui.com/games) offers 56 ready-made games built on this engine, including
+Island Survival and Chess Masters. Each game shares the same component props.
 
 `nayan-games` is a **private package**. To use it in your application or website, reach out to [niranjan.devasani@gmail.com](mailto:niranjan.devasani@gmail.com).
 

@@ -17,23 +17,21 @@ export const createProjectCode = `${starterSetupCode}
 bun run web        # browser
 bun run ios        # or: bun run android (development build)`;
 
-export const installNativeCode = `bunx expo install --bun nayan-games nayan-ui expo-asset expo-modules-core expo-build-properties`;
+export const installNativeCode = `bunx expo install --bun nayan-games nayan-ui expo-build-properties`;
 
 export const installWebCode = `bun add nayan-games nayan-ui react react-dom`;
 
 export const peerDepsCode = `"peerDependencies": {
-  "nayan-ui": "^1.0.0-beta.2",
+  "nayan-ui": "^1.0.0-beta.8",
   "react": "*",
   "react-native": "*",        // optional: React Native apps
-  "expo-asset": "*",          // optional: React Native apps (bundled sounds, models, textures)
-  "expo-modules-core": "*",   // optional: React Native apps
   "react-dom": "*"            // optional: browser apps
 }`;
 
 export const appJsonCode = `{
   "expo": {
     "android": { "permissions": ["android.permission.VIBRATE"] },
-    "plugins": ["expo-asset", ["expo-build-properties", { "android": { "minSdkVersion": 26 } }]]
+    "plugins": [["expo-build-properties", { "android": { "minSdkVersion": 26 } }]]
   }
 }`;
 
@@ -245,11 +243,11 @@ export function ClearSavedGameAssets() {
 // ── API reference ─────────────────────────────────────────────────────
 
 export const rootExportsCode = `import {
-  // 53 components, each React.FC<GameProps>
-  Arrows, BalloonBlaster, BikeRacing, BlockBlast, BlockBreaker, Bluk, BubbleShooter,
-  CandyCrush, CarRacing, ChameleonRun, Checkers, ColorSwitch, ColorsSort, ConnectEmAll,
+  // Game components, each React.FC<GameProps>
+  Arrows, BalloonBlaster, BikeRacing, BlockBlast, BlockBreaker, Bluk, BoxingArena, BubbleShooter,
+  CandyCrush, CarRacing, ChameleonRun, Checkers, ChessMasters, ColorSwitch, ColorsSort, ConnectEmAll,
   CrossyRoad, DinoJump, DotsAndBoxes, FallingSticks, FindDifferentNumber, FlappyBird,
-  FruitMerger, FruitNinja, Game2048, KnifeHit, LudoKing, MazeRunner, MemoryMatch,
+  FruitMerger, FruitNinja, Game2048, IslandSurvival, KnifeHit, LudoKing, MazeRunner, MemoryMatch,
   MineSweeper, MobControl, NumberSearch, NutsAndBolts, PacMan, PaperIo, PenguinRun,
   PerfectCircle, PipeConnect, TalkingTua, PopitFidget, Reversi, SlidingNumbers, Snake3D,
   SnakesAndLadders, SpaceFighter, SpiderSolitaire, StackTower, Sudoku, Tangram, Tank1990,

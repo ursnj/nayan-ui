@@ -30,6 +30,7 @@ import {
   webSessionCode,
 } from "@/services/GamesCodeBlocks";
 import { getMenuItem } from "@/services/Utils";
+import { GAME_COUNT } from "@/services/Counts";
 
 const P = "text-muted text-sm mb-3";
 const LINK = "text-accent hover:underline";
@@ -50,7 +51,7 @@ const SETTINGS_ROWS: Row[] = [
 const KEYBOARD_ROWS: Row[] = [
   [
     "drag",
-    "Arrows / WASD steer, Space taps: car-racing, bike-racing, penguin-run, treasure-hunt, boxing-arena, tank-1990, mob-control, paper-io, space-fighter.",
+    "Arrows / WASD steer, Space taps: car-racing, bike-racing, penguin-run, treasure-hunt, island-survival, boxing-arena, tank-1990, mob-control, paper-io, space-fighter.",
   ],
   ["swipe", "Arrows / WASD swipe: game-2048, snake-3d, pac-man, maze-runner, crossy-road."],
   ["pointer", "Arrows / WASD move a cursor, Space selects (hold to drag): every other game."],
@@ -63,11 +64,11 @@ const GamesInstallation = () => {
   return (
     <Sidebar title={component?.title || "Installation"}>
       <NText tag="p" className={P}>
-        nayan-games 1.20.0+ renders 53 games with{" "}
+        nayan-games 1.22.0 renders {GAME_COUNT} games with{" "}
         <Link href="/game-engine" className={LINK}>
           nayan-ui
         </Link>{" "}
-        1.0.0-beta.2+ on iOS, Android and the web (1.19.0 and earlier are the Skia build).
+        ^1.0.0-beta.8 on iOS, Android and the web.
       </NText>
 
       <NView tag="div" className="mb-8">
