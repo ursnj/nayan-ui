@@ -25,5 +25,6 @@ inline std::string contactsPage(std::string_view query, std::string_view rows) {
   return result;
 }
 bool hasImagePicker();
+bool hasNativeAuth(std::string_view provider);
 void requestAppServices(std::string command, AppCompletion completed);
 }

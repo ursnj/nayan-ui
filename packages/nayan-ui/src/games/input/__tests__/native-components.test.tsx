@@ -32,6 +32,7 @@ class ValueXY {
 const knobs: ValueXY[] = [];
 mock.module('react-native', () => ({
   AssetRegistry: { getAssetByID: () => undefined },
+  NativeModules: {},
   Platform: { OS: 'android' },
   processColor: (color: string) => parseInt(color.replace('#', ''), 16),
   AppState: {
@@ -83,7 +84,7 @@ mock.module('react-native', () => ({
   }
 }));
 // Importing the real public entry also catches native-only import-time regressions.
-const { Joystick, useJoystick, World, warmUpEngine, DrawingCanvas, DrawingDocument, VideoPlayer } = await import('../../../index');
+const { auth, Joystick, useJoystick, World, warmUpEngine, DrawingCanvas, DrawingDocument, VideoPlayer } = await import('../../../index');
 const { Surface, useActive, pixelRatio } = await import('../../render/host');
 let root: ReturnType<typeof createRoot> | undefined;
 async function render(node: ReactNode) {
@@ -101,6 +102,11 @@ test('native public API warms the same core and constructs usable worlds', async
   const world = new World(1);
   expect(world.spawn({ mesh: 'cube' })).toBeGreaterThanOrEqual(0);
   world.dispose();
+});
+
+test('native sign-in is optional for hosts that use the public engine entry point', async () => {
+  expect(auth.isNativeSignInAvailable('google')).toBe(false);
+  await expect(auth.signInWithGoogle({ webClientId: 'web-client' })).rejects.toThrow('requires a native app build with the auth feature enabled');
 });
 
 test('native video checks the optional player only when used', async () => {

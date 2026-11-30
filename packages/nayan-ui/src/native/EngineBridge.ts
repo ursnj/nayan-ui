@@ -29,6 +29,7 @@ type BinarySpec = Omit<
   | 'appRequest'
   | 'sqliteRequest'
   | 'hasImagePicker'
+  | 'hasNativeAuth'
   | 'fileRequest'
   | 'audioControl'
   | 'audioVoiceStatus'
@@ -65,6 +66,7 @@ export type EngineBridge = {
   appRequest?: Spec['appRequest'];
   sqliteRequest?: Spec['sqliteRequest'];
   hasImagePicker?: Spec['hasImagePicker'];
+  hasNativeAuth?: Spec['hasNativeAuth'];
   fileRequest?: Spec['fileRequest'];
   audioControl?: Spec['audioControl'];
   audioVoiceStatus?(voice: number): ArrayBuffer;

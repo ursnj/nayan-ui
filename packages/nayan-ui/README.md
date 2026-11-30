@@ -1993,7 +1993,7 @@ requests and `/network` for connection status and optional endpoint checks.
 | [`/capture`](#screen-capture) | Capture engine surfaces in a native screenshot or a picked browser display | PNG output. Browser capture requires user permission. |
 | [`/keep-awake`](#keep-awake) | Tagged leases, foreground ownership and a React hook | The browser requires support and a visible document. |
 | [`/review`](#store-review) | Request a native store review | The store decides whether to show a prompt. |
-| [`/auth`](#auth) | Google and Apple OAuth requests and callback validation | Android, iOS, and web use the same Rust flow. The app's backend exchanges codes and creates sessions. |
+| [`/auth`](#auth) | Native Google and Apple ID tokens, OAuth requests, and callback validation | Native Google sign-in is available on Android and iOS, and native Apple sign-in is available on iOS. The Rust OAuth flow runs on Android, iOS, and web. The app's backend verifies tokens or exchanges codes and issues app credentials. |
 | [`/contacts`](#contacts) | Search, page, create, edit, and remove contacts | iOS and Android use the device address book. Web stores the app's address book in IndexedDB. |
 | [`/components` safe areas](#safe-areas) | Providers, measurements, listeners, edge modes and spacing | Native uses numeric insets. Web supports CSS environment values. |
 
@@ -2801,7 +2801,11 @@ screen's focus state when a retained screen should keep the display awake.
 
 #### Auth
 
-Use `nayan-ui/auth` to start Google or Apple authorization on Android, iOS, and web. The Rust core generates fresh state and nonce values and uses S256 PKCE for Google. The default engine ships this module. Include `auth` when selecting a custom Rust feature profile.
+For native token-based sign-in, call `auth.signInWithGoogle({ webClientId })` on Android or iOS, or `auth.signInWithApple({ nonce })` on iOS. Both open the provider UI and return a signed identity token or a `cancelled` result. Send the token to your backend for signature, issuer, audience and expiration verification. Generate a fresh Apple nonce for each attempt and verify it on the backend. `auth.isNativeSignInAvailable(provider)` checks whether this build has the provider bridge. The native methods reject on web.
+
+Add `auth` to the Expo plugin's `features` list to build the native provider adapters. Set the plugin's `googleIosClientId` to your Google iOS OAuth client ID to configure its URL scheme and handler. Enable `ios.usesAppleSignIn` for the Apple capability. Bare hosts can include `auth` in `nayanEngine.features` in Gradle and Podfile properties. On bare iOS, configure the Google client via `GIDClientID` or `iosClientId`, register its reversed URL scheme, and forward incoming URLs through Google Sign-In. These settings require a native rebuild. Hosts using the default Rust profile can enable the adapters through the existing Expo `nativeAuth` option or `nayanEngine.nativeAuth` build property.
+
+Use `auth.createRequest` for browser-based Google or Apple authorization on Android, iOS, and web. The Rust core generates fresh state and nonce values and uses S256 PKCE for Google. The default engine ships this module. Include `auth` when selecting a custom Rust feature profile.
 
 Register a Google **Web application** client and an Apple **Services ID** with separate HTTPS return URLs on your backend. Google returns the code in a query string. Apple sends an `application/x-www-form-urlencoded` POST to its return URL. [Google setup](https://developers.google.com/identity/protocols/oauth2/web-server) · [Apple authorization setup](https://developer.apple.com/documentation/signinwithapplerestapi/request-an-authorization-to-the-sign-in-with-apple-server)
 

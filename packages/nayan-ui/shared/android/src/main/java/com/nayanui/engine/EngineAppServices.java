@@ -11,6 +11,7 @@ public final class EngineAppServices implements LifecycleEventListener {
   private final EngineLocation location;
   private final EngineKeepAwake keepAwake;
   private final EngineDocumentPicker documentPicker;
+  private final EngineAuth auth;
 
   private EngineAppServices(ReactApplicationContext context) {
     this.context = context;
@@ -18,6 +19,7 @@ public final class EngineAppServices implements LifecycleEventListener {
     location = new EngineLocation(context);
     keepAwake = new EngineKeepAwake(context);
     documentPicker = new EngineDocumentPicker(context);
+    auth = new EngineAuth(context);
     context.addLifecycleEventListener(this);
     ImagePickerBinding.remember(context);
   }
@@ -28,11 +30,13 @@ public final class EngineAppServices implements LifecycleEventListener {
       current.permissions.cancel();
       current.location.cleanup(null);
       current.documentPicker.dispose();
+      current.auth.dispose();
       current.context.removeLifecycleEventListener(current);
     }
     current = new EngineAppServices(context);
   }
   public static boolean hasImagePicker() { return ImagePickerBinding.isAvailable(); }
+  public static boolean hasNativeAuth() { return EngineAuth.isAvailable(); }
 
   public static void request(long token, String raw) {
     UiThreadUtil.runOnUiThread(() -> {
@@ -42,6 +46,10 @@ public final class EngineAppServices implements LifecycleEventListener {
         JSONObject value = root.has("value") ? root.getJSONObject("value") : root;
         if (current == null) { nativeCompleted(token,"","App service context is unavailable"); return; }
         String action = value.getString("action");
+        if (action.startsWith("auth.")) {
+          current.auth.request(value, result -> nativeCompleted(token, result, ""));
+          return;
+        }
         if (action.startsWith("contacts.")) {
           EngineContacts.request(current.context, value, (result, error) -> nativeCompleted(token, result, error),
               (options, rows) -> nativeContactsListed(token, options, rows));
@@ -87,6 +95,7 @@ public final class EngineAppServices implements LifecycleEventListener {
             ImagePickerBinding.cleanup(value.optString("owner"));
             current.location.cleanup(value.optString("owner"));
             current.documentPicker.cancel(value.optString("owner"));
+            current.auth.cancel(value.optString("owner"));
           }
           nativeCompleted(token, action.equals("awake.available") ? "true" : "null", ""); return;
         }
@@ -110,6 +119,7 @@ public final class EngineAppServices implements LifecycleEventListener {
     location.cleanup(null);
     ImagePickerBinding.cleanup(null);
     documentPicker.cancel(null);
+    auth.cancel(null);
   }
   private static void completeLocation(long token, JSONObject sample, String error) {
     if (sample != null) nativeLocationCompleted(token, sample.toString());

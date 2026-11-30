@@ -7,6 +7,8 @@ const withEngine: ConfigPlugin<{
   locationPermission?: string;
   contactsPermission?: string;
   microphonePermission?: string;
+  nativeAuth?: { googleIosClientId?: string };
+  googleIosClientId?: string;
 } | void> = require('../../app.plugin.js');
 
 test('image picker selection is persisted to both native build configurations', async () => {
@@ -63,6 +65,99 @@ test('an explicit feature list selects the same Rust profile on iOS and Android'
     expect(android.modResults).toContainEqual({ type: 'property', key: 'nayanEngine.features', value: profile });
   }
   expect(() => withEngine({ name: 'Host', slug: 'host' }, { features: ['unknown'] })).toThrow('Nayan Engine features');
+});
+
+test('native sign-in uses the shared feature profile and accepts legacy opt-in', async () => {
+  const cases: [Parameters<typeof withEngine>[1], string | undefined, boolean][] = [
+    [{ features: [] }, '', false],
+    [{ features: ['auth'] }, 'auth', false],
+    [{ features: [], nativeAuth: {} }, 'auth', false],
+    [{ nativeAuth: {} }, undefined, true]
+  ];
+  for (const [options, profile, legacy] of cases) {
+    const configured = withEngine({ name: 'Host', slug: 'host' }, options) as ExportedConfig;
+    const base = { ...configured, modRawConfig: configured };
+    const key = 'nayanEngine.nativeAuth';
+    const ios = await configured.mods!.ios!.podfileProperties!({
+      ...base,
+      modResults: { [key]: 'false' },
+      modRequest: { projectRoot: '/tmp/host', platformProjectRoot: '/tmp/host/ios', platform: 'ios', modName: 'podfileProperties', introspect: false }
+    });
+    const android = await configured.mods!.android!.gradleProperties!({
+      ...base,
+      modResults: [{ type: 'property', key, value: 'false' }],
+      modRequest: {
+        projectRoot: '/tmp/host',
+        platformProjectRoot: '/tmp/host/android',
+        platform: 'android',
+        modName: 'gradleProperties',
+        introspect: false
+      }
+    });
+    expect(ios.modResults['nayanEngine.features']).toBe(profile);
+    expect(android.modResults.find((entry) => entry.type === 'property' && entry.key === 'nayanEngine.features')).toEqual(
+      profile === undefined ? undefined : { type: 'property', key: 'nayanEngine.features', value: profile }
+    );
+    expect(ios.modResults[key]).toBe(legacy ? 'true' : undefined);
+    expect(android.modResults.filter((entry) => entry.type === 'property' && entry.key === key)).toEqual(
+      legacy ? [{ type: 'property', key, value: 'true' }] : []
+    );
+    expect(configured.mods?.ios?.appDelegate).toBeUndefined();
+    expect(configured.mods?.ios?.entitlements).toBeUndefined();
+  }
+});
+
+test('native sign-in prebuild preserves host URL handling and configures the requested iOS providers', async () => {
+  const host = { name: 'Host', slug: 'host', ios: { usesAppleSignIn: true } };
+  const googleIosClientId = '123-app.apps.googleusercontent.com';
+  const configured = withEngine(host, { features: ['auth'], googleIosClientId }) as ExportedConfig;
+  const base = { ...configured, modRawConfig: configured };
+  const iosMod = { projectRoot: '/tmp/host', platformProjectRoot: '/tmp/host/ios', platform: 'ios' as const, introspect: false };
+  const plist = configured.mods!.ios!.infoPlist!;
+  const firstPlist = await plist({
+    ...base,
+    modResults: { CFBundleURLTypes: [{ CFBundleURLSchemes: ['host'] }] },
+    modRequest: { ...iosMod, modName: 'infoPlist' }
+  });
+  const secondPlist = await plist(firstPlist);
+  expect(secondPlist.modResults.GIDClientID).toBe(googleIosClientId);
+  expect(secondPlist.modResults.CFBundleURLTypes).toEqual([
+    { CFBundleURLSchemes: ['host'] },
+    { CFBundleURLSchemes: ['com.googleusercontent.apps.123-app'] }
+  ]);
+
+  const runDelegate = configured.mods!.ios!.appDelegate!;
+  const originalHandler = 'return super.application(app, open: incoming, options: options)';
+  const firstDelegate = await runDelegate({
+    ...base,
+    modResults: {
+      path: '/tmp/host/ios/AppDelegate.swift',
+      language: 'swift',
+      contents: `class AppDelegate: ExpoAppDelegate {
+  override func application(_ app: UIApplication, open incoming: URL, options: [UIApplication.OpenURLOptionsKey: Any]) -> Bool {
+    ${originalHandler}
+  }
+}`
+    },
+    modRequest: { ...iosMod, modName: 'appDelegate' }
+  });
+  const configuredDelegate = firstDelegate.modResults.contents;
+  const secondDelegate = await runDelegate(firstDelegate);
+  expect(secondDelegate.modResults.contents).toBe(configuredDelegate);
+  expect(configuredDelegate).toContain('import GoogleSignIn');
+  const googleHandler = 'if GIDSignIn.sharedInstance.handle(incoming) { return true }';
+  expect(configuredDelegate).toContain(googleHandler);
+  expect(configuredDelegate).toContain(originalHandler);
+  expect(configuredDelegate.indexOf(googleHandler)).toBeLessThan(configuredDelegate.indexOf(originalHandler));
+
+  const entitlements = await configured.mods!.ios!.entitlements!({
+    ...base,
+    modResults: {},
+    modRequest: { ...iosMod, modName: 'entitlements' }
+  });
+  expect(entitlements.modResults['com.apple.developer.applesignin']).toEqual(['Default']);
+  expect(() => withEngine(host, { nativeAuth: { googleIosClientId: 'invalid' } })).toThrow('must be a Google iOS OAuth client ID');
+  expect(() => withEngine(host, { googleIosClientId })).toThrow('googleIosClientId requires the auth feature');
 });
 
 test('location host declarations are opt-in and require the matching Rust feature', async () => {

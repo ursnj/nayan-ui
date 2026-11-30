@@ -20,6 +20,7 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   jsi::Value appRequest(jsi::Runtime &rt, jsi::String command);
   jsi::Value sqliteRequest(jsi::Runtime &rt, jsi::String command);
   bool hasImagePicker(jsi::Runtime &rt);
+  bool hasNativeAuth(jsi::Runtime &rt, jsi::String provider);
   jsi::String uuid(jsi::Runtime &rt);
   jsi::String authRequest(jsi::Runtime &rt, jsi::String command);
   jsi::String deviceEnvironment(jsi::Runtime &rt);

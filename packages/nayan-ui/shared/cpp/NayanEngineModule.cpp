@@ -228,6 +228,10 @@ bool NayanEngineModule::hasImagePicker(jsi::Runtime &) {
   return nayan::hasImagePicker();
 }
 
+bool NayanEngineModule::hasNativeAuth(jsi::Runtime &rt, jsi::String provider) {
+  return nayan::hasNativeAuth(provider.utf8(rt));
+}
+
 jsi::Value NayanEngineModule::appRequest(jsi::Runtime &rt, jsi::String command) {
   auto promise = std::make_shared<AsyncPromise<std::string>>(rt, jsInvoker_);
   jsi::Value result(rt, promise->get(rt));

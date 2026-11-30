@@ -14,6 +14,7 @@ contacts = features.nil? || features.split(",").include?("contacts")
 permissions = location || contacts || features.split(",").include?("permissions")
 video = features.nil? || features.split(",").include?("video")
 review = features.nil? || features.split(",").include?("review")
+native_auth = features&.split(",")&.include?("auth") || properties["nayanEngine.nativeAuth"] == "true"
 
 Pod::Spec.new do |s|
   s.name         = "NayanEngine"
@@ -36,6 +37,7 @@ Pod::Spec.new do |s|
   excluded << "native/contacts/ios/Contacts.{h,mm}" unless contacts
   excluded << "native/video/ios/NayanEngineVideo.mm" unless video
   excluded << "native/review/ios/StoreReview.{h,mm}" unless review
+  excluded << "native/auth/ios/Auth.{h,mm}" unless native_auth
   s.exclude_files = excluded
   if features
     rust_dir = "$(PODS_CONFIGURATION_BUILD_DIR)/NayanEngine/rust"
@@ -60,12 +62,13 @@ Pod::Spec.new do |s|
   s.frameworks = %w(AVFoundation ImageIO AudioToolbox AVFAudio CoreAudio CoreHaptics CoreFoundation CoreText Foundation Metal Network QuartzCore UIKit UniformTypeIdentifiers) +
     (video ? ["AVKit"] : []) +
     (review ? ["StoreKit"] : []) +
+    (native_auth ? ["AuthenticationServices"] : []) +
     (permissions ? %w(AppTrackingTransparency Contacts CoreBluetooth CoreLocation CoreMotion EventKit HomeKit Intents MediaPlayer Speech UserNotifications) : []) +
     ((image_picker || permissions) ? ["Photos"] : []) + (image_picker ? %w(CoreImage PhotosUI) : [])
 
   target_settings = {
     "HEADER_SEARCH_PATHS" => "\"$(PODS_TARGET_SRCROOT)/native/core/include\" \"$(PODS_TARGET_SRCROOT)/shared/cpp\" \"$(PODS_TARGET_SRCROOT)/native\"",
-    "GCC_PREPROCESSOR_DEFINITIONS" => "$(inherited) NAYAN_ENGINE_IMAGE_PICKER=#{image_picker ? 1 : 0} NAYAN_ENGINE_DOCUMENT_PICKER=#{document_picker ? 1 : 0} NAYAN_ENGINE_PERMISSIONS=#{permissions ? 1 : 0} NAYAN_ENGINE_LOCATION=#{location ? 1 : 0} NAYAN_ENGINE_REVIEW=#{review ? 1 : 0} NAYAN_ENGINE_CONTACTS=#{contacts ? 1 : 0}",
+    "GCC_PREPROCESSOR_DEFINITIONS" => "$(inherited) NAYAN_ENGINE_IMAGE_PICKER=#{image_picker ? 1 : 0} NAYAN_ENGINE_DOCUMENT_PICKER=#{document_picker ? 1 : 0} NAYAN_ENGINE_PERMISSIONS=#{permissions ? 1 : 0} NAYAN_ENGINE_LOCATION=#{location ? 1 : 0} NAYAN_ENGINE_REVIEW=#{review ? 1 : 0} NAYAN_ENGINE_CONTACTS=#{contacts ? 1 : 0} NAYAN_ENGINE_NATIVE_AUTH=#{native_auth ? 1 : 0}",
     "CLANG_CXX_LANGUAGE_STANDARD" => "c++20"
   }
 
@@ -78,5 +81,6 @@ Pod::Spec.new do |s|
   end
 
   s.pod_target_xcconfig = target_settings
+  s.dependency "GoogleSignIn", "~> 8.0" if native_auth
   install_modules_dependencies(s)
 end

@@ -2,6 +2,8 @@ const {
   AndroidConfig,
   createRunOncePlugin,
   withAndroidManifest,
+  withAppDelegate,
+  withEntitlementsPlist,
   withGradleProperties,
   withInfoPlist,
   withMainApplication,
@@ -10,6 +12,39 @@ const {
 const { selectFeatures } = require('./features.cjs');
 
 const INITIALIZE = 'com.nayanui.engine.EngineSystemBars.initialize(this)';
+function withGoogleSignInUrl(config) {
+  const handle = 'GIDSignIn.sharedInstance.handle';
+  return withAppDelegate(config, (mod) => {
+    if (mod.modResults.language !== 'swift') {
+      throw new Error('Nayan Engine automatic Google URL handling requires a Swift AppDelegate. Configure GoogleSignIn.handleURL manually.');
+    }
+    let source = mod.modResults.contents;
+    if (source.includes(handle)) return mod;
+    const openUrl = /(override\s+func\s+application\s*\([^)]*\bopen\s+(\w+)\s*:\s*URL[^)]*\)\s*->\s*Bool\s*\{)/;
+    if (openUrl.test(source)) {
+      source = source.replace(openUrl, (match, _signature, url) => `${match}\n    if ${handle}(${url}) { return true }`);
+    } else {
+      source = source.replace(
+        /(class\s+\w+\s*:\s*ExpoAppDelegate[^\n{]*\{)/,
+        `$1\n
+  public override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    if ${handle}(url) { return true }
+    return super.application(app, open: url, options: options)
+  }
+`
+      );
+    }
+    if (!source.includes(handle)) throw new Error('Nayan Engine could not configure Google URL handling in AppDelegate.');
+    if (!/^import GoogleSignIn$/m.test(source)) source = `import GoogleSignIn\n${source}`;
+    mod.modResults.contents = source;
+    return mod;
+  });
+}
+
 function style(config, platform) {
   const value = config[platform]?.userInterfaceStyle ?? config.userInterfaceStyle ?? 'light';
   if (!['light', 'dark', 'automatic'].includes(value)) throw new Error(`Nayan engine: invalid ${platform} userInterfaceStyle`);
@@ -33,13 +68,29 @@ module.exports = function withNayanEngine(
     cameraPermission = 'Allow this app to take photos.',
     microphonePermission,
     locationPermission,
-    contactsPermission
+    contactsPermission,
+    nativeAuth,
+    googleIosClientId = nativeAuth?.googleIosClientId
   } = {}
 ) {
   const pickerKey = 'nayanEngine.imagePicker';
   const featuresKey = 'nayanEngine.features';
-  const profile = features === undefined ? undefined : selectFeatures(features);
+  const authKey = 'nayanEngine.nativeAuth';
+  const profile = features === undefined ? undefined : selectFeatures(nativeAuth && Array.isArray(features) ? [...features, 'auth'] : features);
   const usesPicker = profile === undefined ? imagePicker : profile.split(',').includes('image-picker');
+  if (nativeAuth !== undefined && (!nativeAuth || typeof nativeAuth !== 'object' || Array.isArray(nativeAuth))) {
+    throw new Error('Nayan Engine nativeAuth must be an options object.');
+  }
+  const authFeature = profile?.split(',').includes('auth');
+  if (
+    googleIosClientId !== undefined &&
+    (typeof googleIosClientId !== 'string' || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleIosClientId))
+  ) {
+    throw new Error('Nayan Engine googleIosClientId must be a Google iOS OAuth client ID.');
+  }
+  if (googleIosClientId && !authFeature && !nativeAuth) {
+    throw new Error('Nayan Engine googleIosClientId requires the auth feature.');
+  }
   if (microphonePermission !== undefined && (typeof microphonePermission !== 'string' || !microphonePermission.trim())) {
     throw new Error('Nayan Engine microphonePermission must be a non-empty usage description.');
   }
@@ -65,12 +116,15 @@ module.exports = function withNayanEngine(
     mod.modResults[pickerKey] = String(usesPicker);
     if (profile === undefined) delete mod.modResults[featuresKey];
     else mod.modResults[featuresKey] = profile;
+    if (nativeAuth && !authFeature) mod.modResults[authKey] = 'true';
+    else delete mod.modResults[authKey];
     return mod;
   });
   config = withGradleProperties(config, (mod) => {
-    mod.modResults = mod.modResults.filter((entry) => entry.type !== 'property' || ![pickerKey, featuresKey].includes(entry.key));
+    mod.modResults = mod.modResults.filter((entry) => entry.type !== 'property' || ![pickerKey, featuresKey, authKey].includes(entry.key));
     mod.modResults.push({ type: 'property', key: pickerKey, value: String(usesPicker) });
     if (profile !== undefined) mod.modResults.push({ type: 'property', key: featuresKey, value: profile });
+    if (nativeAuth && !authFeature) mod.modResults.push({ type: 'property', key: authKey, value: 'true' });
     return mod;
   });
   config = withInfoPlist(config, (mod) => {
@@ -79,6 +133,13 @@ module.exports = function withNayanEngine(
     if (microphonePermission) mod.modResults.NSMicrophoneUsageDescription = microphonePermission;
     if (locationPermission) mod.modResults.NSLocationWhenInUseUsageDescription = locationPermission;
     if (contactsPermission) mod.modResults.NSContactsUsageDescription = contactsPermission;
+    if (googleIosClientId) {
+      mod.modResults.GIDClientID = googleIosClientId;
+      const scheme = googleIosClientId.split('.').reverse().join('.');
+      const urlTypes = mod.modResults.CFBundleURLTypes ?? [];
+      if (!urlTypes.some((entry) => entry.CFBundleURLSchemes?.includes(scheme))) urlTypes.push({ CFBundleURLSchemes: [scheme] });
+      mod.modResults.CFBundleURLTypes = urlTypes;
+    }
     if (systemTheme) {
       mod.modResults.NayanEngineSystemThemeEnabled = true;
       mod.modResults.UIUserInterfaceStyle = { light: 'Light', dark: 'Dark', automatic: 'Automatic' }[style(mod, 'ios')];
@@ -87,6 +148,15 @@ module.exports = function withNayanEngine(
     }
     return mod;
   });
+  if (googleIosClientId) config = withGoogleSignInUrl(config);
+  if ((authFeature || nativeAuth) && config.ios?.usesAppleSignIn) {
+    config = withEntitlementsPlist(config, (mod) => {
+      mod.modResults['com.apple.developer.applesignin'] = ['Default'];
+      return mod;
+    });
+    // The engine provides the Apple capability, including for Expo's default plugin checks.
+    config = createRunOncePlugin((configured) => configured, 'expo-apple-authentication', 'nayan-native-auth')(config);
+  }
   if (usesPicker) config = AndroidConfig.Permissions.withPermissions(config, ['android.permission.CAMERA']);
   if (microphonePermission) config = AndroidConfig.Permissions.withPermissions(config, ['android.permission.RECORD_AUDIO']);
   if (contactsPermission)

@@ -31,6 +31,13 @@ bool hasImagePicker() {
   return available(cls);
 }
 
+bool hasNativeAuth(std::string_view provider) {
+  if (provider != "google") return false;
+  static const auto cls = facebook::jni::findClassStatic("com/nayanui/engine/EngineAppServices");
+  static const auto available = cls->getStaticMethod<jboolean()>("hasNativeAuth");
+  return available(cls);
+}
+
 void requestAppServices(std::string command, AppCompletion completed) {
   const auto token = nextAppServicesToken++;
   { std::lock_guard<std::mutex> lock(appServicesMutex); pendingAppServices.emplace(token, std::move(completed)); }

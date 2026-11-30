@@ -21,6 +21,7 @@ def review = enabled("review")
 def location = enabled("location")
 def contacts = enabled("contacts")
 def permissions = location || contacts || enabled("permissions")
+def nativeAuth = features?.contains("auth") || hostProperties.getProperty("nayanEngine.nativeAuth") == "true"
 
 android {
   namespace "com.nayanui.engine"
@@ -35,7 +36,7 @@ android {
     ["assets", "capture", "clipboard", "document-picker", "files", "keep-awake", "microphone", "network", "sharing", "components"].each { feature ->
       java.srcDir("../../native/${feature}/android/java")
     }
-    ["image-picker": imagePicker, video: video, location: location, contacts: contacts, permissions: permissions, review: review].each { feature, included ->
+    ["image-picker": imagePicker, video: video, location: location, contacts: contacts, permissions: permissions, review: review, auth: nativeAuth].each { feature, included ->
       java.srcDir("../../native/${feature}/android/${included ? 'enabled' : 'disabled'}/java")
     }
     if (enabled("tts")) java.srcDir("../../native/tts/android/java")
@@ -55,6 +56,7 @@ repositories {
 
 dependencies {
   implementation "com.facebook.react:react-android"
+  if (nativeAuth) implementation "com.google.android.gms:play-services-auth:21.3.0"
   if (review) implementation "com.google.android.play:review:2.0.1"
   if (video) {
     // This release supports the engine's compileSdk 35 fallback.

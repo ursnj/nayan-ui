@@ -25,6 +25,7 @@ protected:
     methodMap_["appRequest"] = MethodMetadata {.argCount = 1, .invoker = __appRequest};
     methodMap_["sqliteRequest"] = MethodMetadata {.argCount = 1, .invoker = __sqliteRequest};
     methodMap_["hasImagePicker"] = MethodMetadata {.argCount = 0, .invoker = __hasImagePicker};
+    methodMap_["hasNativeAuth"] = MethodMetadata {.argCount = 1, .invoker = __hasNativeAuth};
     methodMap_["uuid"] = MethodMetadata {.argCount = 0, .invoker = __uuid};
     methodMap_["authRequest"] = MethodMetadata {.argCount = 1, .invoker = __authRequest};
     methodMap_["deviceEnvironment"] = MethodMetadata {.argCount = 0, .invoker = __deviceEnvironment};
@@ -209,6 +210,14 @@ private:
       bridging::getParameterCount(&T::hasImagePicker) == 1,
       "Expected hasImagePicker(...) to have 1 parameters");
     return bridging::callFromJs<bool>(rt, &T::hasImagePicker,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule));
+  }
+
+  static jsi::Value __hasNativeAuth(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::hasNativeAuth) == 2,
+      "Expected hasNativeAuth(...) to have 2 parameters");
+    return bridging::callFromJs<bool>(rt, &T::hasNativeAuth,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
   }
 
   static jsi::Value __uuid(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* /*args*/, size_t /*count*/) {

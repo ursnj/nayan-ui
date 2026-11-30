@@ -9,6 +9,8 @@ mod image_picker;
 #[cfg(feature = "document-picker")]
 #[path = "../../../document-picker/rust/options.rs"]
 mod document_picker;
+#[path = "../../../auth/rust/native_options.rs"]
+mod native_auth;
 
 pub fn prepare(owner: u64, #[allow(unused_mut)] mut value: Value) -> Result<Value, String> {
     let action = value["action"].as_str().ok_or("Missing app service action")?.to_owned();
@@ -21,6 +23,7 @@ pub fn prepare(owner: u64, #[allow(unused_mut)] mut value: Value) -> Result<Valu
         return Err("Contacts were disabled in this engine build".into());
     }
     let validation: Result<(), &str> = match action.as_str() {
+        "auth.google" | "auth.apple" => native_auth::validate(&action, &value["options"]),
         #[cfg(feature = "keep-awake")]
         "awake.activate" | "awake.deactivate" => {
             let tag = value["tag"].as_str().ok_or("Keep-awake tag is required")?;

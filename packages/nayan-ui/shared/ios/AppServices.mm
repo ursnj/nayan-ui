@@ -37,6 +37,12 @@
 #if NAYAN_ENGINE_CONTACTS
 #include "contacts/ios/Contacts.h"
 #endif
+#ifndef NAYAN_ENGINE_NATIVE_AUTH
+#define NAYAN_ENGINE_NATIVE_AUTH 0
+#endif
+#if NAYAN_ENGINE_NATIVE_AUTH
+#include "auth/ios/Auth.h"
+#endif
 
 namespace {
 #if NAYAN_ENGINE_IMAGE_PICKER || NAYAN_ENGINE_REVIEW || NAYAN_ENGINE_DOCUMENT_PICKER
@@ -48,6 +54,9 @@ std::string string(NSString *value){NSData *data=[value dataUsingEncoding:NSUTF8
 
 namespace nayan {
 bool hasImagePicker() { return NAYAN_ENGINE_IMAGE_PICKER == 1; }
+bool hasNativeAuth(std::string_view provider) {
+  return NAYAN_ENGINE_NATIVE_AUTH && (provider == "google" || provider == "apple");
+}
 
 #if NAYAN_ENGINE_IMAGE_PICKER
 UIWindowScene *appServiceScene() { return scene(); }
@@ -66,7 +75,18 @@ void requestAppServices(std::string raw,AppCompletion completed){dispatch_async(
 #if NAYAN_ENGINE_DOCUMENT_PICKER
  if([action isEqual:@"cleanup"]) cancelDocumentPicker(value[@"owner"]);
 #endif
+#if NAYAN_ENGINE_NATIVE_AUTH
+ if([action isEqual:@"cleanup"]) cancelNativeAuth(value[@"owner"]);
+#endif
  completed([action isEqual:@"awake.available"]?"true":"null",{});return;}
+ if ([action hasPrefix:@"auth."]) {
+#if NAYAN_ENGINE_NATIVE_AUTH
+   requestNativeAuth(value, completed);
+#else
+   completed({}, "Sign-in requires a native app build with the auth feature enabled.");
+#endif
+   return;
+ }
 #if NAYAN_ENGINE_REVIEW
  if([action isEqual:@"review.available"]){completed(scene()?"true":"false",{});return;}
  if([action isEqual:@"review.request"]){requestStoreReview(scene(), completed);return;}
