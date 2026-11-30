@@ -619,7 +619,7 @@ Use CSS strings (`'#FF4757'`, `'rgba(0, 0, 0, 0.5)'`) or linear 0..1 tuples (`[1
 The engine is built so that a game written the obvious way stays smooth on mid-range Android phones.
 
 - **Display clock and render thread (iOS and Android).** The display's vsync (`CADisplayLink` on iOS, `Choreographer` on Android) asks for each frame at 60 Hz. `onUpdate` steps the game and hands a copy of the frame to a native render thread, which culls, submits and presents it. The JS thread never waits on the GPU, and a frame that is still waiting when a newer one arrives is replaced, not queued. The clock stops while the app is in the background or the view is off screen. On the web, `requestAnimationFrame` drives the same loop.
-- **Culling in Rust.** The renderer culls static mesh instances against the camera frustum and shadow casters against the light bounds. Skinned meshes stay eligible for rendering as their animated bounds change.
+- **Culling in Rust.** The renderer culls non-skinned mesh instances against the camera frustum and shadow casters against the light bounds. Skinned meshes stay eligible for rendering as their animated bounds change.
 - **Automatic quality.** `quality="auto"` (the default) starts at `high` and steps down (shadows off first, then anti-aliasing, resolution last) only while the device can't keep up. Shadows always come from a full-resolution map (soft at `high`, crisp at `medium`): `low` and `lowest` skip the shadow pass rather than show blurred low-resolution shadows. `lowest` smooths edges with FXAA (in the pass that stretches its reduced scene), and `lowest`'s pixel cap shrinks only the 3D scene (stretched to fill the view): the overlay, and so all HUD text, is always drawn at the screen's own resolution. With a `qualityKey` (games pass their id) the level it settles on is saved in the engine's durable store, so later visits, after app restarts too, start there. Pass `adaptQuality={false}` while what's on screen isn't the game being played (a menu, a results card): those frames then never change or save the level. `onStats` reports fps, update and render time, the quality chosen and the graphics backend.
 - **Cached backdrops.** Spawn scenery that never moves (a sky, distant hills, a board's background) with `still: true`, or a whole still scene into `world.backdropLayer(capacity)` (then `update(0)` it). `GameView` draws the world's backdrop layer once into an image behind the scene and draws that image each frame instead, redrawing it only after a still entity changes, the camera moves or the light changes. Live entities are always drawn in front of it and it receives no live shadows, so keep anything that moves, or that live pieces pass behind, in the world. A still entity takes `set` and `despawn` but can't be attached, animated, picked or given physics or text.
 - **Small things stay cheap.** Built-in spheres a few pixels across on screen (stars, pellets, beads) are drawn with 8- or 12-sided stand-ins, and instances scaled to nothing are never drawn, so pools of hidden pieces cost nothing on the GPU.
@@ -2818,7 +2818,8 @@ screen's focus state when a retained screen should keep the display awake.
 
 **Native ID token sign-in**
 
-Add `auth` to the Expo plugin's `features` list and rebuild the native app. Set
+Native provider sign-in is available in `1.0.0-beta.8`. Add `auth` to the Expo
+plugin's `features` list and rebuild the native app. Set
 `googleIosClientId` for Google on iOS and `ios.usesAppleSignIn` to add the Apple
 capability. Keep any other engine features your app uses in the same list.
 
@@ -2854,15 +2855,15 @@ Apple capability to the Xcode target when using Apple.
 ```ts
 import { auth } from 'nayan-ui/auth';
 
-const google = await auth.signInWithGoogle({ webClientId });
-if (google.status === 'success') {
-  await verifyGoogleOnBackend(google.idToken);
+async function signInWithGoogle(webClientId: string, verify: (idToken: string) => Promise<void>) {
+  const result = await auth.signInWithGoogle({ webClientId });
+  if (result.status === 'success') await verify(result.idToken);
 }
 
 // Use a fresh nonce from your backend for each Apple sign-in attempt.
-const apple = await auth.signInWithApple({ nonce });
-if (apple.status === 'success') {
-  await verifyAppleOnBackend(apple.identityToken, nonce);
+async function signInWithApple(nonce: string, verify: (identityToken: string, nonce: string) => Promise<void>) {
+  const result = await auth.signInWithApple({ nonce });
+  if (result.status === 'success') await verify(result.identityToken, nonce);
 }
 ```
 
