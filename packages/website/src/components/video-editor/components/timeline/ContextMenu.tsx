@@ -21,6 +21,7 @@ interface ContextMenuProps {
 
 export const ContextMenu = ({ x, y, items, onClose }: ContextMenuProps) => {
   const ref = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const [position, setPosition] = useState({ left: x, top: y });
 
   useLayoutEffect(() => {
@@ -33,6 +34,11 @@ export const ContextMenu = ({ x, y, items, onClose }: ContextMenuProps) => {
     });
   }, [x, y]);
 
+  useLayoutEffect(() => {
+    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+  }, []);
+
   useEffect(() => {
     const dismiss = (event: Event) => {
       if (ref.current?.contains(event.target as Node)) return;
@@ -42,6 +48,7 @@ export const ContextMenu = ({ x, y, items, onClose }: ContextMenuProps) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       onClose();
+      returnFocus.current?.focus();
     };
     window.addEventListener("pointerdown", dismiss, true);
     window.addEventListener("keydown", onKey);
@@ -59,8 +66,21 @@ export const ContextMenu = ({ x, y, items, onClose }: ContextMenuProps) => {
     <NView tag="div"
       ref={ref}
       role="menu"
+      aria-label="Clip actions"
+      onKeyDown={(event) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? [])];
+        if (!buttons.length) return;
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const direction = event.key === "ArrowUp" ? -1 : 1;
+        const next = event.key === "Home" ? 0
+          : event.key === "End" ? buttons.length - 1
+          : (index + direction + buttons.length) % buttons.length;
+        buttons[next]?.focus();
+      }}
       style={{ left: position.left, top: position.top }}
-      className="animate-in animate-editor-in fixed z-[100] min-w-52 rounded-lg border border-border bg-overlay p-1 elevate-lg [box-shadow:var(--elevation-lg)]"
+      className="motion-safe:animate-editor-in fixed z-[100] min-w-52 rounded-lg border border-border bg-overlay p-1 shadow-lg shadow-accent/10"
     >
       {items.map((item, index) => (
         <NView tag="div" key={`${item.label}-${index}`}>
@@ -78,8 +98,8 @@ export const ContextMenu = ({ x, y, items, onClose }: ContextMenuProps) => {
               item.disabled && "cursor-not-allowed opacity-40",
               !item.disabled &&
                 item.danger &&
-                "text-danger hover:bg-danger hover:text-danger-foreground",
-              !item.disabled && !item.danger && "text-foreground hover:bg-default",
+                "text-danger hover:bg-danger hover:text-danger-foreground focus-visible:bg-danger focus-visible:text-danger-foreground",
+              !item.disabled && !item.danger && "text-foreground hover:bg-default focus-visible:bg-default",
             )}
           >
             {item.icon && <NText tag="span" className="shrink-0 opacity-70">{item.icon}</NText>}

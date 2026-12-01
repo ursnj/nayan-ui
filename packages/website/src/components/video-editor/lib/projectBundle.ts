@@ -1,5 +1,6 @@
 import { openZip, writeZip } from "./zip";
 import { getAssetFile, loadAsset } from "../media/library";
+import { isMediaClip } from "../types";
 import type { MediaAsset } from "../types";
 import type { ProjectFile } from "../store/editor";
 
@@ -62,7 +63,18 @@ export const readBundle = async (file: File): Promise<ReadBundleResult> => {
     throw new BundleError("That project was saved by a newer, incompatible version of the editor.");
   }
 
+  if (!data.project || !Number.isFinite(data.project.fps) || data.project.fps <= 0 ||
+    !Number.isSafeInteger(data.project.width) || data.project.width < 1 ||
+    !Number.isSafeInteger(data.project.height) || data.project.height < 1 ||
+    !Array.isArray(data.tracks) || data.tracks.some((track) => !track || typeof track.id !== "string") ||
+    (data.clips !== undefined && (!Array.isArray(data.clips) || data.clips.some((clip) => !clip || typeof clip.id !== "string"))) ||
+    (data.assetRefs !== undefined && (!Array.isArray(data.assetRefs) ||
+      data.assetRefs.some((ref) => !ref || typeof ref.id !== "string" || typeof ref.entry !== "string")))) {
+    throw new BundleError("The project inside that file is corrupted.");
+  }
+
   const assets: MediaAsset[] = [];
+  const assetIds = new Map<string, string>();
   const missing: string[] = [];
 
   for (const ref of data.assetRefs ?? []) {
@@ -73,12 +85,22 @@ export const readBundle = async (file: File): Promise<ReadBundleResult> => {
         continue;
       }
       const restored = new File([blob], ref.name, { type: ref.type });
-      // Reuses the original id so clips referencing it by assetId still resolve.
-      assets.push(await loadAsset(restored, ref.id));
+      const asset = await loadAsset(restored);
+      assets.push(asset);
+      assetIds.set(ref.id, asset.id);
     } catch {
       missing.push(ref.name);
     }
   }
 
-  return { project: data, assets, missing };
+  const clips = (data.clips ?? []).map((clip) =>
+    isMediaClip(clip) ? { ...clip, assetId: assetIds.get(clip.assetId) ?? clip.assetId } : clip,
+  );
+  const background = data.project.background;
+  const backgroundId = background?.assetId && assetIds.get(background.assetId);
+  const project = backgroundId
+    ? { ...data.project, background: { ...background, assetId: backgroundId } }
+    : data.project;
+
+  return { project: { ...data, project, clips }, assets, missing };
 };

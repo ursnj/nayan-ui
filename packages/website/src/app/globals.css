@@ -73,13 +73,6 @@
   --color-link: var(--link);
   --color-segment: var(--segment);
   --color-segment-foreground: var(--segment-foreground);
-  --color-editor-canvas: var(--editor-canvas);
-  --color-editor-chrome: var(--editor-chrome);
-  --color-editor-panel: var(--editor-panel);
-  --color-editor-ruler: var(--editor-ruler);
-  --color-editor-track: var(--editor-track);
-  --color-editor-track-alt: var(--editor-track-alt);
-  --color-playhead: var(--playhead);
 }
 
 @utility site-light {

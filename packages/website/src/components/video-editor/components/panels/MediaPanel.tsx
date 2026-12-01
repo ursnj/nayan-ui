@@ -9,7 +9,8 @@ import {
   generateThumbnail,
   loadAsset,
 } from "../../media/library";
-import { useEditor } from "../../store/editor";
+import { isClipLocked, useEditor } from "../../store/editor";
+import { isMediaClip } from "../../types";
 import type { MediaAsset } from "../../types";
 import { EmptyState, IconButton } from "../controls";
 
@@ -143,7 +144,7 @@ export const MediaPanel = () => {
             }
           />
         ) : (
-          <NView tag="ul" className="grid grid-cols-2 gap-2">
+          <NView tag="ul" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2">
             {visible.map((asset) => (
               <AssetCard
                 key={asset.id}
@@ -175,6 +176,9 @@ const AssetCard = ({
   onRemove: () => void;
 }) => {
   const Icon = KIND_ICON[asset.kind];
+  const canRemove = useEditor((state) => !state.clips.some(
+    (clip) => isMediaClip(clip) && clip.assetId === asset.id && isClipLocked(clip, state.tracks),
+  ));
 
   return (
     <NView tag="li">
@@ -187,13 +191,17 @@ const AssetCard = ({
           event.dataTransfer.setData("application/x-nayan-asset", asset.id);
           event.dataTransfer.effectAllowed = "copy";
         }}
-        onDoubleClick={onAdd}
+        onDoubleClick={(event) => {
+          if (!(event.target instanceof Element) || !event.target.closest("button")) onAdd();
+        }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") onAdd();
+          if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+          event.preventDefault();
+          onAdd();
         }}
         title={asset.name}
         data-clarity-mask="true"
-        className="group relative cursor-grab overflow-hidden rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:[box-shadow:var(--elevation)] active:cursor-grabbing"
+        className="group relative cursor-grab overflow-hidden rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:shadow-sm hover:shadow-accent/10 active:cursor-grabbing"
       >
         <NView tag="div" className="checkerboard [background-image:linear-gradient(45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(-45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%),_linear-gradient(-45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%)] [background-size:16px_16px] [background-position:0_0,_0_8px,_8px_-8px,_-8px_0] relative aspect-video w-full overflow-hidden bg-surface-tertiary">
           {asset.thumbnail ? (
@@ -217,15 +225,17 @@ const AssetCard = ({
             <NButton
               onClick={onAdd}
               aria-label={`Add ${asset.name} to timeline`}
-              className="h-8 w-8 px-0"
+              className="h-8 w-8 px-0 py-0 [&_svg]:shrink-0"
             >
               <Plus className="h-4 w-4" />
             </NButton>
             <NButton
               isOutline
               onClick={onRemove}
+              disabled={!canRemove}
+              title={canRemove ? undefined : "This media is used by a locked clip or track"}
               aria-label={`Remove ${asset.name}`}
-              className="h-8 w-8 border-white/40 px-0 text-white"
+              className="h-8 w-8 border-white/40 px-0 py-0 text-white [&_svg]:shrink-0"
             >
               <Trash2 className="h-4 w-4" />
             </NButton>

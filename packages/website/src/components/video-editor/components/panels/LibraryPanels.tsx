@@ -1,9 +1,9 @@
 import { NImage, NView, NText } from 'nayan-ui/components';
-import { NButton, cn, showToast } from "@/components/ui";
+import { NButton, cn } from "@/components/ui";
 import { Sparkles } from "@/design/Icons";
 import { TRANSITION_PREVIEW_GRADIENT } from "../../engine/transitions";
 import { TEXT_PRESETS } from "../../lib/factories";
-import { useEditor } from "../../store/editor";
+import { isClipLocked, primarySelectedClip, useEditor } from "../../store/editor";
 import { BACKGROUND_LABELS, COLOR_PRESETS, GRADIENT_PRESETS, TRANSITION_LABELS } from "../../types";
 import type { Background, BackgroundKind, TransitionKind } from "../../types";
 import { ColorField, EmptyState, SliderField } from "../controls";
@@ -189,7 +189,7 @@ export const TextPanel = () => {
             key={preset.name}
             type="button"
             onClick={() => addTextClip(preset.preset)}
-            className="group flex aspect-video flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:[box-shadow:var(--elevation)]"
+            className="group flex aspect-video flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:shadow-sm hover:shadow-accent/10"
           >
             <NText tag="span"
               className="text-foreground transition-transform group-hover:scale-110"
@@ -219,30 +219,20 @@ export const TextPanel = () => {
 };
 
 export const TransitionsPanel = () => {
-  const selectedClipIds = useEditor((state) => state.selectedClipIds);
+  const target = useEditor(primarySelectedClip);
   const setTransition = useEditor((state) => state.setTransition);
-  const clips = useEditor((state) => state.clips);
-
-  const target = clips.find((clip) => clip.id === selectedClipIds[0]) ?? null;
-
-  const apply = (kind: TransitionKind) => {
-    if (!target) {
-      showToast("Select the clip the transition should open with.", "No clip selected");
-      return;
-    }
-    setTransition(target.id, kind, 500_000);
-  };
+  const canApply = useEditor((state) => Boolean(target && target.kind !== "audio" && !isClipLocked(target, state.tracks)));
 
   return (
     <NView tag="div" className="min-h-0 flex-1 overflow-y-auto p-3">
-      {target ? (
+      {target && canApply ? (
         <NText tag="p" className="mb-2 text-[11px] text-muted">
           Applies to the start of <NText tag="span" className="text-foreground">{target.name}</NText>, blending
           from the clip before it.
         </NText>
       ) : (
         <NText tag="p" className="mb-2 text-[11px] text-muted">
-          Select a clip first — a transition opens the clip you apply it to.
+          Select an unlocked video, image or text clip to add a transition.
         </NText>
       )}
 
@@ -253,10 +243,11 @@ export const TransitionsPanel = () => {
             <NView tag="button"
               key={kind}
               type="button"
-              onClick={() => apply(kind)}
+              disabled={!canApply}
+              onClick={() => target && setTransition(target.id, kind, 500_000)}
               aria-pressed={active}
               className={cn(
-                "overflow-hidden rounded-lg border transition-all hover:[box-shadow:var(--elevation)]",
+                "overflow-hidden rounded-lg border transition-all disabled:opacity-50 hover:shadow-sm hover:shadow-accent/10",
                 active ? "border-accent ring-1 ring-accent" : "border-border hover:border-accent",
               )}
             >
@@ -276,7 +267,7 @@ export const TransitionsPanel = () => {
         })}
       </NView>
 
-      {target?.transitionIn && (
+      {canApply && target?.transitionIn && (
         <NButton
           isOutline
           onClick={() => setTransition(target.id, null)}
@@ -294,14 +285,17 @@ export const EffectsPanel = () => {
   const clips = useEditor((state) => state.clips);
   const updateSelectedClips = useEditor((state) => state.updateSelectedClips);
 
-  const selected = clips.filter((clip) => selectedClipIds.includes(clip.id));
+  const tracks = useEditor((state) => state.tracks);
+  const selected = clips.filter((clip) =>
+    clip.kind !== "audio" && selectedClipIds.includes(clip.id) && !isClipLocked(clip, tracks),
+  );
 
   if (selected.length === 0) {
     return (
       <EmptyState
         icon={<Sparkles className="h-8 w-8" />}
         title="No clip selected"
-        hint="Select one or more clips to apply a look."
+        hint="Select an unlocked video, image or text clip to apply a look."
       />
     );
   }
@@ -321,12 +315,12 @@ export const EffectsPanel = () => {
               type="button"
               onClick={() =>
                 updateSelectedClips({
-                  colorAdjust: { ...preset.color } as never,
-                  filter: (none ? null : { name: preset.name, intensity: 1 }) as never,
+                  colorAdjust: { ...preset.color },
+                  filter: none ? null : { name: preset.name, intensity: 1 },
                 })
               }
               title={preset.name}
-              className="group overflow-hidden rounded-lg border border-border transition-all hover:border-accent hover:[box-shadow:var(--elevation)]"
+              className="group overflow-hidden rounded-lg border border-border transition-all hover:border-accent hover:shadow-sm hover:shadow-accent/10"
             >
               <NText tag="span"
                 className="block h-12 w-full"

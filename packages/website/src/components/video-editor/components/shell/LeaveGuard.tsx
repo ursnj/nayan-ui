@@ -3,6 +3,8 @@ import { NConfirmAlert } from "@/components/ui";
 import { readEditorState, useEditor } from "../../store/editor";
 
 const GUARD_ENTRY = { nayanEditorLeaveGuard: true };
+const hasProjectWork = (state: ReturnType<typeof readEditorState>) =>
+  state.clips.length > 0 || state.assets.length > 0 || state.past.length > 0;
 
 const isGuardEntry = (state: unknown) =>
   (state as { nayanEditorLeaveGuard?: boolean } | null)?.nayanEditorLeaveGuard === true;
@@ -11,7 +13,8 @@ const isGuardEntry = (state: unknown) =>
 type Pending = "back" | "reload" | null;
 
 export const LeaveGuard = () => {
-  const hasWork = useEditor((state) => state.clips.length > 0);
+  const hasWork = useEditor(hasProjectWork);
+  const armed = useRef(false);
   const [pending, setPending] = useState<Pending>(null);
   // Set once the user has chosen to leave, so beforeunload does not prompt again and popstate does not re-arm.
   const leaving = useRef(false);
@@ -45,16 +48,16 @@ export const LeaveGuard = () => {
 
   useEffect(() => {
     if (!hasWork || window.history.length <= 1) return;
-    if (isGuardEntry(window.history.state)) return;
-    window.history.pushState(GUARD_ENTRY, "");
+    if (!isGuardEntry(window.history.state)) window.history.pushState(GUARD_ENTRY, "");
+    armed.current = true;
   }, [hasWork]);
 
   useEffect(() => {
     const onPopState = () => {
-      if (leaving.current) return;
+      if (leaving.current || !armed.current || isGuardEntry(window.history.state)) return;
 
       // Whatever happens next, the entry we were parked on is spent.
-      if (readEditorState().clips.length === 0) {
+      if (!hasProjectWork(readEditorState())) {
         leaving.current = true;
         window.history.back();
         return;

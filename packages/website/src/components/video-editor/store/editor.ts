@@ -4,7 +4,6 @@ import { clamp, uid } from "../lib/utils";
 import {
   releaseAllReaders,
   releaseAsset,
-  releaseAssetsExcept,
   releaseReader,
 } from "../media/library";
 import {
@@ -45,10 +44,14 @@ interface Snapshot {
   project: ProjectSettings;
   tracks: Track[];
   clips: Clip[];
+  assets: MediaAsset[];
 }
 
-const cuttableAt = (clip: Clip, selectedClipIds: string[], at: number) => {
-  if (clip.locked) return false;
+export const isClipLocked = (clip: Clip, tracks: Track[]) =>
+  clip.locked || tracks.some((track) => track.id === clip.trackId && track.locked);
+
+const cuttableAt = (clip: Clip, tracks: Track[], selectedClipIds: string[], at: number) => {
+  if (isClipLocked(clip, tracks)) return false;
   if (selectedClipIds.length > 0 && !selectedClipIds.includes(clip.id)) return false;
   return (
     clip.startUs < at &&
@@ -61,20 +64,18 @@ const cuttableAt = (clip: Clip, selectedClipIds: string[], at: number) => {
 /** The clips a split at `timeUs` would cut. */
 export const splitTargetsAt = (
   clips: Clip[],
+  tracks: Track[],
   selectedClipIds: string[],
   timeUs: number,
 ): Clip[] => {
   const at = Math.round(timeUs);
-  return clips.filter((clip) => cuttableAt(clip, selectedClipIds, at));
+  return clips.filter((clip) => cuttableAt(clip, tracks, selectedClipIds, at));
 };
 
-export const canSplitAt = (clips: Clip[], selectedClipIds: string[], timeUs: number): boolean => {
-  const at = Math.round(timeUs);
-  return clips.some((clip) => cuttableAt(clip, selectedClipIds, at));
-};
+export const canSplitAt = (state: EditorState): boolean =>
+  state.clips.some((clip) => cuttableAt(clip, state.tracks, state.selectedClipIds, Math.round(state.playheadUs)));
 
 export interface EditorState extends Snapshot {
-  assets: MediaAsset[];
   selectedClipIds: string[];
   playheadUs: number;
   isPlaying: boolean;
@@ -208,6 +209,7 @@ const snapshotOf = (state: Snapshot): Snapshot => ({
   project: state.project,
   tracks: state.tracks,
   clips: state.clips,
+  assets: state.assets,
 });
 
 const MAX_HISTORY = 80;
@@ -273,11 +275,13 @@ const expandGroups = (clips: Clip[], ids: string[]): string[] => {
 };
 
 export const useEditor = create<EditorState>((set, get) => {
+  let recordedInteraction = false;
   const commit = (mutate: (state: EditorState) => Partial<EditorState> | null) =>
     set((state) => {
       const patch = mutate(state);
-      if (!patch) return {};
-      if (state.interacting) return patch;
+      if (!patch) return state;
+      if (state.interacting && recordedInteraction) return patch;
+      recordedInteraction = state.interacting;
       return { ...patch, past: [...state.past, snapshotOf(state)].slice(-MAX_HISTORY), future: [] };
     });
 
@@ -328,42 +332,42 @@ export const useEditor = create<EditorState>((set, get) => {
     future: [],
     interacting: false,
 
-    beginInteraction: () =>
-      set((state) =>
-        state.interacting
-          ? {}
-          : {
-              past: [...state.past, snapshotOf(state)].slice(-MAX_HISTORY),
-              future: [],
-              interacting: true,
-            },
-      ),
+    beginInteraction: () => {
+      if (get().interacting) return;
+      recordedInteraction = false;
+      set({ interacting: true });
+    },
     endInteraction: () => set({ interacting: false }),
 
     /* ---------------- assets ---------------- */
 
-    addAsset: (asset) => set((state) => ({ assets: [...state.assets, asset] })),
+    addAsset: (asset) => commit((state) => ({ assets: [...state.assets, asset] })),
 
-    updateAsset: (assetId, patch) =>
+    updateAsset: (assetId, patch) => {
+      const update = (assets: MediaAsset[]) =>
+        assets.map((asset) => asset.id === assetId ? { ...asset, ...patch } : asset);
       set((state) => ({
-        assets: state.assets.map((asset) =>
-          asset.id === assetId ? { ...asset, ...patch } : asset,
-        ),
-      })),
-
-    removeAsset: (assetId) => {
-      const affected = get().clips.filter((clip) => isMediaClip(clip) && clip.assetId === assetId);
-      commit((state) => ({
-        assets: state.assets.filter((asset) => asset.id !== assetId),
-        clips: state.clips.filter((clip) => !(isMediaClip(clip) && clip.assetId === assetId)),
-        selectedClipIds: state.selectedClipIds.filter(
-          (id) => !affected.some((clip) => clip.id === id),
-        ),
+        assets: update(state.assets),
+        past: state.past.map((snapshot) => ({ ...snapshot, assets: update(snapshot.assets) })),
+        future: state.future.map((snapshot) => ({ ...snapshot, assets: update(snapshot.assets) })),
       }));
-      void Promise.all(affected.map((clip) => releaseReader(clip.id))).then(() =>
-        releaseAsset(assetId),
-      );
     },
+
+    removeAsset: (assetId) =>
+      commit((state) => {
+        const affected = state.clips.filter((clip) => isMediaClip(clip) && clip.assetId === assetId);
+        if (affected.some((clip) => isClipLocked(clip, state.tracks))) return null;
+        const ids = new Set(affected.map((clip) => clip.id));
+        for (const id of ids) void releaseReader(id);
+        return {
+          ...(state.project.background.assetId === assetId && {
+            project: { ...state.project, background: { ...state.project.background, assetId: null } },
+          }),
+          assets: state.assets.filter((asset) => asset.id !== assetId),
+          clips: state.clips.filter((clip) => !ids.has(clip.id)),
+          selectedClipIds: state.selectedClipIds.filter((id) => !ids.has(id)),
+        };
+      }),
 
     /* ---------------- creating clips ---------------- */
 
@@ -402,18 +406,20 @@ export const useEditor = create<EditorState>((set, get) => {
     /* ---------------- editing ---------------- */
 
     updateClip: (clipId, patch) =>
-      commit((state) => ({
-        clips: state.clips.map((clip) =>
-          clip.id === clipId ? ({ ...clip, ...patch } as Clip) : clip,
-        ),
-      })),
+      commit((state) => {
+        const clip = state.clips.find((entry) => entry.id === clipId);
+        if (!clip || (isClipLocked(clip, state.tracks) && !("locked" in patch))) return null;
+        return {
+          clips: state.clips.map((entry) => entry.id === clipId ? { ...entry, ...patch } as Clip : entry),
+        };
+      }),
 
     updateSelectedClips: (patch) =>
       commit((state) => {
         const selected = selectedSet(state);
         return {
           clips: state.clips.map((clip) =>
-            selected.has(clip.id) ? ({ ...clip, ...patch } as Clip) : clip,
+            selected.has(clip.id) && clip.kind !== "audio" && !isClipLocked(clip, state.tracks) ? ({ ...clip, ...patch } as Clip) : clip,
           ),
         };
       }),
@@ -423,7 +429,7 @@ export const useEditor = create<EditorState>((set, get) => {
         const selected = selectedSet(state);
         return {
           clips: state.clips.map((clip) =>
-            selected.has(clip.id) && isMediaClip(clip) && clip.kind !== "audio"
+            selected.has(clip.id) && !isClipLocked(clip, state.tracks) && isMediaClip(clip) && clip.kind !== "audio"
               ? { ...clip, fit, transform: { ...clip.transform, x: 0, y: 0, scale: 1 } }
               : clip,
           ),
@@ -436,7 +442,7 @@ export const useEditor = create<EditorState>((set, get) => {
         const selected = selectedSet(state);
         const targets = new Set(
           state.clips
-            .filter((clip) => selected.has(clip.id) && clip.kind !== "audio")
+            .filter((clip) => selected.has(clip.id) && !isClipLocked(clip, state.tracks) && clip.kind !== "audio")
             .map((clip) => clip.id),
         );
         if (targets.size === 0) return null;
@@ -459,14 +465,16 @@ export const useEditor = create<EditorState>((set, get) => {
 
         for (const move of moves) {
           const clip = clipById.get(move.clipId);
-          if (!clip || clip.locked) return null;
+          if (!clip || isClipLocked(clip, state.tracks)) return null;
           const target = trackById.get(move.trackId);
           if (!target || target.locked) return null;
           const wanted: TrackKind = clip.kind === "audio" ? "audio" : "video";
           if (target.kind !== wanted) return null;
-          resolved.push({ ...move, startUs: Math.max(0, Math.round(move.startUs)) });
+          const startUs = Math.max(0, Math.round(move.startUs));
+          if (startUs !== clip.startUs || move.trackId !== clip.trackId) resolved.push({ ...move, startUs });
         }
 
+        if (resolved.length === 0) return null;
         const byId = new Map(resolved.map((move) => [move.clipId, move]));
         return {
           clips: state.clips.map((clip) => {
@@ -479,7 +487,7 @@ export const useEditor = create<EditorState>((set, get) => {
     nudgeSelection: (deltaUs) => {
       const state = get();
       const selected = selectedSet(state);
-      const targets = state.clips.filter((clip) => selected.has(clip.id) && !clip.locked);
+      const targets = state.clips.filter((clip) => selected.has(clip.id) && !isClipLocked(clip, state.tracks));
       if (targets.length === 0) return;
 
       let earliest = Number.POSITIVE_INFINITY;
@@ -499,7 +507,7 @@ export const useEditor = create<EditorState>((set, get) => {
     shiftSelectionTrack: (direction) => {
       const state = get();
       const selected = selectedSet(state);
-      const targets = state.clips.filter((clip) => selected.has(clip.id) && !clip.locked);
+      const targets = state.clips.filter((clip) => selected.has(clip.id) && !isClipLocked(clip, state.tracks));
       if (targets.length === 0) return;
 
       const moves: { clipId: string; startUs: number; trackId: string }[] = [];
@@ -530,46 +538,48 @@ export const useEditor = create<EditorState>((set, get) => {
     setClipEdge: (clipId, edge, timeUs) =>
       commit((state) => {
         const clip = state.clips.find((entry) => entry.id === clipId);
-        if (!clip || clip.locked) return null;
+        if (!clip || isClipLocked(clip, state.tracks)) return null;
         const endUs = clipEndUs(clip);
 
+        const media = isMediaClip(clip) && clip.kind !== "image" ? clip : null;
+        const reversed = media?.reversed ?? false;
+
         if (edge === "start") {
-          const headroomUs =
-            isMediaClip(clip) && clip.kind !== "image"
-              ? clip.inUs / clip.speed
-              : Number.POSITIVE_INFINITY;
+          const headroomUs = !media ? Infinity : reversed
+            ? Math.max(0, availableSourceUs(media, state.assets) - clip.durationUs)
+            : media.inUs / media.speed;
           const lowerBound = Math.max(0, clip.startUs - headroomUs);
           const newStart = clamp(Math.round(timeUs), lowerBound, endUs - MIN_CLIP_US);
           const deltaUs = newStart - clip.startUs;
-          const newDuration = endUs - newStart;
+          if (deltaUs === 0) return null;
 
-          const updated: Clip = {
+          const updated = {
             ...clip,
             startUs: newStart,
-            durationUs: newDuration,
-            ...(isMediaClip(clip) && clip.kind !== "image"
-              ? { inUs: Math.max(0, clip.inUs + deltaUs * clip.speed) }
-              : {}),
+            durationUs: endUs - newStart,
+            ...(media && !reversed ? { inUs: Math.max(0, media.inUs + deltaUs * media.speed) } : {}),
           } as Clip;
 
           return { clips: state.clips.map((entry) => (entry.id === clipId ? updated : entry)) };
         }
 
-        const maxDurationUs = availableSourceUs(clip, state.assets);
-        const newEnd = clamp(
-          Math.round(timeUs),
-          clip.startUs + MIN_CLIP_US,
-          clip.startUs + maxDurationUs,
-        );
-        const newDuration = newEnd - clip.startUs;
-        const updated: Clip = { ...clip, durationUs: newDuration };
+        const maxDurationUs = media && reversed
+          ? clip.durationUs + media.inUs / media.speed
+          : availableSourceUs(clip, state.assets);
+        const newDuration = clamp(Math.round(timeUs) - clip.startUs, MIN_CLIP_US, Math.max(MIN_CLIP_US, maxDurationUs));
+        if (newDuration === clip.durationUs) return null;
+        const updated = {
+          ...clip,
+          durationUs: newDuration,
+          ...(media && reversed ? { inUs: Math.max(0, media.inUs + (clip.durationUs - newDuration) * media.speed) } : {}),
+        } as Clip;
         return { clips: state.clips.map((entry) => (entry.id === clipId ? updated : entry)) };
       }),
 
     splitAt: (timeUs) =>
       commit((state) => {
         const at = Math.round(timeUs);
-        const cuttable = splitTargetsAt(state.clips, state.selectedClipIds, at);
+        const cuttable = splitTargetsAt(state.clips, state.tracks, state.selectedClipIds, at);
         if (cuttable.length === 0) return null;
 
         const removed = new Set(cuttable.map((clip) => clip.id));
@@ -582,6 +592,12 @@ export const useEditor = create<EditorState>((set, get) => {
           created.push({
             ...clip,
             durationUs: leftDuration,
+            ...(isMediaClip(clip) && clip.reversed ? { inUs: clip.inUs + rightDuration * clip.speed } : {}),
+            fadeInUs: Math.min(clip.fadeInUs, leftDuration),
+            transitionIn: clip.transitionIn && {
+              ...clip.transitionIn,
+              durationUs: Math.min(clip.transitionIn.durationUs, leftDuration),
+            },
             fadeOutUs: Math.min(clip.fadeOutUs, leftDuration),
           } as Clip);
 
@@ -591,9 +607,10 @@ export const useEditor = create<EditorState>((set, get) => {
             startUs: at,
             durationUs: rightDuration,
             fadeInUs: Math.min(clip.fadeInUs, rightDuration),
+            fadeOutUs: Math.min(clip.fadeOutUs, rightDuration),
             // The right half starts at a cut, not at the original head.
             transitionIn: null,
-            ...(isMediaClip(clip) ? { inUs: clip.inUs + leftDuration * clip.speed } : {}),
+            ...(isMediaClip(clip) && !clip.reversed ? { inUs: clip.inUs + leftDuration * clip.speed } : {}),
           } as Clip);
         }
 
@@ -606,7 +623,7 @@ export const useEditor = create<EditorState>((set, get) => {
     duplicateSelection: () =>
       commit((state) => {
         const ids = expandGroups(state.clips, state.selectedClipIds);
-        const originals = state.clips.filter((clip) => ids.includes(clip.id));
+        const originals = state.clips.filter((clip) => ids.includes(clip.id) && !isClipLocked(clip, state.tracks));
         if (originals.length === 0) return null;
 
         // Offset the whole set by its own span so copies sit after the originals.
@@ -633,7 +650,7 @@ export const useEditor = create<EditorState>((set, get) => {
     deleteSelection: (ripple) =>
       set((state) => {
         const ids = expandGroups(state.clips, state.selectedClipIds);
-        const doomed = state.clips.filter((clip) => ids.includes(clip.id) && !clip.locked);
+        const doomed = state.clips.filter((clip) => ids.includes(clip.id) && !isClipLocked(clip, state.tracks));
         if (doomed.length === 0) return {};
 
         const doomedIds = new Set(doomed.map((clip) => clip.id));
@@ -641,13 +658,13 @@ export const useEditor = create<EditorState>((set, get) => {
 
         if (ripple ?? state.rippleEnabled) {
           // Close the gap on each affected track by pulling later clips back.
-          for (const gone of doomed) {
-            clips = clips.map((clip) =>
+          clips = clips.map((clip) => {
+            if (isClipLocked(clip, state.tracks)) return clip;
+            const shift = doomed.reduce((total, gone) =>
               clip.trackId === gone.trackId && clip.startUs >= clipEndUs(gone)
-                ? { ...clip, startUs: Math.max(0, clip.startUs - gone.durationUs) }
-                : clip,
-            );
-          }
+                ? total + gone.durationUs : total, 0);
+            return shift ? { ...clip, startUs: Math.max(0, clip.startUs - shift) } : clip;
+          });
         }
 
         void Promise.all(doomed.map((clip) => releaseReader(clip.id)));
@@ -687,14 +704,17 @@ export const useEditor = create<EditorState>((set, get) => {
         }
         const startUs = target + (clip.startUs - anchor);
         // Fall back to a valid track if the original is gone.
-        const trackExists = state.tracks.some((track) => track.id === clip.trackId);
+        if (isMediaClip(clip) && !state.assets.some((asset) => asset.id === clip.assetId)) return null;
+        const trackExists = state.tracks.some((track) => track.id === clip.trackId && !track.locked);
         const trackId = trackExists
           ? clip.trackId
           : (state.tracks.find(
-              (track) => track.kind === (clip.kind === "audio" ? "audio" : "video"),
-            )?.id ?? clip.trackId);
+              (track) => !track.locked && track.kind === (clip.kind === "audio" ? "audio" : "video"),
+            )?.id);
+        if (!trackId) return null;
         return { ...clip, id: uid("clip"), startUs, trackId, groupId } as Clip;
-      });
+      }).filter((clip): clip is Clip => clip !== null);
+      if (pasted.length === 0) return;
 
       commit((current) => ({
         clips: [...current.clips, ...pasted],
@@ -705,7 +725,8 @@ export const useEditor = create<EditorState>((set, get) => {
     detachAudio: (clipId) =>
       commit((state) => {
         const clip = state.clips.find((entry) => entry.id === clipId);
-        if (!clip || clip.kind !== "video" || !isMediaClip(clip)) return null;
+        if (!clip || clip.kind !== "video" || isClipLocked(clip, state.tracks)) return null;
+        if (!state.assets.some((asset) => asset.id === clip.assetId && asset.hasAudio)) return null;
 
         let tracks = state.tracks;
         let track = findFreeTrack(tracks, state.clips, "audio", clip.startUs, clip.durationUs);
@@ -745,7 +766,7 @@ export const useEditor = create<EditorState>((set, get) => {
         const groupId = uid("group");
         return {
           clips: state.clips.map((clip) =>
-            state.selectedClipIds.includes(clip.id) ? { ...clip, groupId } : clip,
+            state.selectedClipIds.includes(clip.id) && !isClipLocked(clip, state.tracks) ? { ...clip, groupId } : clip,
           ),
         };
       }),
@@ -755,7 +776,7 @@ export const useEditor = create<EditorState>((set, get) => {
         const ids = expandGroups(state.clips, state.selectedClipIds);
         return {
           clips: state.clips.map((clip) =>
-            ids.includes(clip.id) ? { ...clip, groupId: null } : clip,
+            ids.includes(clip.id) && !isClipLocked(clip, state.tracks) ? { ...clip, groupId: null } : clip,
           ),
         };
       }),
@@ -785,7 +806,7 @@ export const useEditor = create<EditorState>((set, get) => {
     setTransition: (clipId, kind, durationUs) =>
       commit((state) => ({
         clips: state.clips.map((clip) =>
-          clip.id === clipId
+          clip.id === clipId && clip.kind !== "audio" && !isClipLocked(clip, state.tracks)
             ? {
                 ...clip,
                 transitionIn: kind
@@ -805,16 +826,12 @@ export const useEditor = create<EditorState>((set, get) => {
         return { tracks: insertTrack(state.tracks, makeTrack(kind, count)) };
       }),
 
-    updateTrack: (trackId, patch) => {
-      const apply = (state: EditorState) => ({
-        tracks: state.tracks.map((track) =>
-          track.id === trackId ? { ...track, ...patch } : track,
-        ),
-      });
-      const continuous = "height" in patch || "volume" in patch || "name" in patch;
-      if (continuous) set(apply);
-      else commit(apply);
-    },
+    updateTrack: (trackId, patch) =>
+      commit((state) => {
+        const track = state.tracks.find((entry) => entry.id === trackId);
+        if (!track || (Object.keys(patch) as (keyof Track)[]).every((key) => patch[key] === track[key])) return null;
+        return { tracks: state.tracks.map((entry) => entry === track ? { ...entry, ...patch } : entry) };
+      }),
 
     removeTrack: (trackId) => {
       const doomed = get().clips.filter((clip) => clip.trackId === trackId);
@@ -854,12 +871,17 @@ export const useEditor = create<EditorState>((set, get) => {
     setZoom: (pxPerSec) => set({ pxPerSec: clamp(pxPerSec, 2, 800) }),
     toggleSnap: () => set((state) => ({ snapEnabled: !state.snapEnabled })),
     toggleRipple: () => set((state) => ({ rippleEnabled: !state.rippleEnabled })),
-    setInPoint: (timeUs) => set({ inPointUs: timeUs }),
-    setOutPoint: (timeUs) => set({ outPointUs: timeUs }),
+    setInPoint: (timeUs) => set((state) => ({
+      inPointUs: timeUs,
+      outPointUs: timeUs !== null && state.outPointUs !== null && state.outPointUs <= timeUs ? null : state.outPointUs,
+    })),
+    setOutPoint: (timeUs) => set((state) => ({
+      outPointUs: timeUs,
+      inPointUs: timeUs !== null && state.inPointUs !== null && state.inPointUs >= timeUs ? null : state.inPointUs,
+    })),
 
     loadProject: (data, assets) => {
       void releaseAllReaders();
-      if (assets) void releaseAssetsExcept(assets.map((asset) => asset.id));
       set((state) => ({
         project: normaliseProject(data.project),
         tracks: data.tracks,
@@ -867,7 +889,13 @@ export const useEditor = create<EditorState>((set, get) => {
         assets: assets ?? state.assets,
         selectedClipIds: [],
         playheadUs: 0,
-        past: [...state.past, snapshotOf(state)].slice(-MAX_HISTORY),
+        inPointUs: null,
+        outPointUs: null,
+        clipboard: [],
+        interacting: false,
+        past: state.past.length > 0 || state.clips.length > 0 || state.assets.length > 0
+          ? [...state.past, snapshotOf(state)].slice(-MAX_HISTORY)
+          : [],
         future: [],
       }));
     },
@@ -917,6 +945,18 @@ export const useEditor = create<EditorState>((set, get) => {
         };
       }),
   };
+});
+
+// Keep removed media available while an undo or redo entry still refers to it.
+const referencedAssets = (state: EditorState) => new Set(
+  [state, ...state.past, ...state.future].flatMap((snapshot) => snapshot.assets.map((asset) => asset.id)),
+);
+useEditor.subscribe((state, previous) => {
+  if (state.assets === previous.assets && state.past === previous.past && state.future === previous.future) return;
+  const retained = referencedAssets(state);
+  for (const id of referencedAssets(previous)) {
+    if (!retained.has(id)) void releaseAsset(id);
+  }
 });
 
 /** Non-reactive read, for the render loop which pulls state every frame. */

@@ -36,8 +36,10 @@ export const TrackHeader = ({ track, canRemove, onUpdate, onRemove }: TrackHeade
   /** Drag the bottom edge of the header to change the row height. */
   const onResizePointerDown = useCallback(
     (event: React.PointerEvent) => {
+      if (event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
+      held.begin();
       const startY = event.clientY;
       const startHeight = track.height;
 
@@ -47,6 +49,7 @@ export const TrackHeader = ({ track, canRemove, onUpdate, onRemove }: TrackHeade
         });
       };
       const up = () => {
+        held.end();
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", up);
         window.removeEventListener("pointercancel", up);
@@ -55,13 +58,13 @@ export const TrackHeader = ({ track, canRemove, onUpdate, onRemove }: TrackHeade
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", up);
     },
-    [onUpdate, track.height],
+    [onUpdate, track.height, held.begin, held.end],
   );
 
   return (
     <NView tag="div"
       style={{ width: HEADER_WIDTH, height: track.height }}
-      className="group/header sticky left-0 z-40 flex shrink-0 flex-col justify-center gap-1 overflow-hidden border-b border-r border-border bg-editor-panel px-2 py-1"
+      className="group/header sticky left-0 z-40 flex shrink-0 flex-col justify-center gap-1 overflow-hidden border-b border-r border-border bg-surface px-2 py-1"
     >
       <NView tag="div" className="flex h-5 items-center gap-1">
         <Icon
@@ -73,6 +76,8 @@ export const TrackHeader = ({ track, canRemove, onUpdate, onRemove }: TrackHeade
           wrapperClassName="mb-0 min-w-0 flex-1"
           inputClassName="h-5 px-1 py-0 text-[11px] font-medium"
           aria-label={`${track.name} name`}
+          onFocus={held.begin}
+          onBlur={held.end}
         />
         <NView tag="div" className="flex shrink-0 items-center opacity-0 transition-opacity group-hover/header:opacity-100 focus-within:opacity-100">
           <IconButton
@@ -138,6 +143,7 @@ export const TrackHeader = ({ track, canRemove, onUpdate, onRemove }: TrackHeade
           disabled={track.muted}
           showOutput={false}
           onChange={(value) => onUpdate({ volume: value / 100 })}
+          sliderClassName="block h-4"
           className={cn("mb-0 ml-1 min-w-0 flex-1", track.muted && "opacity-40")}
           aria-label={`${track.name} level`}
         />

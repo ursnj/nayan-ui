@@ -1,17 +1,17 @@
 import { NView, NText } from 'nayan-ui/components';
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   NEmptyState,
   NInput,
-  NNumberField,
   NSelect,
   NSlider,
   NTextarea,
   NToggleButton,
-  NTooltip,
   cn,
 } from "@/components/ui";
 import { ChevronDown, RotateCcw } from "@/design/Icons";
+import { clamp } from "../lib/utils";
 import { useEditor } from "../store/editor";
 
 interface SectionProps {
@@ -79,10 +79,78 @@ export const EmptyState = ({
   />
 );
 
+export function EditorTooltip({
+  message,
+  children,
+  className,
+}: {
+  message: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!anchor) return;
+    const hide = () => setAnchor(null);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, [anchor]);
+
+  return (
+    <NView
+      tag="span"
+      className={cn("inline-flex", className)}
+      onPointerEnter={(event) => setAnchor(event.currentTarget instanceof HTMLElement ? event.currentTarget : null)}
+      onPointerLeave={() => setAnchor(null)}
+      onPointerDown={() => setAnchor(null)}
+      onFocus={(event) => {
+        if (event.target instanceof HTMLElement && event.target.matches(":focus-visible") &&
+          event.currentTarget instanceof HTMLElement) setAnchor(event.currentTarget);
+      }}
+      onBlur={() => setAnchor(null)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setAnchor(null);
+      }}
+    >
+      {children}
+      {anchor && <TooltipLabel anchor={anchor} message={message} />}
+    </NView>
+  );
+}
+
+function TooltipLabel({ anchor, message }: { anchor: HTMLElement; message: string }) {
+  const rect = anchor.getBoundingClientRect();
+  const top = rect.top < 48;
+  const horizontal = rect.left + 280 > window.innerWidth
+    ? { right: Math.max(8, window.innerWidth - rect.right) }
+    : { left: Math.max(8, rect.left) };
+  const container = anchor.closest("dialog") ?? document.fullscreenElement ?? document.body;
+
+  return createPortal(
+    <NText
+      tag="span"
+      aria-hidden={true}
+      className="pointer-events-none fixed z-[110] max-w-[272px] rounded-md border border-border bg-overlay px-2 py-1 text-xs text-foreground shadow-md"
+      style={{
+        ...horizontal,
+        ...(top ? { top: rect.bottom + 4 } : { bottom: window.innerHeight - rect.top + 4 }),
+      }}
+    >
+      {message}
+    </NText>,
+    container,
+  );
+}
+
 export const IconButton = ({
   label,
   onClick,
-  active = false,
+  active,
   disabled,
   danger,
   children,
@@ -97,7 +165,7 @@ export const IconButton = ({
   children: React.ReactNode;
   className?: string;
 }) => (
-  <NTooltip message={label}>
+  <EditorTooltip message={label} className="shrink-0">
     <NToggleButton
       isSelected={active}
       disabled={disabled}
@@ -107,41 +175,44 @@ export const IconButton = ({
       onChange={onClick}
       aria-label={label}
       className={cn(
-        "h-7 w-7 shrink-0",
+        "h-7 w-7 shrink-0 flex-row px-0 py-0 [&_svg]:shrink-0",
         danger && "hover:bg-danger hover:text-danger-foreground",
         className,
       )}
     >
       {children}
     </NToggleButton>
-  </NTooltip>
+  </EditorTooltip>
 );
 
 export const ToggleChip = ({
   active,
   onClick,
+  disabled,
   label,
   children,
   className,
 }: {
   active: boolean;
   onClick: () => void;
+  disabled?: boolean;
   label: string;
   children: React.ReactNode;
   className?: string;
 }) => (
-  <NTooltip message={label}>
+  <EditorTooltip message={label} className={className}>
     <NToggleButton
       isSelected={active}
+      disabled={disabled}
       variant="default"
       size="sm"
       onChange={onClick}
       aria-label={label}
-      className={cn("text-[11px]", className)}
+      className="w-full min-w-0 flex-row px-2 py-1 text-[11px]"
     >
       {children}
     </NToggleButton>
-  </NTooltip>
+  </EditorTooltip>
 );
 
 export const SegmentedControl = <T extends string>({
@@ -165,23 +236,25 @@ export const SegmentedControl = <T extends string>({
     role="group"
   >
     {options.map((option) => (
-      <NTooltip key={option.value} message={option.title}>
+      <EditorTooltip key={option.value} message={option.title} className="min-w-0 flex-1">
         <NToggleButton
           isSelected={value === option.value}
           disabled={disabled}
-          isIconOnly
           variant="ghost"
           size="sm"
           onChange={() => onChange(option.value)}
           aria-label={option.title}
-          className={cn("flex-1", framed ? "h-6" : "h-7")}
+          className={cn("w-full min-w-0 flex-row px-0 py-0 [&_svg]:shrink-0", framed ? "h-6" : "h-7")}
         >
           {option.label}
         </NToggleButton>
-      </NTooltip>
+      </EditorTooltip>
     ))}
   </NView>
 );
+
+const LABEL_CLASS = "text-[11px] text-muted";
+const INPUT_CLASS = "h-[var(--field-height)] px-2 py-0 text-xs";
 
 interface SliderFieldProps {
   label: string;
@@ -225,14 +298,22 @@ export const SliderField = ({
     <NView tag="div" className="mb-2" onPointerDown={onPointerDown}>
       <NView tag="div" className="mb-1 flex items-center gap-1.5">
         <NText tag="span" className="flex-1 truncate text-[11px] text-muted">{label}</NText>
-        <NView tag="button"
-          type="button"
-          onDoubleClick={() => resetTo !== undefined && onChange(resetTo)}
-          title={resetTo !== undefined ? "Double-click to reset" : undefined}
-          className="font-mono text-[11px] tabular-nums text-foreground"
-        >
-          {display}
-        </NView>
+        {resetTo === undefined ? (
+          <NText tag="span" className="font-mono text-[11px] tabular-nums">{display}</NText>
+        ) : (
+          <NView tag="button"
+            type="button"
+            onDoubleClick={() => onChange(resetTo)}
+            onClick={(event) => {
+              if (event.detail === 0) onChange(resetTo);
+            }}
+            title="Double-click to reset"
+            aria-label={`${label}: ${display}. Reset to default`}
+            className="font-mono text-[11px] tabular-nums text-foreground"
+          >
+            {display}
+          </NView>
+        )}
       </NView>
       <NSlider
         value={value}
@@ -242,6 +323,7 @@ export const SliderField = ({
         onChange={onChange}
         showOutput={false}
         className="mb-0"
+        sliderClassName="block h-4"
         aria-label={label}
       />
     </NView>
@@ -262,19 +344,39 @@ export const NumberField = ({
   max?: number;
   step?: number;
   onChange: (value: number) => void;
-}) => (
-  <NNumberField
-    label={label}
-    value={value}
-    minValue={min}
-    maxValue={max}
-    step={step}
-    onChange={onChange}
-    fullWidth
-    className="mb-2"
-    aria-label={label}
-  />
-);
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  return (
+    <NInput
+      type="number"
+      label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={draft ?? String(value)}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={(event) => {
+        const next = event.currentTarget.valueAsNumber;
+        if (draft !== null && Number.isFinite(next)) {
+          const bounded = clamp(next, min ?? -Infinity, max ?? Infinity);
+          if (bounded !== value) onChange(bounded);
+        }
+        setDraft(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape" && draft !== null) {
+          event.preventDefault();
+          setDraft(null);
+        }
+      }}
+      labelClassName={LABEL_CLASS}
+      inputClassName={INPUT_CLASS}
+      wrapperClassName="mb-2"
+    />
+  );
+};
 
 export const TextField = ({
   label,
@@ -297,7 +399,8 @@ export const TextField = ({
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         className="mb-2"
-        textareaClassName="min-h-20 text-xs"
+        labelClassName={LABEL_CLASS}
+        textareaClassName="min-h-20 px-2 py-1 text-xs"
       />
     </NView>
   ) : (
@@ -307,7 +410,8 @@ export const TextField = ({
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
       wrapperClassName="mb-2"
-      inputClassName="h-[var(--field-height)] text-xs"
+      labelClassName={LABEL_CLASS}
+      inputClassName={INPUT_CLASS}
     />
   );
 
@@ -331,6 +435,8 @@ export const SelectField = <T extends string>({
     disabled={disabled}
     isSearchable={false}
     className="mb-2"
+    labelClassName={LABEL_CLASS}
+    selectClassName={INPUT_CLASS}
     onChange={(option) => option && onChange(option.value as T)}
   />
 );
@@ -346,7 +452,10 @@ export const ColorField = ({
   onChange: (value: string) => void;
   allowAlpha?: boolean;
 }) => {
-  const swatch = value.startsWith("rgba") || value === "transparent" ? "#000000" : value;
+  const [draft, setDraft] = useState<string | null>(null);
+  const swatch = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(value) ? value.slice(0, 7)
+    : /^#[0-9a-f]{3,4}$/i.test(value) ? `#${[...value.slice(1, 4)].map((digit) => digit.repeat(2)).join("")}`
+    : "#000000";
   return (
     <NView tag="div" className="mb-2">
       <NText tag="span" className="mb-1 block text-[11px] text-muted">{label}</NText>
@@ -359,14 +468,26 @@ export const ColorField = ({
           className="h-[var(--field-height)] w-9 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5"
         />
         <NInput
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          label={undefined}
+          value={draft ?? value}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={() => {
+            const color = draft?.trim();
+            if (color && color !== value && CSS.supports("color", color)) onChange(color);
+            setDraft(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+            if (event.key === "Escape" && draft !== null) {
+              event.preventDefault();
+              setDraft(null);
+            }
+          }}
+          aria-label={`${label} value`}
           wrapperClassName="mb-0 flex-1 min-w-0"
-          inputClassName="h-[var(--field-height)] font-mono text-[11px]"
+          inputClassName={cn(INPUT_CLASS, "font-mono text-[11px]")}
         />
         {allowAlpha && (
-          <NTooltip message="Transparent">
+          <EditorTooltip message="Set transparent">
             <NView tag="button"
               type="button"
               onClick={() => onChange("transparent")}
@@ -376,7 +497,7 @@ export const ColorField = ({
                 value === "transparent" ? "border-accent" : "border-border",
               )}
             />
-          </NTooltip>
+          </EditorTooltip>
         )}
       </NView>
     </NView>

@@ -58,21 +58,23 @@ export const SplitPane = ({
 
   const onPointerDown = useCallback(
     (event: React.PointerEvent) => {
+      if (event.button !== 0) return;
       event.preventDefault();
-      setDragging(true);
 
       const container = containerRef.current;
       const pane = measuredRef.current;
       if (!container || !pane) return;
+      setDragging(true);
 
       const rect = container.getBoundingClientRect();
+      const start = horizontal ? event.clientX : event.clientY;
       let latest = effective;
 
       const move = (moveEvent: PointerEvent) => {
-        const position = horizontal ? moveEvent.clientX - rect.left : moveEvent.clientY - rect.top;
+        const delta = (horizontal ? moveEvent.clientX : moveEvent.clientY) - start;
         const total = horizontal ? rect.width : rect.height;
         const limit = Math.min(max, Math.max(min, total - GUTTER - minOther));
-        latest = clamp(anchor === "start" ? position : total - position, min, limit);
+        latest = clamp(effective + (anchor === "start" ? delta : -delta), min, limit);
         // Bypass React while dragging — this fires at pointer rate.
         pane.style.flexBasis = `${latest}px`;
       };
@@ -119,6 +121,9 @@ export const SplitPane = ({
         role="separator"
         aria-orientation={horizontal ? "vertical" : "horizontal"}
         aria-label="Resize panel"
+        aria-valuemin={min}
+        aria-valuemax={Math.min(max, ceiling)}
+        aria-valuenow={Math.round(effective)}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onKeyDown={(event) => {
@@ -128,7 +133,7 @@ export const SplitPane = ({
 
           const step = event.shiftKey ? 48 : 12;
           const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -step : step;
-          onResize(clamp(effective + delta, min, Math.min(max, ceiling)));
+          onResize(clamp(effective + (anchor === "start" ? delta : -delta), min, Math.min(max, ceiling)));
         }}
         className={cn(
           "group flex shrink-0 items-center justify-center focus-visible:outline-none",

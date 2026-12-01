@@ -56,7 +56,7 @@ export const TimeRuler = memo(
           role="presentation"
           onPointerDown={onScrub}
           style={{ height: RULER_HEIGHT }}
-          className="relative cursor-ew-resize overflow-hidden border-b border-border bg-editor-ruler"
+          className="relative cursor-ew-resize overflow-hidden border-b border-border bg-surface-secondary"
         >
           {hasRange && (
             <NView tag="div"

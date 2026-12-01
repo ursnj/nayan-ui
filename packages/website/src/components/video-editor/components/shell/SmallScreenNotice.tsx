@@ -1,8 +1,8 @@
-import { NView, NText } from 'nayan-ui/components';
+import { NImage, NView, NText } from 'nayan-ui/components';
 import { useEffect, useState } from "react";
 import { NAlert } from "@/components/ui";
 import { AlertTypes } from "@/components/ui";
-import { Clapperboard, Monitor } from "@/design/Icons";
+import { Monitor } from "@/design/Icons";
 import { MIN_APP_WIDTH } from "../../lib/viewport";
 
 /** Shown in place of the editor when the window is too narrow for it. */
@@ -19,7 +19,7 @@ export const SmallScreenNotice = () => {
     <NView tag="div" className="flex min-h-dvh items-center justify-center bg-background p-6">
       <NView tag="div" className="w-full max-w-md text-center">
         <NView tag="div" className="mb-5 flex items-center justify-center gap-2">
-          <Clapperboard className="h-6 w-6 text-accent" />
+          <NImage src="/logo.webp" alt="" width={24} height={24} className="h-6 w-6 object-contain" />
           <NText tag="span" className="text-lg font-semibold tracking-tight text-foreground">
             Nayan Video Editor
           </NText>
@@ -39,9 +39,7 @@ export const SmallScreenNotice = () => {
         />
 
         <NText tag="p" className="mt-4 text-xs leading-relaxed text-muted">
-          The timeline, preview and inspector sit side by side, and there is no useful way to fold
-          three columns into a phone. Nothing is lost — reopen this page on a larger screen and pick
-          up where you left off.
+          Keep this tab open and make the window wider to resume your edit.
         </NText>
       </NView>
     </NView>

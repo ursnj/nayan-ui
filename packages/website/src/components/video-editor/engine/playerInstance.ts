@@ -2,17 +2,22 @@ import { readEditorState, timelineDurationUs, useEditor } from "../store/editor"
 import { US } from "../types";
 import { Player } from "./player";
 
+const playbackEnd = (state: ReturnType<typeof readEditorState>) => {
+  const duration = timelineDurationUs(state.clips);
+  return Math.min(state.outPointUs ?? duration, duration);
+};
+
 export const player = new Player({
   getScene: () => {
     const state = readEditorState();
     return { project: state.project, tracks: state.tracks, clips: state.clips };
   },
-  getDurationUs: () => {
+  getDurationUs: () => playbackEnd(readEditorState()),
+  getLoopStartUs: () => {
     const state = readEditorState();
-    // Playback stops at the out point when a range is marked.
-    return state.outPointUs ?? timelineDurationUs(state.clips);
+    const start = state.inPointUs ?? 0;
+    return start < playbackEnd(state) ? start : 0;
   },
-  getLoopStartUs: () => readEditorState().inPointUs ?? 0,
   onTime: (timeUs) => useEditor.setState({ playheadUs: timeUs }),
   onEnded: () => useEditor.setState({ isPlaying: false }),
 });
@@ -24,14 +29,9 @@ export const togglePlayback = async () => {
     useEditor.setState({ isPlaying: false });
     return;
   }
-  if (timelineDurationUs(state.clips) <= 0) return;
+  if (playbackEnd(state) <= 0) return;
   useEditor.setState({ isPlaying: true });
-  // Playing with a marked range starts from the in point when outside it.
-  const from =
-    state.inPointUs !== null && state.playheadUs < state.inPointUs
-      ? state.inPointUs
-      : state.playheadUs;
-  await player.play(from);
+  await player.play(state.playheadUs);
 };
 
 export const pausePlayback = () => {

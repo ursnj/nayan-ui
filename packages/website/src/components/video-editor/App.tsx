@@ -1,4 +1,4 @@
-import { NView } from 'nayan-ui/components';
+import { NToastHost, NView } from 'nayan-ui/components';
 import { useCallback, useEffect, useState } from "react";
 import { createStorage, useStorage } from "nayan-ui/storage";
 import { useTheme } from "@/components/helpers/ThemeProvider";
@@ -15,6 +15,7 @@ import { TopBar } from "./components/shell/TopBar";
 import { Timeline } from "./components/timeline/Timeline";
 import { useCommand, useShortcuts } from "./lib/shortcuts";
 import { useHasRoom } from "./lib/viewport";
+import { readEditorState } from "./store/editor";
 
 const hasWebCodecs =
   typeof window !== "undefined" && "VideoEncoder" in window && "VideoDecoder" in window;
@@ -49,7 +50,7 @@ function usePanelSize(key: string, fallback: number) {
 }
 
 function App() {
-  const { theme, setTheme, toggleTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
 
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -68,10 +69,12 @@ function App() {
   const hasRoom = useHasRoom();
   const [helpOpen, setHelpOpen] = useState(false);
 
-  useShortcuts();
+  useShortcuts(hasRoom);
   useCommand(
     "export",
-    useCallback(() => setExportOpen(true), []),
+    useCallback(() => {
+      if (readEditorState().clips.length > 0) setExportOpen(true);
+    }, []),
   );
   useCommand(
     "help",
@@ -82,9 +85,8 @@ function App() {
     setLibraryWidth(DEFAULT_LIBRARY_WIDTH);
     setInspectorWidth(DEFAULT_INSPECTOR_WIDTH);
     setTimelineHeight(DEFAULT_TIMELINE_HEIGHT);
-    setTheme("dark");
-    showToast("Panel sizes and theme are back to how the editor ships.", "Layout reset");
-  }, [setInspectorWidth, setLibraryWidth, setTheme, setTimelineHeight]);
+    showToast("Panels are back to their default sizes.", "Layout reset");
+  }, [setInspectorWidth, setLibraryWidth, setTimelineHeight]);
 
   useEffect(() => {
     if (!hasWebCodecs) {
@@ -95,68 +97,66 @@ function App() {
     }
   }, []);
 
-  if (!hasRoom) {
-    return (
-      <NView tag="div" className="h-full">
-        <SmallScreenNotice />
-        <LeaveGuard />
-      </NView>
-    );
-  }
-
   return (
     <NView tag="div" className="h-full">
-      <NView tag="div" className="flex h-dvh flex-col gap-2 overflow-hidden bg-background p-2">
-        <TopBar
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onExport={() => setExportOpen(true)}
-          onShowShortcuts={() => setHelpOpen(true)}
-          onResetPreferences={resetPreferences}
-        />
+      {hasRoom ? (
+        <NView tag="div" className="flex h-dvh flex-col gap-2 overflow-hidden bg-background p-2">
+          <TopBar
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onExport={() => setExportOpen(true)}
+            onShowShortcuts={() => setHelpOpen(true)}
+            onResetPreferences={resetPreferences}
+          />
 
-        <SplitPane
-          direction="vertical"
-          anchor="end"
-          size={timelineHeight ?? 300}
-          min={160}
-          max={620}
-          minOther={MIN_STAGE_HEIGHT}
-          onResize={setTimelineHeight}
-          className="flex-1"
-        >
           <SplitPane
-            direction="horizontal"
-            size={libraryWidth ?? 320}
-            min={LIBRARY_MIN}
-            max={520}
-            // The library must leave room for both panes to its right.
-            minOther={INSPECTOR_MIN + SPLIT_GUTTER + MIN_PREVIEW_WIDTH}
-            onResize={setLibraryWidth}
-            className="h-full"
+            direction="vertical"
+            anchor="end"
+            size={timelineHeight ?? 300}
+            min={160}
+            max={620}
+            minOther={MIN_STAGE_HEIGHT}
+            onResize={setTimelineHeight}
+            className="flex-1"
           >
-            <LeftRail />
             <SplitPane
               direction="horizontal"
-              anchor="end"
-              size={inspectorWidth ?? 300}
-              min={INSPECTOR_MIN}
-              max={480}
-              minOther={MIN_PREVIEW_WIDTH}
-              onResize={setInspectorWidth}
+              size={libraryWidth ?? 320}
+              min={LIBRARY_MIN}
+              max={520}
+              // The library must leave room for both panes to its right.
+              minOther={INSPECTOR_MIN + SPLIT_GUTTER + MIN_PREVIEW_WIDTH}
+              onResize={setLibraryWidth}
               className="h-full"
             >
-              <PreviewPanel />
-              <Inspector />
+              <LeftRail />
+              <SplitPane
+                direction="horizontal"
+                anchor="end"
+                size={inspectorWidth ?? 300}
+                min={INSPECTOR_MIN}
+                max={480}
+                minOther={MIN_PREVIEW_WIDTH}
+                onResize={setInspectorWidth}
+                className="h-full"
+              >
+                <PreviewPanel />
+                <Inspector />
+              </SplitPane>
             </SplitPane>
-          </SplitPane>
 
-          <Timeline />
-        </SplitPane>
-      </NView>
+            <Timeline />
+          </SplitPane>
+        </NView>
+      ) : (
+        <SmallScreenNotice />
+      )}
 
       <ExportDialog isOpen={exportOpen} onClose={() => setExportOpen(false)} />
       <ShortcutsDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
+      <NView tag="div" className="[&>[role=status]]:left-1/2! [&>[role=status]]:right-auto! [&>[role=status]]:w-[min(20rem,calc(100vw-2rem))] [&>[role=status]]:-translate-x-1/2">
+        <NToastHost top={108} maxWidth={320} />
+      </NView>
       <LeaveGuard />
     </NView>
   );

@@ -29,7 +29,7 @@ interface ClipViewProps {
   onSelect: (clip: Clip, additive: boolean) => void;
   onMoveStart: (clip: Clip, event: React.PointerEvent) => void;
   onTrimStart: (clip: Clip, event: React.PointerEvent, edge: TrimEdge) => void;
-  onContextMenu: (clip: Clip, event: React.MouseEvent) => void;
+  onContextMenu: (clip: Clip, event: React.MouseEvent | React.KeyboardEvent) => void;
 }
 
 // Memoised per clip: the parent's callbacks must stay stable, or a drag re-renders every clip on the timeline.
@@ -64,6 +64,10 @@ export const ClipView = memo(
         }}
         onContextMenu={(event) => onContextMenu(clip, event)}
         onKeyDown={(event) => {
+          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+            onContextMenu(clip, event);
+            return;
+          }
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             onSelect(clip, event.shiftKey);
@@ -102,7 +106,7 @@ export const ClipView = memo(
         className={cn(
           "group absolute top-1 select-none overflow-hidden rounded-md border text-left transition-shadow",
           locked ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing",
-          selected ? "z-20 border-accent ring-2 ring-accent/70 elevate [box-shadow:var(--elevation)]" : "z-10 hover:[box-shadow:var(--elevation)]",
+          selected ? "z-20 border-accent ring-2 ring-accent/70 shadow-sm shadow-accent/10" : "z-10 hover:shadow-sm hover:shadow-accent/10",
         )}
       >
         <NView tag="div" style={{ height: rowHeight - 8 }} className="relative w-full">

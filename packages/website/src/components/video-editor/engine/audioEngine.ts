@@ -29,10 +29,11 @@ export const scheduleClipAudio = (
   const remainingUs = endUs - entryUs;
   if (remainingUs <= 0) return null;
 
-  const offsetSeconds = (clip.inUs + (entryUs - clip.startUs) * clip.speed) / US;
-  if (offsetSeconds >= buffer.duration) return null;
-  // Timeline duration maps to a longer/shorter slice of source at speed != 1.
-  const sourceSeconds = Math.min((remainingUs / US) * clip.speed, buffer.duration - offsetSeconds);
+  const sourceStart = clip.inUs / US;
+  const sourceEnd = Math.min(buffer.duration, (clip.inUs + clip.durationUs * clip.speed) / US);
+  const clipOffset = (entryUs - clip.startUs) * clip.speed / US;
+  const offsetSeconds = (clip.reversed ? buffer.duration - sourceEnd : sourceStart) + clipOffset;
+  const sourceSeconds = sourceEnd - sourceStart - clipOffset;
   if (sourceSeconds <= 0) return null;
 
   const source = context.createBufferSource();
@@ -133,10 +134,11 @@ export class AudioEngine {
     if (this.master) this.master.gain.value = this.volume;
   }
 
-  async start(clips: Clip[], tracks: Track[], fromUs: number): Promise<number> {
-    const context = await this.ensureContext();
+  async start(clips: Clip[], tracks: Track[], fromUs: number): Promise<number | null> {
     this.stopSources();
     const generation = ++this.generation;
+    const context = await this.ensureContext();
+    if (generation !== this.generation) return null;
 
     const decoded = await Promise.all(
       audibleClips(clips, tracks, fromUs).map(async (clip) => ({
@@ -145,7 +147,7 @@ export class AudioEngine {
       })),
     );
 
-    if (generation !== this.generation || !this.master) return context.currentTime;
+    if (generation !== this.generation || !this.master) return null;
 
     const trackVolumes = new Map(tracks.map((track) => [track.id, track.volume]));
     // Small lead-in so the scheduling work below can't cause a late first note.
@@ -169,7 +171,7 @@ export class AudioEngine {
       this.active.push(source);
     }
 
-    return originTime;
+    return this.active.length > 0 ? originTime : null;
   }
 
   stop() {

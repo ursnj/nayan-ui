@@ -86,7 +86,6 @@ const EditorScreenshot = () => (
 const NayanVideoEditor = () => (
   <>
     <PageHero
-      tone="pink"
       media={<EditorScreenshot />}
       breadcrumb={[{ label: "Home", href: "/" }, { label: "Nayan Video Editor" }]}
       title="Nayan Video Editor"
@@ -95,7 +94,7 @@ const NayanVideoEditor = () => (
       actions={
         <>
           <NView tag="a" href={EDITOR_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_PRIMARY}>
-            <MonitorPlay aria-hidden className="mr-2 h-5 w-5" />
+            <MonitorPlay aria-hidden className="h-5 w-5 shrink-0" />
             Open the editor
           </NView>
           <NView tag="a"
@@ -104,7 +103,7 @@ const NayanVideoEditor = () => (
             rel="noopener noreferrer"
             className={BUTTON_SECONDARY}
           >
-            <Github aria-hidden className="mr-2 h-5 w-5" />
+            <Github aria-hidden className="h-5 w-5 shrink-0" />
             View source
           </NView>
         </>
@@ -186,11 +185,11 @@ const NayanVideoEditor = () => (
       lead="Nothing to install, nothing to sign up for and nothing to upload. Drop a clip in and go."
     >
       <NView tag="a" href={EDITOR_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_PRIMARY}>
-        <MonitorPlay aria-hidden className="mr-2 h-5 w-5" />
+        <MonitorPlay aria-hidden className="h-5 w-5 shrink-0" />
         Open the editor
       </NView>
       <Link href="/react/installation" className={BUTTON_SECONDARY}>
-        <Package aria-hidden className="mr-2 h-5 w-5" />
+        <Package aria-hidden className="h-5 w-5 shrink-0" />
         Browse the component library
       </Link>
     </CtaPanel>

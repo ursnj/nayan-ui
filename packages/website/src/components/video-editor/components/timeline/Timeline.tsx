@@ -12,7 +12,7 @@ import {
   Link2,
   Lock,
   Magnet,
-  MousePointer2,
+  SquareMousePointer,
   Music,
   Plus,
   Ratio,
@@ -26,7 +26,7 @@ import {
 import { player, seekTo } from "../../engine/playerInstance";
 import { MOD_LABEL, useCommand } from "../../lib/shortcuts";
 import { clamp } from "../../lib/utils";
-import { canSplitAt, readEditorState, timelineDurationUs, useEditor } from "../../store/editor";
+import { canSplitAt, isClipLocked, readEditorState, timelineDurationUs, useEditor } from "../../store/editor";
 import { MEDIA_FIT_LABELS, US, clipEndUs, isMediaClip } from "../../types";
 import type { Clip, MediaFit, Track } from "../../types";
 import { IconButton, SegmentedControl } from "../controls";
@@ -85,6 +85,7 @@ export const Timeline = () => {
 
   const tracks = useEditor((state) => state.tracks);
   const clips = useEditor((state) => state.clips);
+  const selectAll = useEditor((state) => state.selectAll);
   const assets = useEditor((state) => state.assets);
   const pxPerSec = useEditor((state) => state.pxPerSec);
   const snapEnabled = useEditor((state) => state.snapEnabled);
@@ -346,7 +347,7 @@ export const Timeline = () => {
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
-      handleDragMove(event);
+      if (drag.kind === "scrub" || drag.kind === "marquee") handleDragMove(event);
     },
     [handleDragMove, showSnapGuide],
   );
@@ -387,24 +388,28 @@ export const Timeline = () => {
   );
 
   const openClipMenu = useCallback(
-    (clip: Clip, event: React.MouseEvent) => {
+    (clip: Clip, event: React.MouseEvent | React.KeyboardEvent) => {
       event.preventDefault();
       if (!readEditorState().selectedClipIds.includes(clip.id)) selectClip(clip.id);
       const state = readEditorState();
+      const editable = state.clips.filter((item) => state.selectedClipIds.includes(item.id) && !isClipLocked(item, state.tracks));
+      const locked = isClipLocked(clip, state.tracks);
 
+      const rect = event.currentTarget.getBoundingClientRect();
       setMenu({
-        x: event.clientX,
-        y: event.clientY,
+        x: "clientX" in event ? event.clientX : rect.left,
+        y: "clientY" in event ? event.clientY : rect.bottom,
         items: [
           {
             label: "Split at playhead",
             icon: <Split className="h-3.5 w-3.5" />,
-            disabled: !canSplitAt(state.clips, state.selectedClipIds, state.playheadUs),
+            disabled: !canSplitAt(state),
             onSelect: () => splitAt(readEditorState().playheadUs),
           },
           {
             label: "Duplicate",
             icon: <Copy className="h-3.5 w-3.5" />,
+            disabled: editable.length === 0,
             onSelect: duplicateSelection,
           },
           { label: "Copy", onSelect: copySelection },
@@ -417,19 +422,20 @@ export const Timeline = () => {
           {
             label: "Group selection",
             icon: <Group className="h-3.5 w-3.5" />,
-            disabled: state.selectedClipIds.length < 2,
+            disabled: editable.length < 2,
             onSelect: groupSelection,
           },
           {
             label: "Ungroup",
             icon: <Ungroup className="h-3.5 w-3.5" />,
-            disabled: !clip.groupId,
+            disabled: !clip.groupId || locked,
             onSelect: ungroupSelection,
           },
           {
             label: "Detach audio",
             icon: <Link2 className="h-3.5 w-3.5" />,
-            disabled: clip.kind !== "video",
+            disabled: clip.kind !== "video" || locked ||
+              !state.assets.some((asset) => asset.id === clip.assetId && asset.hasAudio),
             onSelect: () => detachAudio(clip.id),
           },
           {
@@ -437,9 +443,10 @@ export const Timeline = () => {
             icon: <Trash2 className="h-3.5 w-3.5" />,
             danger: true,
             separatorBefore: true,
+            disabled: editable.length === 0,
             onSelect: () => deleteSelection(),
           },
-          { label: "Ripple delete", danger: true, onSelect: () => deleteSelection(true) },
+          { label: "Ripple delete", danger: true, disabled: editable.length === 0, onSelect: () => deleteSelection(true) },
         ],
       });
     },
@@ -471,7 +478,6 @@ export const Timeline = () => {
       addClipFromAsset(assetId, timeAt(clientX), trackId),
     [addClipFromAsset, timeAt],
   );
-  const handleLaneClick = useCallback(() => selectClip(null), [selectClip]);
 
   const zoomToFit = useCallback(() => {
     const element = scrollRef.current;
@@ -556,13 +562,16 @@ export const Timeline = () => {
 
   const frameState = useMemo(() => {
     const fits = new Set<MediaFit>();
+    let editable = 0;
     let fittable = 0;
     let flippable = 0;
     let flippedH = 0;
     let flippedV = 0;
 
     for (const clip of clips) {
-      if (!selectedIds.has(clip.id) || clip.kind === "audio") continue;
+      if (!selectedIds.has(clip.id) || isClipLocked(clip, tracks)) continue;
+      editable++;
+      if (clip.kind === "audio") continue;
       flippable++;
       if (clip.transform.flipH) flippedH++;
       if (clip.transform.flipV) flippedV++;
@@ -573,13 +582,14 @@ export const Timeline = () => {
     }
 
     return {
+      hasEditableSelection: editable > 0,
       fit: fits.size === 1 ? [...fits][0] : null,
       canFit: fittable > 0,
       canFlip: flippable > 0,
       flipH: flippable > 0 && flippedH === flippable,
       flipV: flippable > 0 && flippedV === flippable,
     };
-  }, [clips, selectedIds]);
+  }, [clips, selectedIds, tracks]);
 
   return (
     <NView tag="section" className={`${EDITOR_PANEL} isolate flex h-full min-h-0 flex-col`}>
@@ -588,7 +598,9 @@ export const Timeline = () => {
         rippleEnabled={rippleEnabled}
         toggleSnap={toggleSnap}
         toggleRipple={toggleRipple}
-        hasSelection={selectedClipIds.length > 0}
+        hasSelection={frameState.hasEditableSelection}
+        canSelectAll={clips.length > selectedClipIds.length}
+        onSelectAll={selectAll}
         fit={frameState.fit}
         canFit={frameState.canFit}
         onFitChange={setSelectionFit}
@@ -612,7 +624,8 @@ export const Timeline = () => {
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           // Empty space: start a rubber-band selection.
-          if (event.target !== event.currentTarget) return;
+          if (event.target !== event.currentTarget &&
+            !(event.target instanceof HTMLElement && event.target.hasAttribute("data-timeline-lane"))) return;
           const element = scrollRef.current;
           if (!element) return;
           const rect = element.getBoundingClientRect();
@@ -640,7 +653,7 @@ export const Timeline = () => {
             <NView tag="div"
               aria-hidden="true"
               style={{ width: HEADER_WIDTH, height: HEAD_HEIGHT }}
-              className="absolute left-0 top-0 border-b border-r border-border bg-editor-chrome"
+              className="absolute left-0 top-0 border-b border-r border-border bg-surface-secondary"
             />
           </NView>
 
@@ -678,7 +691,6 @@ export const Timeline = () => {
               onTrimStart={handleTrimStart}
               onClipContextMenu={openClipMenu}
               onDropAsset={handleDropAsset}
-              onLaneClick={handleLaneClick}
             />
           ))}
 
@@ -732,6 +744,8 @@ interface ToolbarProps {
   toggleSnap: () => void;
   toggleRipple: () => void;
   hasSelection: boolean;
+  canSelectAll: boolean;
+  onSelectAll: () => void;
   /** The selection's shared fit, or null when it has none or they differ. */
   fit: MediaFit | null;
   /** False when nothing in the selection draws a frame, so fit means nothing. */
@@ -755,14 +769,14 @@ interface ToolbarProps {
 
 const SplitButton = ({ onSplit }: { onSplit: () => void }) => {
   const canSplit = useEditor((state) =>
-    canSplitAt(state.clips, state.selectedClipIds, state.playheadUs),
+    canSplitAt(state),
   );
   return (
     <IconButton
       label={
         canSplit
-          ? `Split at playhead (${MOD_LABEL}B)`
-          : `Split at playhead (${MOD_LABEL}B) — nothing crosses it`
+          ? `Split at playhead (S)`
+          : `Split at playhead (S) — nothing crosses it`
       }
       onClick={onSplit}
       disabled={!canSplit}
@@ -773,15 +787,10 @@ const SplitButton = ({ onSplit }: { onSplit: () => void }) => {
 };
 
 const TimelineToolbar = (props: ToolbarProps) => (
-  <NView tag="div" className="flex shrink-0 items-center gap-1.5 border-b border-border bg-editor-panel px-2 py-1.5">
-    <SegmentedControl
-      value="select"
-      onChange={() => undefined}
-      className="w-10"
-      options={[
-        { value: "select", label: <MousePointer2 className="h-3.5 w-3.5" />, title: "Select" },
-      ]}
-    />
+  <NView tag="div" className="flex shrink-0 items-center gap-1.5 border-b border-border bg-surface px-2 py-1.5">
+    <IconButton label={`Select all (${MOD_LABEL}A)`} onClick={props.onSelectAll} disabled={!props.canSelectAll}>
+      <SquareMousePointer className="h-4 w-4" />
+    </IconButton>
 
     <NText tag="span" className="mx-0.5 h-4 w-px bg-separator" />
 
@@ -842,7 +851,7 @@ const TimelineToolbar = (props: ToolbarProps) => (
     </IconButton>
 
     <IconButton
-      label={props.snapEnabled ? "Snapping on (S)" : "Snapping off (S)"}
+      label={props.snapEnabled ? "Snapping on (Shift+S)" : "Snapping off (Shift+S)"}
       onClick={props.toggleSnap}
       active={props.snapEnabled}
     >
@@ -862,7 +871,7 @@ const TimelineToolbar = (props: ToolbarProps) => (
       <NButton
         isOutline
         onClick={props.onZoomFit}
-        title="Zoom to fit (Shift Z)"
+        title={"Zoom to fit (\\)"}
         className="h-7 px-2 text-[11px]"
       >
         Fit
@@ -894,9 +903,8 @@ interface TrackRowProps {
   onSelectClip: (clip: Clip, additive: boolean) => void;
   onClipPointerDown: (clip: Clip, event: React.PointerEvent) => void;
   onTrimStart: (clip: Clip, event: React.PointerEvent, edge: TrimEdge) => void;
-  onClipContextMenu: (clip: Clip, event: React.MouseEvent) => void;
+  onClipContextMenu: (clip: Clip, event: React.MouseEvent | React.KeyboardEvent) => void;
   onDropAsset: (assetId: string, trackId: string, clientX: number) => void;
-  onLaneClick: () => void;
 }
 
 const TrackRow = memo(
@@ -917,7 +925,6 @@ const TrackRow = memo(
     onTrimStart,
     onClipContextMenu,
     onDropAsset,
-    onLaneClick,
   }: TrackRowProps) => {
     const trackClips = clips.filter(
       (clip) => clip.startUs < visibleRange.endUs && clipEndUs(clip) > visibleRange.startUs,
@@ -932,16 +939,14 @@ const TrackRow = memo(
           onRemove={() => onRemoveTrack(track.id)}
         />
         <NView tag="div"
+          data-timeline-lane
           style={{ width: contentWidth, height: track.height }}
           className={cn(
             "relative border-b border-border",
-            index % 2 === 0 ? "bg-editor-track" : "bg-editor-track-alt",
+            index % 2 === 0 ? "bg-surface-secondary" : "bg-surface-tertiary",
             track.locked && "opacity-60",
             track.hidden && "opacity-40",
           )}
-          onPointerDown={(event) => {
-            if (event.target === event.currentTarget) onLaneClick();
-          }}
           onDragOver={(event) => {
             if (!event.dataTransfer.types.includes(ASSET_MIME)) return;
             event.preventDefault();
@@ -1020,7 +1025,7 @@ const Playhead = ({
       <NView tag="div"
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-0 z-[35] bg-playhead transition-[width]",
+          "pointer-events-none absolute top-0 z-[35] bg-accent transition-[width]",
           emphasised ? "w-0.5" : "w-px",
         )}
         style={{ height, ...moving }}
@@ -1039,7 +1044,7 @@ const Playhead = ({
           >
             <NText tag="span"
               className={cn(
-                "mt-1 h-3 w-2.5 rounded-b-sm bg-playhead transition-transform",
+                "mt-1 h-3 w-2.5 rounded-b-sm bg-accent transition-transform",
                 emphasised && "scale-125",
               )}
             />

@@ -18,7 +18,7 @@ import {
 } from "@/design/Icons";
 import { NBadge, NChip, cn } from "@/components/ui";
 import { formatTimecode } from "../../lib/utils";
-import { primarySelectedClip, useEditor } from "../../store/editor";
+import { isClipLocked, primarySelectedClip, useEditor } from "../../store/editor";
 import {
   COLOR_PRESETS,
   DEFAULT_COLOR,
@@ -115,6 +115,7 @@ const FONTS = [
 
 export const Inspector = () => {
   const clip = useEditor(primarySelectedClip);
+  const locked = useEditor((state) => Boolean(clip && isClipLocked(clip, state.tracks)));
   const selectionCount = useEditor((state) => state.selectedClipIds.length);
   const updateClip = useEditor((state) => state.updateClip);
 
@@ -148,21 +149,27 @@ export const Inspector = () => {
       ) : (
         <NView tag="div" className="min-h-0 flex-1 overflow-y-auto">
           <ClipHeader clip={clip} />
-          <BasicsSection clip={clip} patch={patch} />
-          {isTextClip(clip) && <TextSection clip={clip} patch={patch} />}
-          {clip.kind !== "audio" && (
-            <>
-              <TransformSection clip={clip} patch={patch} />
-              <FilterSection clip={clip} patch={patch} />
-              <ColorSection clip={clip} patch={patch} />
-              <CropSection clip={clip} patch={patch} />
-            </>
+          {locked ? (
+            <NText tag="p" className="px-3 py-2 text-xs text-muted">Unlock this clip and its track to edit its properties.</NText>
+          ) : (
+            <NView tag="div" key={clip.id}>
+              <BasicsSection clip={clip} patch={patch} />
+              {isTextClip(clip) && <TextSection clip={clip} patch={patch} />}
+              {clip.kind !== "audio" && (
+                <>
+                  <TransformSection clip={clip} patch={patch} />
+                  <FilterSection clip={clip} patch={patch} />
+                  <ColorSection clip={clip} patch={patch} />
+                  <CropSection clip={clip} patch={patch} />
+                </>
+              )}
+              {isMediaClip(clip) && clip.kind !== "image" && <AudioSection clip={clip} patch={patch} />}
+              {isMediaClip(clip) && clip.kind === "video" && (
+                <ChromaSection clip={clip} patch={patch} />
+              )}
+              {clip.kind !== "audio" && <TransitionSection clip={clip} />}
+            </NView>
           )}
-          {isMediaClip(clip) && clip.kind !== "image" && <AudioSection clip={clip} patch={patch} />}
-          {isMediaClip(clip) && clip.kind === "video" && (
-            <ChromaSection clip={clip} patch={patch} />
-          )}
-          <TransitionSection clip={clip} />
         </NView>
       )}
     </NView>

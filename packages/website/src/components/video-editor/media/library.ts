@@ -116,10 +116,8 @@ const kindForFile = (file: File): AssetKind => {
   return "video";
 };
 
-export const loadAsset = async (file: File, preferredId?: string): Promise<MediaAsset> => {
-  const id = preferredId ?? uid("asset");
-  // preferredId may already be registered; overwriting would drop a live decoder and its allocations.
-  if (resources.has(id)) await releaseAsset(id);
+export const loadAsset = async (file: File): Promise<MediaAsset> => {
+  const id = uid("asset");
 
   const objectUrl = URL.createObjectURL(file);
   const declaredKind = kindForFile(file);
@@ -588,22 +586,16 @@ export const getPeaks = (assetId: string): Float32Array | null =>
   resources.get(assetId)?.peaks ?? null;
 
 export const releaseAsset = async (assetId: string) => {
-  for (const [key, entry] of readers) {
-    if (entry.assetId === assetId) await releaseReader(key);
-  }
   const entry = resources.get(assetId);
   if (!entry) return;
   resources.delete(assetId);
   forgetStrips(assetId);
+  await Promise.all([...readers]
+    .filter(([, reader]) => reader.assetId === assetId)
+    .map(([key]) => releaseReader(key)));
   entry.bitmap?.close();
   entry.input?.dispose();
   URL.revokeObjectURL(entry.objectUrl);
-};
-
-export const releaseAssetsExcept = async (keepIds: Iterable<string>) => {
-  const keep = new Set(keepIds);
-  const doomed = [...resources.keys()].filter((id) => !keep.has(id));
-  await Promise.all(doomed.map(releaseAsset));
 };
 
 /** The file an asset was imported from, for writing it into a project bundle. */

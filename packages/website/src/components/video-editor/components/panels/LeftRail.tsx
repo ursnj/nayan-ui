@@ -23,7 +23,7 @@ export const LeftRail = () => {
     <NView tag="div" className={`${EDITOR_PANEL} flex h-full min-h-0`}>
       <NView tag="nav"
         aria-label="Editor panels"
-        className="flex w-14 shrink-0 flex-col gap-1 border-r border-border bg-editor-chrome py-2"
+        className="flex w-14 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-surface-secondary py-2"
       >
         {TABS.map((tab) => (
           <NView tag="button"
@@ -32,7 +32,7 @@ export const LeftRail = () => {
             onClick={() => setActive(tab.id)}
             aria-current={active === tab.id}
             className={cn(
-              "relative mx-auto flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-lg transition-colors",
+              "relative mx-auto flex h-11 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg transition-colors",
               active === tab.id
                 ? "bg-accent/15 text-accent"
                 : "text-muted hover:bg-default hover:text-foreground",
@@ -47,7 +47,7 @@ export const LeftRail = () => {
         ))}
       </NView>
 
-      <NView tag="div" className="flex min-h-0 min-w-0 flex-1 flex-col bg-editor-panel">
+      <NView tag="div" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
         {active === "media" && <MediaPanel />}
         {active === "text" && <TextPanel />}
         {active === "effects" && <EffectsPanel />}

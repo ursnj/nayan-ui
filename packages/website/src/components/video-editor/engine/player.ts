@@ -35,6 +35,7 @@ export class Player {
 
   private rafId = 0;
   private playing = false;
+  private playGeneration = 0;
   private rendering = false;
   private looping = false;
   /** Timeline position when the current run started. */
@@ -71,19 +72,22 @@ export class Player {
     if (this.playing) return;
     const duration = this.callbacks.getDurationUs();
     // Restart from the top when play is pressed at the very end.
-    const start = fromUs >= duration - 1000 ? 0 : fromUs;
+    if (duration <= 0) {
+      this.callbacks.onEnded();
+      return;
+    }
+    const loopStart = this.callbacks.getLoopStartUs();
+    const start = fromUs >= duration ? loopStart : Math.max(fromUs, loopStart);
 
     this.playing = true;
     this.originUs = start;
     this.currentUs = start;
 
+    const generation = ++this.playGeneration;
     const scene = this.callbacks.getScene();
-    try {
-      this.audioOrigin = await this.audio.start(scene.clips, scene.tracks, start);
-    } catch {
-      this.audioOrigin = null;
-    }
-    if (!this.playing) return;
+    const audioOrigin = await this.audio.start(scene.clips, scene.tracks, start).catch(() => null);
+    if (generation !== this.playGeneration || !this.playing) return;
+    this.audioOrigin = audioOrigin;
 
     this.wallOrigin = performance.now();
     this.rafId = requestAnimationFrame(this.tick);
@@ -92,6 +96,7 @@ export class Player {
   pause() {
     if (!this.playing) return;
     this.playing = false;
+    this.playGeneration++;
     this.audio.stop();
     this.audioOrigin = null;
     cancelAnimationFrame(this.rafId);
@@ -162,7 +167,7 @@ export class Player {
 
       this.currentUs = duration;
       this.callbacks.onTime(duration);
-      void this.renderAt(duration);
+      void this.seek(duration);
       this.callbacks.onEnded();
       return;
     }
