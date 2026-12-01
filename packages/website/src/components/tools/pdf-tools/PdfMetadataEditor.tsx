@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, FileSignature, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NBadge, NInput, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, FileSignature, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NBadge, NInput, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 interface Metadata {
   title: string;
@@ -30,17 +30,17 @@ const PdfMetadataEditor = () => {
     setLoading(true);
     try {
       const form = new FormData();
-      form.append("file", f);
-      form.append("action", "read");
-      const res = await toolFetch("/api/pdf-tools/metadata", { method: "POST", body: form });
+      form.append('file', f);
+      form.append('action', 'read');
+      const res = await toolFetch('/api/pdf-tools/metadata', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Failed to read metadata" }));
+        const data = await res.json().catch(() => ({ error: 'Failed to read metadata' }));
         throw new Error(data.error);
       }
       const data = (await res.json()) as Metadata;
       setMeta(data);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to read metadata");
+      showToast(err instanceof Error ? err.message : 'Failed to read metadata');
       setFile(null);
     } finally {
       setLoading(false);
@@ -52,27 +52,27 @@ const PdfMetadataEditor = () => {
     setSaving(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      form.append("action", "write");
-      form.append("title", meta.title);
-      form.append("author", meta.author);
-      form.append("subject", meta.subject);
-      form.append("keywords", meta.keywords);
-      const res = await toolFetch("/api/pdf-tools/metadata", { method: "POST", body: form });
+      form.append('file', file);
+      form.append('action', 'write');
+      form.append('title', meta.title);
+      form.append('author', meta.author);
+      form.append('subject', meta.subject);
+      form.append('keywords', meta.keywords);
+      const res = await toolFetch('/api/pdf-tools/metadata', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Failed to save metadata" }));
+        const data = await res.json().catch(() => ({ error: 'Failed to save metadata' }));
         throw new Error(data.error);
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
-      a.download = `${file.name.replace(/\.[^.]+$/, "")}-edited.pdf`;
+      a.download = `${file.name.replace(/\.[^.]+$/, '')}-edited.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Metadata saved — download started");
+      showToast('Metadata saved — download started');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to save metadata");
+      showToast(err instanceof Error ? err.message : 'Failed to save metadata');
     } finally {
       setSaving(false);
     }
@@ -91,7 +91,7 @@ const PdfMetadataEditor = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -102,10 +102,10 @@ const PdfMetadataEditor = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) readMetadata(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) readMetadata(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -115,7 +115,7 @@ const PdfMetadataEditor = () => {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) readMetadata(f);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </NCard>
@@ -137,37 +137,20 @@ const PdfMetadataEditor = () => {
 
           {meta && (
             <div className="mb-5 space-y-4">
-              <NInput
-                label="Title"
-                value={meta.title}
-                onChange={update("title")}
-                placeholder="Document title"
-              />
-              <NInput
-                label="Author"
-                value={meta.author}
-                onChange={update("author")}
-                placeholder="Document author"
-              />
-              <NInput
-                label="Subject"
-                value={meta.subject}
-                onChange={update("subject")}
-                placeholder="Document subject"
-              />
+              <NInput label="Title" value={meta.title} onChange={update('title')} placeholder="Document title" />
+              <NInput label="Author" value={meta.author} onChange={update('author')} placeholder="Document author" />
+              <NInput label="Subject" value={meta.subject} onChange={update('subject')} placeholder="Document subject" />
               <NInput
                 label="Keywords (comma-separated)"
                 value={meta.keywords}
-                onChange={update("keywords")}
+                onChange={update('keywords')}
                 placeholder="keyword1, keyword2, keyword3"
               />
               {(meta.creator || meta.producer || meta.creationDate) && (
                 <p className="text-xs text-muted">
                   {meta.creator && <>Creator: {meta.creator} · </>}
                   {meta.producer && <>Producer: {meta.producer} · </>}
-                  {meta.creationDate && (
-                    <>Created: {new Date(meta.creationDate).toLocaleString()}</>
-                  )}
+                  {meta.creationDate && <>Created: {new Date(meta.creationDate).toLocaleString()}</>}
                 </p>
               )}
             </div>

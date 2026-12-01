@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, Images, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NBadge, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, Images, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NBadge, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const ExtractImagesFromPdf = () => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -22,17 +22,17 @@ const ExtractImagesFromPdf = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      const res = await toolFetch("/api/pdf-tools/extract-images", { method: "POST", body: form });
+      form.append('file', file);
+      const res = await toolFetch('/api/pdf-tools/extract-images', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Image extraction failed" }));
+        const data = await res.json().catch(() => ({ error: 'Image extraction failed' }));
         throw new Error(data.error);
       }
       const blob = await res.blob();
-      const count = Number(res.headers.get("X-Image-Count") || 0);
+      const count = Number(res.headers.get('X-Image-Count') || 0);
       setResult({ blob, count });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Image extraction failed");
+      showToast(err instanceof Error ? err.message : 'Image extraction failed');
     } finally {
       setProcessing(false);
     }
@@ -41,9 +41,9 @@ const ExtractImagesFromPdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result.blob);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `${file?.name.replace(/\.[^.]+$/, "") || "document"}-images.zip`;
+    a.download = `${file?.name.replace(/\.[^.]+$/, '') || 'document'}-images.zip`;
     a.click();
     URL.revokeObjectURL(url);
   }, [result, file]);
@@ -57,7 +57,7 @@ const ExtractImagesFromPdf = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -68,10 +68,10 @@ const ExtractImagesFromPdf = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -81,7 +81,7 @@ const ExtractImagesFromPdf = () => {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) handleFile(f);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </NCard>
@@ -93,7 +93,7 @@ const ExtractImagesFromPdf = () => {
               <NBadge size="sm">{(file.size / 1024).toFixed(1)} KB</NBadge>
               {result && (
                 <NBadge size="sm" color="success">
-                  {result.count} image{result.count === 1 ? "" : "s"} found
+                  {result.count} image{result.count === 1 ? '' : 's'} found
                 </NBadge>
               )}
             </div>

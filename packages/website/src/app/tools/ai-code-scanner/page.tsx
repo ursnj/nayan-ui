@@ -1,13 +1,9 @@
 import AICodeScannerPage from "@/components/tools/ai-tools/AICodeScannerPage";
 import JsonLd from "@/components/helpers/JsonLd";
-import {
-  SITE_URL,
-  buildBreadcrumbSchema,
-  buildPageMetadata,
-  buildTechArticleSchema,
-} from "@/services/seo";
+import { SITE_URL, buildBreadcrumbSchema } from "@/services/seo";
+import { buildToolArticleSchema, buildToolPageMetadata } from "@/services/tool-seo";
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: "AI Code Scanner",
   description:
     "AI-powered vulnerability scanning for GitHub repositories. Supports npm, Python, Go, Rust, Ruby, PHP, Java, .NET, and Scala with auto-fix PR creation.",
@@ -22,7 +18,7 @@ const schemas = [
     { name: "Developer Tools", url: `${SITE_URL}/tools` },
     { name: "AI Code Scanner", url: `${SITE_URL}/tools/ai-code-scanner` },
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: "AI Code Scanner",
     description:
       "AI-powered vulnerability scanning for GitHub repositories with auto-fix capabilities.",

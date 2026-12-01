@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, Image, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NSelect, showToast } from "@nayan-ui/react";
-import type { ReactSelectOption } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, Image, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NSelect, showToast } from '@/components/ui';
+import type { ReactSelectOption } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const FORMAT_OPTIONS: ReactSelectOption[] = [
-  { label: "PNG", value: "png" },
-  { label: "JPEG", value: "jpeg" },
+  { label: 'PNG', value: 'png' },
+  { label: 'JPEG', value: 'jpeg' }
 ];
 
 interface PageInfo {
@@ -35,17 +35,17 @@ const PdfToImage = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      form.append("format", format.value);
-      const res = await toolFetch("/api/pdf-tools/pdf-to-image", { method: "POST", body: form });
+      form.append('file', file);
+      form.append('format', format.value);
+      const res = await toolFetch('/api/pdf-tools/pdf-to-image', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Analysis failed" }));
+        const data = await res.json().catch(() => ({ error: 'Analysis failed' }));
         throw new Error(data.error);
       }
       const data = await res.json();
       setPages(data.pages);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Analysis failed");
+      showToast(err instanceof Error ? err.message : 'Analysis failed');
     } finally {
       setProcessing(false);
     }
@@ -59,36 +59,36 @@ const PdfToImage = () => {
       setDownloadingPage(pageIndex);
       try {
         const form = new FormData();
-        form.append("file", file);
-        form.append("page", String(pageIndex));
-        form.append("format", format.value);
-        const res = await toolFetch("/api/pdf-tools/pdf-to-image", { method: "POST", body: form });
+        form.append('file', file);
+        form.append('page', String(pageIndex));
+        form.append('format', format.value);
+        const res = await toolFetch('/api/pdf-tools/pdf-to-image', { method: 'POST', body: form });
         if (!res.ok) {
-          const data = await res.json().catch(() => ({ error: "Failed to render page" }));
-          throw new Error(data.error || "Failed to render page");
+          const data = await res.json().catch(() => ({ error: 'Failed to render page' }));
+          throw new Error(data.error || 'Failed to render page');
         }
         const blob = await res.blob();
-        const ext = format.value === "jpeg" ? "jpg" : "png";
+        const ext = format.value === 'jpeg' ? 'jpg' : 'png';
         const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
+        const a = document.createElement('a');
         a.href = url;
         a.download = `page-${pageIndex}.${ext}`;
         a.click();
         URL.revokeObjectURL(url);
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed to render page");
+        showToast(err instanceof Error ? err.message : 'Failed to render page');
       } finally {
         setDownloadingPage(null);
       }
     },
-    [file, format],
+    [file, format]
   );
 
   return (
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -99,10 +99,10 @@ const PdfToImage = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -112,7 +112,7 @@ const PdfToImage = () => {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) handleFile(f);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </NCard>

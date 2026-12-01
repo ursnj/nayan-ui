@@ -1,23 +1,23 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, FileImage, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NSelect, NBadge, showToast } from "@nayan-ui/react";
-import type { ReactSelectOption } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, FileImage, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NSelect, NBadge, showToast } from '@/components/ui';
+import type { ReactSelectOption } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 // Keep in sync with SUPPORTED_FORMATS in the /api/image-tools/convert route.
 // BMP is intentionally excluded: sharp/libvips cannot encode to BMP.
 const FORMATS = [
-  { value: "image/jpeg", label: "JPG", ext: "jpg" },
-  { value: "image/png", label: "PNG", ext: "png" },
-  { value: "image/webp", label: "WebP", ext: "webp" },
-  { value: "image/gif", label: "GIF", ext: "gif" },
+  { value: 'image/jpeg', label: 'JPG', ext: 'jpg' },
+  { value: 'image/png', label: 'PNG', ext: 'png' },
+  { value: 'image/webp', label: 'WebP', ext: 'webp' },
+  { value: 'image/gif', label: 'GIF', ext: 'gif' }
 ];
 
 const FORMAT_OPTIONS: ReactSelectOption[] = FORMATS.map((f) => ({
   label: f.label,
-  value: f.value,
+  value: f.value
 }));
 
 interface FileEntry {
@@ -42,7 +42,7 @@ const ConvertImage = () => {
   const handleFiles = useCallback((fileList: FileList | null) => {
     if (!fileList) return;
     const entries: FileEntry[] = Array.from(fileList)
-      .filter((f) => f.type.startsWith("image/"))
+      .filter((f) => f.type.startsWith('image/'))
       .map((f) => ({ file: f, preview: URL.createObjectURL(f) }));
     setFiles((prev) => [...prev, ...entries]);
   }, []);
@@ -68,24 +68,24 @@ const ConvertImage = () => {
     setProcessing(true);
     try {
       const fmt = FORMATS.find((f) => f.value === targetFormat.value);
-      const formatKey = fmt?.ext === "jpg" ? "jpeg" : fmt?.ext || "png";
+      const formatKey = fmt?.ext === 'jpg' ? 'jpeg' : fmt?.ext || 'png';
       const updated = await Promise.all(
         files.map(async (entry) => {
           const form = new FormData();
-          form.append("file", entry.file);
-          form.append("format", formatKey);
-          const res = await toolFetch("/api/image-tools/convert", { method: "POST", body: form });
+          form.append('file', entry.file);
+          form.append('format', formatKey);
+          const res = await toolFetch('/api/image-tools/convert', { method: 'POST', body: form });
           if (!res.ok) {
-            const data = await res.json().catch(() => ({ error: "Conversion failed" }));
+            const data = await res.json().catch(() => ({ error: 'Conversion failed' }));
             throw new Error(data.error || `Server error ${res.status}`);
           }
           const blob = await res.blob();
           return { ...entry, converted: blob };
-        }),
+        })
       );
       setFiles(updated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Conversion failed");
+      showToast(err instanceof Error ? err.message : 'Conversion failed');
     } finally {
       setProcessing(false);
     }
@@ -96,9 +96,9 @@ const ConvertImage = () => {
     files.forEach((entry) => {
       if (!entry.converted) return;
       const url = URL.createObjectURL(entry.converted);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
-      a.download = `${entry.file.name.replace(/\.[^.]+$/, "")}.${fmt?.ext ?? "png"}`;
+      a.download = `${entry.file.name.replace(/\.[^.]+$/, '')}.${fmt?.ext ?? 'png'}`;
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -107,7 +107,7 @@ const ConvertImage = () => {
   return (
     <div>
       <NCard
-        className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+        className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -120,16 +120,9 @@ const ConvertImage = () => {
           handleFiles(e.dataTransfer.files);
         }}
       >
-        <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+        <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
         <p className="text-sm text-muted">Drop images here or click to upload</p>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
-        />
+        <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleFiles(e.target.files)} />
       </NCard>
 
       {files.length > 0 && (
@@ -164,15 +157,11 @@ const ConvertImage = () => {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {files.map((entry, i) => (
               <NCard key={i} className="overflow-hidden">
-                <img
-                  src={entry.preview}
-                  alt={entry.file.name}
-                  className="h-36 w-full object-cover"
-                />
+                <img src={entry.preview} alt={entry.file.name} className="h-36 w-full object-cover" />
                 <div className="flex flex-col gap-1 p-3">
                   <p className="truncate text-sm font-medium text-foreground">{entry.file.name}</p>
                   <div className="flex items-center gap-2">
-                    <NBadge size="sm">{entry.file.type.split("/")[1]?.toUpperCase()}</NBadge>
+                    <NBadge size="sm">{entry.file.type.split('/')[1]?.toUpperCase()}</NBadge>
                     <span className="text-xs text-muted">→</span>
                     <NBadge size="sm" color="accent">
                       {targetFormat.label}

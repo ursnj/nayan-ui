@@ -1,20 +1,20 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { Download, FileText, Trash2 } from "lucide-react";
-import { NButton, NCard, NInput, NSelect, NTextarea, showToast } from "@nayan-ui/react";
-import type { ReactSelectOption } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useState } from 'react';
+import { Download, FileText, Trash2 } from '@/design/Icons';
+import { NButton, NCard, NInput, NSelect, NTextarea, showToast } from '@/components/ui';
+import type { ReactSelectOption } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const PAGE_SIZES: ReactSelectOption[] = [
-  { label: "A4", value: "a4" },
-  { label: "Letter", value: "letter" },
-  { label: "Legal", value: "legal" },
+  { label: 'A4', value: 'a4' },
+  { label: 'Letter', value: 'letter' },
+  { label: 'Legal', value: 'legal' }
 ];
 
 const HtmlToPdf = () => {
-  const [html, setHtml] = useState("");
-  const [title, setTitle] = useState("Document");
+  const [html, setHtml] = useState('');
+  const [title, setTitle] = useState('Document');
   const [pageSize, setPageSize] = useState<ReactSelectOption>(PAGE_SIZES[0]);
   const [result, setResult] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
@@ -24,17 +24,17 @@ const HtmlToPdf = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("html", html);
-      form.append("title", title);
-      form.append("pageSize", pageSize.value);
-      const res = await toolFetch("/api/pdf-tools/html-to-pdf", { method: "POST", body: form });
+      form.append('html', html);
+      form.append('title', title);
+      form.append('pageSize', pageSize.value);
+      const res = await toolFetch('/api/pdf-tools/html-to-pdf', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Conversion failed" }));
+        const data = await res.json().catch(() => ({ error: 'Conversion failed' }));
         throw new Error(data.error);
       }
       setResult(await res.blob());
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Conversion failed");
+      showToast(err instanceof Error ? err.message : 'Conversion failed');
     } finally {
       setProcessing(false);
     }
@@ -43,9 +43,9 @@ const HtmlToPdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `${title.trim().replace(/[^a-zA-Z0-9-_]/g, "_") || "document"}.pdf`;
+    a.download = `${title.trim().replace(/[^a-zA-Z0-9-_]/g, '_') || 'document'}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   }, [result, title]);
@@ -65,12 +65,7 @@ const HtmlToPdf = () => {
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3">
-        <NInput
-          label="Document Title"
-          className="mb-0"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
+        <NInput label="Document Title" className="mb-0" value={title} onChange={(e) => setTitle(e.target.value)} />
         <NSelect
           label="Page Size"
           className="mb-0"
@@ -90,12 +85,7 @@ const HtmlToPdf = () => {
       )}
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <NButton
-          onClick={convert}
-          isLoading={processing}
-          loadingText="Converting…"
-          disabled={!html.trim()}
-        >
+        <NButton onClick={convert} isLoading={processing} loadingText="Converting…" disabled={!html.trim()}>
           <FileText className="mr-2 h-4 w-4" />
           Convert to PDF
         </NButton>
@@ -108,9 +98,9 @@ const HtmlToPdf = () => {
         <NButton
           isOutline
           onClick={() => {
-            setHtml("");
+            setHtml('');
             setResult(null);
-            setTitle("Document");
+            setTitle('Document');
           }}
         >
           <Trash2 className="mr-2 h-4 w-4" />

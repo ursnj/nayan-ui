@@ -1,31 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
-import { TOOL_LIMITS, ToolLimitError, checkZip, guardTool, validateFileSize } from "../../helpers";
+import { NextRequest, NextResponse } from 'next/server';
+import { TOOL_LIMITS, ToolLimitError, checkZip, guardTool, validateFileSize } from '../../helpers';
 
-const LIMIT = TOOL_LIMITS["pdf-tools/excel-to-pdf"];
+const LIMIT = TOOL_LIMITS['pdf-tools/excel-to-pdf'];
 
 async function handle(req: NextRequest) {
   try {
     const formData = await req.formData();
-    const file = formData.get("file") as File | null;
+    const file = formData.get('file') as File | null;
 
     if (!file) {
-      return NextResponse.json({ error: "Excel file is required" }, { status: 400 });
+      return NextResponse.json({ error: 'Excel file is required' }, { status: 400 });
     }
     const sizeError = validateFileSize(file, LIMIT.fileBytes);
     if (sizeError) return sizeError;
 
     const arrayBuf = await file.arrayBuffer();
     if (!(await checkZip(Buffer.from(arrayBuf), LIMIT))) {
-      return NextResponse.json(
-        { error: "The file is not a valid Excel workbook" },
-        { status: 422 },
-      );
+      return NextResponse.json({ error: 'The file is not a valid Excel workbook' }, { status: 422 });
     }
-    const ExcelJS = await import("exceljs");
+    const ExcelJS = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(arrayBuf);
 
-    const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+    const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -38,20 +35,20 @@ async function handle(req: NextRequest) {
     // Standard fonts only support WinAnsi (Latin-1); anything outside that
     // throws at draw time and would otherwise crash the whole conversion.
     const toSafeText = (value: unknown) =>
-      String(value ?? "")
-        .replace(/[^\x00-\xFF]/g, "?")
+      String(value ?? '')
+        .replace(/[^\x00-\xFF]/g, '?')
         .substring(0, 30);
 
     workbook.eachSheet((worksheet) => {
       let page = doc.addPage([pageWidth, pageHeight]);
       let y = pageHeight - margin;
 
-      page.drawText(toSafeText(worksheet.name) || "Sheet", {
+      page.drawText(toSafeText(worksheet.name) || 'Sheet', {
         x: margin,
         y,
         size: 14,
         font: boldFont,
-        color: rgb(0, 0, 0),
+        color: rgb(0, 0, 0)
       });
       y -= 24;
 
@@ -76,7 +73,7 @@ async function handle(req: NextRequest) {
               height: lineHeight,
               borderColor: rgb(0.8, 0.8, 0.8),
               borderWidth: 0.5,
-              color: rowNumber === 1 ? rgb(0.95, 0.95, 0.95) : rgb(1, 1, 1),
+              color: rowNumber === 1 ? rgb(0.95, 0.95, 0.95) : rgb(1, 1, 1)
             });
             page.drawText(text, {
               x: cellX + cellPadding,
@@ -84,7 +81,7 @@ async function handle(req: NextRequest) {
               size: fontSize,
               font: rowNumber === 1 ? boldFont : font,
               color: rgb(0, 0, 0),
-              maxWidth: colWidth - cellPadding * 2,
+              maxWidth: colWidth - cellPadding * 2
             });
           }
         });
@@ -93,22 +90,22 @@ async function handle(req: NextRequest) {
       });
     });
 
-    const outName = file.name.replace(/\.[^.]+$/, "") + ".pdf";
+    const outName = file.name.replace(/\.[^.]+$/, '') + '.pdf';
     doc.setTitle(outName);
     const result = await doc.save();
 
     return new NextResponse(new Uint8Array(result), {
       status: 200,
       headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${outName}"`,
-      },
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${outName}"`
+      }
     });
   } catch (err: unknown) {
     if (err instanceof ToolLimitError) return err.response();
-    const message = err instanceof Error ? err.message : "Conversion failed";
+    const message = err instanceof Error ? err.message : 'Conversion failed';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
-export const POST = guardTool("pdf-tools/excel-to-pdf", handle);
+export const POST = guardTool('pdf-tools/excel-to-pdf', handle);

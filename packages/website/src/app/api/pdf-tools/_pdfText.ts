@@ -1,5 +1,5 @@
-import type { TextItem } from "pdfjs-dist/types/src/display/api";
-import { MAX_IMAGE_PIXELS, ToolLimitError } from "../helpers";
+import type { TextItem } from 'pdfjs-dist/types/src/display/api';
+import { MAX_IMAGE_PIXELS, ToolLimitError } from '../helpers';
 
 // Resolved lazily, on first actual use, via `process.getBuiltinModule("module")`
 // rather than `import { createRequire } from "node:module"` or
@@ -32,16 +32,14 @@ function getStandardFontDataUrl(): string {
   if (!standardFontDataUrl) {
     let pdfjsRoot: string;
     try {
-      const nodeRequire = process.getBuiltinModule("module").createRequire(import.meta.url);
-      const pdfjsEntry = nodeRequire.resolve("pdfjs-dist/legacy/build/pdf.mjs");
-      pdfjsRoot = pdfjsEntry.slice(0, pdfjsEntry.lastIndexOf("/legacy/"));
+      const nodeRequire = process.getBuiltinModule('module').createRequire(import.meta.url);
+      const pdfjsEntry = nodeRequire.resolve('pdfjs-dist/legacy/build/pdf.mjs');
+      pdfjsRoot = pdfjsEntry.slice(0, pdfjsEntry.lastIndexOf('/legacy/'));
     } catch (err) {
-      const fs = process.getBuiltinModule("fs");
-      const path = process.getBuiltinModule("path");
-      const linked = path.join(process.cwd(), ".next", "node_modules");
-      const name = fs.existsSync(linked)
-        ? fs.readdirSync(linked).find((entry) => entry.startsWith("pdfjs-dist-"))
-        : undefined;
+      const fs = process.getBuiltinModule('fs');
+      const path = process.getBuiltinModule('path');
+      const linked = path.join(process.cwd(), '.next', 'node_modules');
+      const name = fs.existsSync(linked) ? fs.readdirSync(linked).find((entry) => entry.startsWith('pdfjs-dist-')) : undefined;
       if (!name) throw err;
       pdfjsRoot = fs.realpathSync(path.join(linked, name));
     }
@@ -61,19 +59,19 @@ function itemsToLines(items: TextItem[]): string {
   for (const item of items) {
     const y = item.transform[5];
     if (lastY !== null && Math.abs(y - lastY) > 2.5) {
-      if (current.length) lines.push(current.join("").trimEnd());
+      if (current.length) lines.push(current.join('').trimEnd());
       current = [];
     }
     current.push(item.str);
     lastY = y;
     if (item.hasEOL) {
-      lines.push(current.join("").trimEnd());
+      lines.push(current.join('').trimEnd());
       current = [];
       lastY = null;
     }
   }
-  if (current.length) lines.push(current.join("").trimEnd());
-  return lines.join("\n").trim();
+  if (current.length) lines.push(current.join('').trimEnd());
+  return lines.join('\n').trim();
 }
 
 // `useSystemFonts: false` is required here even though it reads backwards:
@@ -87,7 +85,7 @@ function itemsToLines(items: TextItem[]): string {
 //
 // `maxImageSize` makes pdf.js skip embedded images over the pixel limit instead of decoding them.
 async function loadPdf(bytes: Uint8Array, maxImagePixels = MAX_IMAGE_PIXELS) {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   // pdf.js transfers the input buffer to its (same-thread, fake) worker via
   // postMessage, which detaches it — always hand it a private copy so the
   // caller's own buffer survives for any other use.
@@ -98,7 +96,7 @@ async function loadPdf(bytes: Uint8Array, maxImagePixels = MAX_IMAGE_PIXELS) {
     useSystemFonts: false,
     disableFontFace: true,
     standardFontDataUrl: getStandardFontDataUrl(),
-    maxImageSize: maxImagePixels,
+    maxImageSize: maxImagePixels
   });
   return loadingTask.promise;
 }
@@ -109,7 +107,7 @@ function checkPages(pdf: { numPages: number }, maxPages: number | undefined) {
   }
 }
 
-export const NO_TEXT_FALLBACK = "No extractable text on this page (likely a scanned image).";
+export const NO_TEXT_FALLBACK = 'No extractable text on this page (likely a scanned image).';
 
 export async function extractPdfPageTexts(bytes: Uint8Array, maxPages?: number): Promise<string[]> {
   const pdf = await loadPdf(bytes);
@@ -120,7 +118,7 @@ export async function extractPdfPageTexts(bytes: Uint8Array, maxPages?: number):
       const page = await pdf.getPage(i);
       try {
         const content = await page.getTextContent();
-        const items = content.items.filter((item): item is TextItem => "str" in item);
+        const items = content.items.filter((item): item is TextItem => 'str' in item);
         const text = itemsToLines(items);
         pageTexts.push(text || NO_TEXT_FALLBACK);
       } finally {
@@ -136,11 +134,11 @@ export async function extractPdfPageTexts(bytes: Uint8Array, maxPages?: number):
 export async function renderPdfPageToImage(
   bytes: Uint8Array,
   pageNumber: number,
-  options: { dpi?: number; format?: "png" | "jpeg"; maxPixels?: number } = {},
+  options: { dpi?: number; format?: 'png' | 'jpeg'; maxPixels?: number } = {}
 ): Promise<Buffer> {
-  const { createCanvas } = await import("@napi-rs/canvas");
+  const { createCanvas } = await import('@napi-rs/canvas');
   const dpi = options.dpi ?? 150;
-  const format = options.format ?? "png";
+  const format = options.format ?? 'png';
 
   const pdf = await loadPdf(bytes);
   try {
@@ -154,10 +152,9 @@ export async function renderPdfPageToImage(
       const maxScale = Math.sqrt((options.maxPixels ?? Infinity) / (base.width * base.height));
       const viewport = page.getViewport({ scale: Math.min(dpi / 72, maxScale) });
       const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-      const ctx = canvas.getContext("2d");
-      await page.render({ canvasContext: ctx as unknown as CanvasRenderingContext2D, viewport })
-        .promise;
-      return format === "jpeg" ? await canvas.encode("jpeg") : await canvas.encode("png");
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx as unknown as CanvasRenderingContext2D, viewport }).promise;
+      return format === 'jpeg' ? await canvas.encode('jpeg') : await canvas.encode('png');
     } finally {
       await page.cleanup();
     }

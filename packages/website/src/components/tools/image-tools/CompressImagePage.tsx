@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { compressImageTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { CompressImage } from "@/components/tools";
-import { CompressImageContent } from "./ImageToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { compressImageTags } from '@/services/Tags';
+import { CompressImageContent } from './ImageToolsContent';
+import CompressImage from './CompressImage';
 
 const CompressImagePage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "Compress Image"}>
+    <Sidebar title="Compress Image">
       <CompressImage />
 
       <CompressImageContent />
+
+      <ToolGuide slug="compress-image" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={compressImageTags} />

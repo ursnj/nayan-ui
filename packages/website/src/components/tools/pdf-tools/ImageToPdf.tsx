@@ -1,19 +1,19 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, FileUp, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NSelect, showToast } from "@nayan-ui/react";
-import type { ReactSelectOption } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, FileUp, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NSelect, showToast } from '@/components/ui';
+import type { ReactSelectOption } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const ORIENTATION_OPTIONS: ReactSelectOption[] = [
-  { label: "Portrait", value: "portrait" },
-  { label: "Landscape", value: "landscape" },
+  { label: 'Portrait', value: 'portrait' },
+  { label: 'Landscape', value: 'landscape' }
 ];
 
 const FIT_OPTIONS: ReactSelectOption[] = [
-  { label: "Contain (fit within page)", value: "contain" },
-  { label: "Fill (stretch to page)", value: "fill" },
+  { label: 'Contain (fit within page)', value: 'contain' },
+  { label: 'Fill (stretch to page)', value: 'fill' }
 ];
 
 const ImageToPdf = () => {
@@ -28,7 +28,7 @@ const ImageToPdf = () => {
   const handleFiles = useCallback((fileList: FileList | null) => {
     if (!fileList) return;
     const all = Array.from(fileList);
-    const images = all.filter((f) => f.type.startsWith("image/"));
+    const images = all.filter((f) => f.type.startsWith('image/'));
     if (images.length < all.length) {
       showToast(`Skipped ${all.length - images.length} non-image file(s)`);
     }
@@ -43,18 +43,18 @@ const ImageToPdf = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      files.forEach((f) => form.append("files", f));
-      form.append("orientation", orientation.value);
-      form.append("fit", fit.value);
-      const res = await toolFetch("/api/pdf-tools/image-to-pdf", { method: "POST", body: form });
+      files.forEach((f) => form.append('files', f));
+      form.append('orientation', orientation.value);
+      form.append('fit', fit.value);
+      const res = await toolFetch('/api/pdf-tools/image-to-pdf', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Conversion failed" }));
+        const data = await res.json().catch(() => ({ error: 'Conversion failed' }));
         throw new Error(data.error);
       }
       const blob = await res.blob();
       setResult(blob);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Conversion failed");
+      showToast(err instanceof Error ? err.message : 'Conversion failed');
     } finally {
       setProcessing(false);
     }
@@ -63,9 +63,9 @@ const ImageToPdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = "images.pdf";
+    a.download = 'images.pdf';
     a.click();
     URL.revokeObjectURL(url);
   }, [result]);
@@ -73,7 +73,7 @@ const ImageToPdf = () => {
   return (
     <div>
       <NCard
-        className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+        className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -86,7 +86,7 @@ const ImageToPdf = () => {
           handleFiles(e.dataTransfer.files);
         }}
       >
-        <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+        <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
         <p className="text-sm text-muted">Drop images here or click to upload</p>
         <p className="text-xs text-muted">JPG, PNG, WebP — each image becomes a PDF page</p>
         <input
@@ -97,7 +97,7 @@ const ImageToPdf = () => {
           className="hidden"
           onChange={(e) => {
             handleFiles(e.target.files);
-            e.target.value = "";
+            e.target.value = '';
           }}
         />
       </NCard>

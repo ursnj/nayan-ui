@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { jsonToCsvTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { JsonToCsv } from "@/components/tools";
-import { JsonToCsvContent } from "./JsonToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { jsonToCsvTags } from '@/services/Tags';
+import { JsonToCsvContent } from './JsonToolsContent';
+import JsonToCsv from './JsonToCsv';
 
 const JsonToCsvPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "JSON to CSV"}>
+    <Sidebar title="JSON to CSV">
       <JsonToCsv />
 
       <JsonToCsvContent />
+
+      <ToolGuide slug="json-to-csv" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={jsonToCsvTags} />

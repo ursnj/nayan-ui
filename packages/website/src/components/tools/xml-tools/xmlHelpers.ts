@@ -1,15 +1,14 @@
 /** Parse an XML string using the browser's DOMParser. Returns the document or throws. */
 export const parseXml = (input: string): Document => {
   const parser = new DOMParser();
-  const doc = parser.parseFromString(input, "application/xml");
-  const err = doc.querySelector("parsererror");
-  if (err) throw new Error(err.textContent?.replace(/\n/g, " ").trim() || "Invalid XML");
+  const doc = parser.parseFromString(input, 'application/xml');
+  const err = doc.querySelector('parsererror');
+  if (err) throw new Error(err.textContent?.replace(/\n/g, ' ').trim() || 'Invalid XML');
   return doc;
 };
 
 /** Escape special XML characters. */
-export const escXml = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const escXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Convert an XML element tree to a plain JS object (recursive). Attributes become `@name` keys. */
 export const xmlToObject = (node: Element): any => {
@@ -17,11 +16,11 @@ export const xmlToObject = (node: Element): any => {
   const attributes = Array.from(node.attributes);
 
   if (children.length === 0) {
-    const text = node.textContent || "";
+    const text = node.textContent || '';
     if (attributes.length === 0) return text;
     const leaf: Record<string, any> = {};
     for (const attr of attributes) leaf[`@${attr.name}`] = attr.value;
-    if (text) leaf["#text"] = text;
+    if (text) leaf['#text'] = text;
     return leaf;
   }
 
@@ -62,34 +61,28 @@ const protectCdata = (xml: string): { protected: string; restore: (s: string) =>
   });
   return {
     protected: protectedXml,
-    restore: (s: string) => s.replace(/\u0000CDATA(\d+)\u0000/g, (_, i) => sections[Number(i)]),
+    restore: (s: string) => s.replace(/\u0000CDATA(\d+)\u0000/g, (_, i) => sections[Number(i)])
   };
 };
 
 /** Format XML with indentation. */
 export const formatXml = (xml: string, indent: number): string => {
-  const PADDING = " ".repeat(indent);
+  const PADDING = ' '.repeat(indent);
   const { protected: guarded, restore } = protectCdata(xml);
-  let formatted = "";
+  let formatted = '';
   let depth = 0;
-  const lines = guarded.replace(/(>)\s*(<)/g, "$1\n$2").split("\n");
+  const lines = guarded.replace(/(>)\s*(<)/g, '$1\n$2').split('\n');
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line) continue;
 
-    if (line.startsWith("</")) {
+    if (line.startsWith('</')) {
       depth--;
     }
-    formatted += PADDING.repeat(Math.max(depth, 0)) + line + "\n";
+    formatted += PADDING.repeat(Math.max(depth, 0)) + line + '\n';
 
-    if (
-      line.startsWith("<") &&
-      !line.startsWith("</") &&
-      !line.startsWith("<?") &&
-      !line.endsWith("/>") &&
-      !/<\/[^>]+>$/.test(line)
-    ) {
+    if (line.startsWith('<') && !line.startsWith('</') && !line.startsWith('<?') && !line.endsWith('/>') && !/<\/[^>]+>$/.test(line)) {
       depth++;
     }
   }
@@ -100,41 +93,37 @@ export const formatXml = (xml: string, indent: number): string => {
 /** Minify XML by removing whitespace-only text between tags, without touching attribute or text content. */
 export const minifyXml = (xml: string): string => {
   const { protected: guarded, restore } = protectCdata(xml);
-  return restore(guarded.replace(/>\s+</g, "><").trim());
+  return restore(guarded.replace(/>\s+</g, '><').trim());
 };
 
 /** Sanitize an arbitrary string into a valid XML tag name. */
 export const sanitizeXmlTag = (name: string): string => {
-  const cleaned = name.replace(/[^a-zA-Z0-9_-]/g, "_");
-  return /^[0-9]/.test(cleaned) || cleaned === "" ? `_${cleaned}` : cleaned;
+  const cleaned = name.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return /^[0-9]/.test(cleaned) || cleaned === '' ? `_${cleaned}` : cleaned;
 };
 
 /**
  * Serialize a plain JS value (object/array/primitive) to an XML fragment under `tag`.
  * Array values are rendered as repeated sibling elements named after their parent key.
  */
-export const objectToXml = (data: any, tag: string, indent = ""): string => {
+export const objectToXml = (data: any, tag: string, indent = ''): string => {
   const safeTag = sanitizeXmlTag(tag);
   if (data === null || data === undefined) return `${indent}<${safeTag} />`;
-  if (typeof data !== "object") {
+  if (typeof data !== 'object') {
     const text = String(data);
-    return text === ""
-      ? `${indent}<${safeTag} />`
-      : `${indent}<${safeTag}>${escXml(text)}</${safeTag}>`;
+    return text === '' ? `${indent}<${safeTag} />` : `${indent}<${safeTag}>${escXml(text)}</${safeTag}>`;
   }
   if (Array.isArray(data)) {
     if (data.length === 0) return `${indent}<${safeTag} />`;
-    return data.map((item) => objectToXml(item, tag, indent)).join("\n");
+    return data.map((item) => objectToXml(item, tag, indent)).join('\n');
   }
   const entries = Object.entries(data);
   if (entries.length === 0) return `${indent}<${safeTag} />`;
   const children = entries
     .map(([key, val]) =>
-      Array.isArray(val)
-        ? val.map((item) => objectToXml(item, key, indent + "  ")).join("\n")
-        : objectToXml(val, key, indent + "  "),
+      Array.isArray(val) ? val.map((item) => objectToXml(item, key, indent + '  ')).join('\n') : objectToXml(val, key, indent + '  ')
     )
-    .join("\n");
+    .join('\n');
   return `${indent}<${safeTag}>\n${children}\n${indent}</${safeTag}>`;
 };
 
@@ -142,8 +131,8 @@ export const objectToXml = (data: any, tag: string, indent = ""): string => {
 export const objectToXmlDocument = (data: any, rootTag: string): string => {
   const safeRoot = sanitizeXmlTag(rootTag);
   if (Array.isArray(data)) {
-    const children = data.map((item) => objectToXml(item, "item", "  ")).join("\n");
+    const children = data.map((item) => objectToXml(item, 'item', '  ')).join('\n');
     return `<?xml version="1.0" encoding="UTF-8"?>\n<${safeRoot}>\n${children}\n</${safeRoot}>`;
   }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n${objectToXml(data, rootTag, "")}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${objectToXml(data, rootTag, '')}`;
 };

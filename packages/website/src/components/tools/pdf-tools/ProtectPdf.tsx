@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, Lock, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NInput, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, Lock, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NInput, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const ProtectPdf = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState('');
   const [result, setResult] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -23,17 +23,17 @@ const ProtectPdf = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      form.append("password", password);
-      const res = await toolFetch("/api/pdf-tools/protect", { method: "POST", body: form });
+      form.append('file', file);
+      form.append('password', password);
+      const res = await toolFetch('/api/pdf-tools/protect', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Protection failed" }));
+        const data = await res.json().catch(() => ({ error: 'Protection failed' }));
         throw new Error(data.error);
       }
       const blob = await res.blob();
       setResult(blob);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Protection failed");
+      showToast(err instanceof Error ? err.message : 'Protection failed');
     } finally {
       setProcessing(false);
     }
@@ -42,9 +42,9 @@ const ProtectPdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `protected-${file?.name || "document.pdf"}`;
+    a.download = `protected-${file?.name || 'document.pdf'}`;
     a.click();
     URL.revokeObjectURL(url);
   }, [result, file]);
@@ -53,7 +53,7 @@ const ProtectPdf = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -64,10 +64,10 @@ const ProtectPdf = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -97,12 +97,7 @@ const ProtectPdf = () => {
           />
 
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <NButton
-              onClick={protect}
-              isLoading={processing}
-              loadingText="Protecting…"
-              disabled={!password}
-            >
+            <NButton onClick={protect} isLoading={processing} loadingText="Protecting…" disabled={!password}>
               <Lock className="mr-2 h-4 w-4" />
               Protect PDF
             </NButton>
@@ -117,7 +112,7 @@ const ProtectPdf = () => {
               onClick={() => {
                 setFile(null);
                 setResult(null);
-                setPassword("");
+                setPassword('');
               }}
             >
               <Trash2 className="mr-2 h-4 w-4" />

@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useState, useMemo } from "react";
-import { NCard, NTextarea, NInput, NBadge } from "@nayan-ui/react";
+import { useState, useMemo } from 'react';
+import { NCard, NTextarea, NInput, NBadge } from '@/components/ui';
 
 interface KeywordResult {
   word: string;
@@ -10,120 +10,119 @@ interface KeywordResult {
 }
 
 const STOP_WORDS = new Set([
-  "a",
-  "an",
-  "the",
-  "and",
-  "or",
-  "but",
-  "in",
-  "on",
-  "at",
-  "to",
-  "for",
-  "of",
-  "with",
-  "by",
-  "from",
-  "is",
-  "are",
-  "was",
-  "were",
-  "be",
-  "been",
-  "being",
-  "have",
-  "has",
-  "had",
-  "do",
-  "does",
-  "did",
-  "will",
-  "would",
-  "could",
-  "should",
-  "may",
-  "might",
-  "shall",
-  "can",
-  "need",
-  "dare",
-  "it",
-  "its",
-  "this",
-  "that",
-  "these",
-  "those",
-  "i",
-  "me",
-  "my",
-  "we",
-  "our",
-  "you",
-  "your",
-  "he",
-  "him",
-  "his",
-  "she",
-  "her",
-  "they",
-  "them",
-  "their",
-  "what",
-  "which",
-  "who",
-  "whom",
-  "where",
-  "when",
-  "how",
-  "not",
-  "no",
-  "nor",
-  "as",
-  "if",
-  "then",
-  "than",
-  "so",
-  "just",
-  "about",
-  "up",
-  "out",
-  "into",
-  "over",
-  "after",
-  "also",
-  "very",
-  "all",
-  "each",
-  "every",
-  "both",
-  "few",
-  "more",
-  "most",
-  "other",
-  "some",
-  "such",
-  "only",
-  "own",
-  "same",
-  "too",
+  'a',
+  'an',
+  'the',
+  'and',
+  'or',
+  'but',
+  'in',
+  'on',
+  'at',
+  'to',
+  'for',
+  'of',
+  'with',
+  'by',
+  'from',
+  'is',
+  'are',
+  'was',
+  'were',
+  'be',
+  'been',
+  'being',
+  'have',
+  'has',
+  'had',
+  'do',
+  'does',
+  'did',
+  'will',
+  'would',
+  'could',
+  'should',
+  'may',
+  'might',
+  'shall',
+  'can',
+  'need',
+  'dare',
+  'it',
+  'its',
+  'this',
+  'that',
+  'these',
+  'those',
+  'i',
+  'me',
+  'my',
+  'we',
+  'our',
+  'you',
+  'your',
+  'he',
+  'him',
+  'his',
+  'she',
+  'her',
+  'they',
+  'them',
+  'their',
+  'what',
+  'which',
+  'who',
+  'whom',
+  'where',
+  'when',
+  'how',
+  'not',
+  'no',
+  'nor',
+  'as',
+  'if',
+  'then',
+  'than',
+  'so',
+  'just',
+  'about',
+  'up',
+  'out',
+  'into',
+  'over',
+  'after',
+  'also',
+  'very',
+  'all',
+  'each',
+  'every',
+  'both',
+  'few',
+  'more',
+  'most',
+  'other',
+  'some',
+  'such',
+  'only',
+  'own',
+  'same',
+  'too'
 ]);
 
 const KeywordDensityAnalyzer = () => {
-  const [text, setText] = useState("");
-  const [targetKeyword, setTargetKeyword] = useState("");
+  const [text, setText] = useState('');
+  const [targetKeyword, setTargetKeyword] = useState('');
   const [minLength, setMinLength] = useState(3);
 
   const analysis = useMemo(() => {
     const words = text
       .toLowerCase()
-      .replace(/[^a-z0-9\s'-]/g, "")
+      .replace(/[^a-z0-9\s'-]/g, '')
       .split(/\s+/)
       .filter((w) => w.length >= minLength);
 
     const totalWords = words.length;
-    if (totalWords === 0)
-      return { totalWords: 0, uniqueWords: 0, keywords: [], targetResult: null };
+    if (totalWords === 0) return { totalWords: 0, uniqueWords: 0, keywords: [], targetResult: null };
 
     const freq: Record<string, number> = {};
     for (const w of words) {
@@ -136,7 +135,7 @@ const KeywordDensityAnalyzer = () => {
       .map(([word, count]) => ({
         word,
         count,
-        density: (count / totalWords) * 100,
+        density: (count / totalWords) * 100
       }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 30);
@@ -149,13 +148,13 @@ const KeywordDensityAnalyzer = () => {
       // shape the "top keywords" list, but a user explicitly searching for
       // a target keyword (even a stop word, or one shorter than minLength)
       // should still get a real count rather than a silent 0.
-      const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`\\b${escaped}\\b`, "g");
+      const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`\\b${escaped}\\b`, 'g');
       const count = (text.toLowerCase().match(regex) || []).length;
       targetResult = {
         word: target,
         count,
-        density: totalWords > 0 ? (count / totalWords) * 100 : 0,
+        density: totalWords > 0 ? (count / totalWords) * 100 : 0
       };
     }
 
@@ -163,17 +162,17 @@ const KeywordDensityAnalyzer = () => {
       totalWords,
       uniqueWords: Object.keys(freq).length,
       keywords,
-      targetResult,
+      targetResult
     };
   }, [text, targetKeyword, minLength]);
 
   const maxCount = analysis.keywords[0]?.count || 1;
 
-  const getDensityColor = (density: number): "success" | "warning" | "danger" | "default" => {
-    if (density >= 1 && density <= 3) return "success";
-    if (density > 3 && density <= 5) return "warning";
-    if (density > 5) return "danger";
-    return "default";
+  const getDensityColor = (density: number): 'success' | 'warning' | 'danger' | 'default' => {
+    if (density >= 1 && density <= 3) return 'success';
+    if (density > 3 && density <= 5) return 'warning';
+    if (density > 5) return 'danger';
+    return 'default';
   };
 
   return (
@@ -206,18 +205,14 @@ const KeywordDensityAnalyzer = () => {
           <div className="mb-5 flex flex-wrap gap-3">
             <NBadge size="sm">{analysis.totalWords} total words</NBadge>
             <NBadge size="sm">{analysis.uniqueWords} unique keywords</NBadge>
-            <NBadge size="sm">
-              {((analysis.uniqueWords / analysis.totalWords) * 100).toFixed(1)}% vocabulary density
-            </NBadge>
+            <NBadge size="sm">{((analysis.uniqueWords / analysis.totalWords) * 100).toFixed(1)}% vocabulary density</NBadge>
           </div>
 
           {analysis.targetResult && (
             <NCard className="mb-6 p-4">
               <label className="mb-2 block text-sm font-semibold">Target Keyword Analysis</label>
               <div className="flex items-center gap-3">
-                <span className="font-mono text-sm font-medium text-foreground">
-                  &ldquo;{analysis.targetResult.word}&rdquo;
-                </span>
+                <span className="font-mono text-sm font-medium text-foreground">&ldquo;{analysis.targetResult.word}&rdquo;</span>
                 <NBadge size="sm">{analysis.targetResult.count}× found</NBadge>
                 <NBadge size="sm" color={getDensityColor(analysis.targetResult.density)}>
                   {analysis.targetResult.density.toFixed(2)}% density
@@ -238,15 +233,10 @@ const KeywordDensityAnalyzer = () => {
             <div className="space-y-2">
               {analysis.keywords.map((kw) => (
                 <div key={kw.word} className="flex items-center gap-3">
-                  <span className="w-32 shrink-0 truncate font-mono text-xs text-foreground">
-                    {kw.word}
-                  </span>
+                  <span className="w-32 shrink-0 truncate font-mono text-xs text-foreground">{kw.word}</span>
                   <div className="flex-1">
                     <div className="h-4 w-full rounded-full bg-default/30">
-                      <div
-                        className="h-4 rounded-full bg-accent/60"
-                        style={{ width: `${(kw.count / maxCount) * 100}%` }}
-                      />
+                      <div className="h-4 rounded-full bg-accent/60" style={{ width: `${(kw.count / maxCount) * 100}%` }} />
                     </div>
                   </div>
                   <span className="w-10 shrink-0 text-right text-xs text-muted">{kw.count}×</span>

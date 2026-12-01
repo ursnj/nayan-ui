@@ -15,8 +15,8 @@ export {
   FlipImage,
   ImageColorPicker,
   ImageExifViewer,
-  FaviconGenerator,
-} from "./image-tools";
+  FaviconGenerator
+} from './image-tools';
 
 export {
   MergePdf,
@@ -45,8 +45,8 @@ export {
   PdfMetadataEditor,
   PdfInfo,
   SignPdf,
-  ExtractImagesFromPdf,
-} from "./pdf-tools";
+  ExtractImagesFromPdf
+} from './pdf-tools';
 
 export {
   JsonFormatter,
@@ -64,8 +64,8 @@ export {
   JsonDiff,
   JsonToTypescript,
   JsonFlattenUnflatten,
-  JsonQueryStringConverter,
-} from "./json-tools";
+  JsonQueryStringConverter
+} from './json-tools';
 
 export {
   XmlFormatter,
@@ -78,8 +78,8 @@ export {
   XmlToExcel,
   XPathTester,
   CsvToXml,
-  YamlToXml,
-} from "./xml-tools";
+  YamlToXml
+} from './xml-tools';
 
 export {
   TextCompare,
@@ -98,8 +98,8 @@ export {
   LineSorter,
   Rot13CaesarCipher,
   MorseCodeConverter,
-  LetterFrequencyAnalyzer,
-} from "./text-tools";
+  LetterFrequencyAnalyzer
+} from './text-tools';
 
 export {
   SitemapGenerator,
@@ -112,8 +112,8 @@ export {
   KeywordDensityAnalyzer,
   SerpSnippetPreview,
   SchemaMarkupGenerator,
-  UtmCampaignBuilder,
-} from "./seo-tools";
+  UtmCampaignBuilder
+} from './seo-tools';
 
 export {
   UuidGenerator,
@@ -127,5 +127,5 @@ export {
   NumberBaseConverter,
   HtmlEntityEncoderDecoder,
   CssGradientGenerator,
-  CronExpressionParser,
-} from "./dev-tools";
+  CronExpressionParser
+} from './dev-tools';

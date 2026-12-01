@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, Trash2, Upload, Wrench } from "lucide-react";
-import { NButton, NCard } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, Trash2, Upload, Wrench } from '@/design/Icons';
+import { NButton, NCard } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const RepairPdf = () => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -11,34 +11,34 @@ const RepairPdf = () => {
   const [result, setResult] = useState<Blob | null>(null);
   const [processing, setProcessing] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [pageCount, setPageCount] = useState<number | null>(null);
 
   const handleFile = useCallback((f: File) => {
     setFile(f);
     setResult(null);
-    setError("");
+    setError('');
     setPageCount(null);
   }, []);
 
   const repair = useCallback(async () => {
     if (!file) return;
     setProcessing(true);
-    setError("");
+    setError('');
     try {
       const form = new FormData();
-      form.append("file", file);
-      const res = await toolFetch("/api/pdf-tools/repair", { method: "POST", body: form });
+      form.append('file', file);
+      const res = await toolFetch('/api/pdf-tools/repair', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Repair failed" }));
+        const data = await res.json().catch(() => ({ error: 'Repair failed' }));
         setError(data.error);
         return;
       }
-      const count = res.headers.get("X-Page-Count");
+      const count = res.headers.get('X-Page-Count');
       if (count) setPageCount(parseInt(count, 10));
       setResult(await res.blob());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Repair failed");
+      setError(err instanceof Error ? err.message : 'Repair failed');
     } finally {
       setProcessing(false);
     }
@@ -47,9 +47,9 @@ const RepairPdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `repaired-${file?.name || "document.pdf"}`;
+    a.download = `repaired-${file?.name || 'document.pdf'}`;
     a.click();
     URL.revokeObjectURL(url);
   }, [result, file]);
@@ -58,7 +58,7 @@ const RepairPdf = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -69,10 +69,10 @@ const RepairPdf = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -93,11 +93,7 @@ const RepairPdf = () => {
           </NCard>
 
           {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
-          {result && pageCount != null && (
-            <p className="mb-4 text-sm text-green-600">
-              ✓ Repaired successfully — {pageCount} pages recovered
-            </p>
-          )}
+          {result && pageCount != null && <p className="mb-4 text-sm text-green-600">✓ Repaired successfully — {pageCount} pages recovered</p>}
 
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <NButton onClick={repair} isLoading={processing} loadingText="Repairing…">
@@ -115,7 +111,7 @@ const RepairPdf = () => {
               onClick={() => {
                 setFile(null);
                 setResult(null);
-                setError("");
+                setError('');
                 setPageCount(null);
               }}
             >

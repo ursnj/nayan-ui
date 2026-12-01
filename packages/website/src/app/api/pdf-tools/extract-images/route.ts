@@ -1,13 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  TOOL_LIMITS,
-  ToolLimitError,
-  guardTool,
-  validateFileSize,
-  validatePageCount,
-} from "../../helpers";
+import { NextRequest, NextResponse } from 'next/server';
+import { TOOL_LIMITS, ToolLimitError, guardTool, validateFileSize, validatePageCount } from '../../helpers';
 
-const LIMIT = TOOL_LIMITS["pdf-tools/extract-images"];
+const LIMIT = TOOL_LIMITS['pdf-tools/extract-images'];
 
 function resolveObj(page: any, objId: string): Promise<any> {
   return new Promise((resolve) => page.objs.get(objId, resolve));
@@ -15,10 +9,7 @@ function resolveObj(page: any, objId: string): Promise<any> {
 
 // pdf.js decodes an embedded raster image into one of these pixel layouts
 // (GRAYSCALE_1BPP packs 8 pixels per byte; the others are already byte-aligned).
-function toRgba(
-  imgData: { data: Uint8Array | Uint8ClampedArray; width: number; height: number; kind: number },
-  ImageKind: Record<string, number>,
-) {
+function toRgba(imgData: { data: Uint8Array | Uint8ClampedArray; width: number; height: number; kind: number }, ImageKind: Record<string, number>) {
   const { data, width, height, kind } = imgData;
   const rgba = new Uint8ClampedArray(width * height * 4);
 
@@ -54,17 +45,17 @@ function toRgba(
 async function handle(req: NextRequest) {
   try {
     const formData = await req.formData();
-    const file = formData.get("file") as File | null;
+    const file = formData.get('file') as File | null;
 
     if (!file) {
-      return NextResponse.json({ error: "PDF file is required" }, { status: 400 });
+      return NextResponse.json({ error: 'PDF file is required' }, { status: 400 });
     }
     const sizeError = validateFileSize(file, LIMIT.fileBytes);
     if (sizeError) return sizeError;
 
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const { createCanvas } = await import("@napi-rs/canvas");
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const { createCanvas } = await import('@napi-rs/canvas');
 
     const loadingTask = pdfjs.getDocument({
       data: bytes.slice(0),
@@ -73,7 +64,7 @@ async function handle(req: NextRequest) {
       useSystemFonts: false,
       disableFontFace: true,
       // Embedded images over the pixel limit are skipped instead of decoded.
-      maxImageSize: LIMIT.maxPixels,
+      maxImageSize: LIMIT.maxPixels
     });
     const pdf = await loadingTask.promise;
 
@@ -91,10 +82,9 @@ async function handle(req: NextRequest) {
 
           for (let i = 0; i < opList.fnArray.length; i++) {
             const fn = opList.fnArray[i];
-            if (fn !== pdfjs.OPS.paintImageXObject && fn !== pdfjs.OPS.paintImageXObjectRepeat)
-              continue;
+            if (fn !== pdfjs.OPS.paintImageXObject && fn !== pdfjs.OPS.paintImageXObjectRepeat) continue;
             const objId = opList.argsArray[i][0];
-            if (typeof objId !== "string" || seen.has(objId)) continue;
+            if (typeof objId !== 'string' || seen.has(objId)) continue;
             seen.add(objId);
 
             const imgData = await resolveObj(page, objId);
@@ -104,11 +94,11 @@ async function handle(req: NextRequest) {
             if (!rgba) continue; // Unsupported pixel format — skip rather than emit a corrupt image.
 
             const canvas = createCanvas(imgData.width, imgData.height);
-            const ctx = canvas.getContext("2d");
+            const ctx = canvas.getContext('2d');
             const imageData = ctx.createImageData(imgData.width, imgData.height);
             imageData.data.set(rgba);
             ctx.putImageData(imageData, 0, 0);
-            const buffer = await canvas.encode("png");
+            const buffer = await canvas.encode('png');
 
             images.push({ pageNumber, buffer, index: ++indexOnPage });
           }
@@ -123,34 +113,33 @@ async function handle(req: NextRequest) {
     if (images.length === 0) {
       return NextResponse.json(
         {
-          error:
-            "No embedded raster images were found in this PDF (it may only contain text or vector graphics).",
+          error: 'No embedded raster images were found in this PDF (it may only contain text or vector graphics).'
         },
-        { status: 404 },
+        { status: 404 }
       );
     }
 
-    const JSZip = (await import("jszip")).default;
+    const JSZip = (await import('jszip')).default;
     const zip = new JSZip();
     for (const img of images) {
       zip.file(`page-${img.pageNumber}-image-${img.index}.png`, img.buffer);
     }
-    const zipBuffer = await zip.generateAsync({ type: "nodebuffer" });
-    const outName = file.name.replace(/\.[^.]+$/, "") + "-images.zip";
+    const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' });
+    const outName = file.name.replace(/\.[^.]+$/, '') + '-images.zip';
 
     return new NextResponse(new Uint8Array(zipBuffer), {
       status: 200,
       headers: {
-        "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${outName}"`,
-        "X-Image-Count": String(images.length),
-      },
+        'Content-Type': 'application/zip',
+        'Content-Disposition': `attachment; filename="${outName}"`,
+        'X-Image-Count': String(images.length)
+      }
     });
   } catch (err: unknown) {
     if (err instanceof ToolLimitError) return err.response();
-    const message = err instanceof Error ? err.message : "Image extraction failed";
+    const message = err instanceof Error ? err.message : 'Image extraction failed';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
-export const POST = guardTool("pdf-tools/extract-images", handle);
+export const POST = guardTool('pdf-tools/extract-images', handle);

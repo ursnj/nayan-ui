@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { openGraphPreviewTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { OpenGraphPreview } from "@/components/tools";
-import { OpenGraphPreviewContent } from "./SeoToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { openGraphPreviewTags } from '@/services/Tags';
+import { OpenGraphPreviewContent } from './SeoToolsContent';
+import OpenGraphPreview from './OpenGraphPreview';
 
 const OpenGraphPreviewPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "Open Graph Preview"}>
+    <Sidebar title="Open Graph Preview">
       <OpenGraphPreview />
 
       <OpenGraphPreviewContent />
+
+      <ToolGuide slug="open-graph-preview" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={openGraphPreviewTags} />

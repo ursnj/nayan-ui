@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useState, useCallback, useRef } from "react";
-import { CheckCircle, XCircle, Upload, Trash2, Link as LinkIcon } from "lucide-react";
-import { NButton, NCard, NInput, NTextarea, NBadge } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useState, useCallback, useRef } from 'react';
+import { CircleCheck as CheckCircle, X as XCircle, Upload, Trash2, Link as LinkIcon } from '@/design/Icons';
+import { NButton, NCard, NInput, NTextarea, NBadge } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 interface ValidationResult {
   valid: boolean;
@@ -17,42 +17,40 @@ const validateSitemapXml = (content: string): ValidationResult => {
 
   try {
     const parser = new DOMParser();
-    const doc = parser.parseFromString(content, "application/xml");
+    const doc = parser.parseFromString(content, 'application/xml');
 
-    const parseError = doc.querySelector("parsererror");
+    const parseError = doc.querySelector('parsererror');
     if (parseError) {
       return {
         valid: false,
         urlCount: 0,
-        errors: ["Invalid XML: " + parseError.textContent?.slice(0, 200)],
+        errors: ['Invalid XML: ' + parseError.textContent?.slice(0, 200)]
       };
     }
 
     const urlset = doc.documentElement;
-    if (urlset.tagName !== "urlset") {
+    if (urlset.tagName !== 'urlset') {
       errors.push(`Root element must be <urlset>, found <${urlset.tagName}>.`);
     }
 
-    const urlElements = doc.getElementsByTagName("url");
+    const urlElements = doc.getElementsByTagName('url');
     urlCount = urlElements.length;
 
     if (urlCount === 0) {
-      errors.push("No <url> elements found in the sitemap.");
+      errors.push('No <url> elements found in the sitemap.');
     }
     if (urlCount > 50000) {
-      errors.push(
-        `Sitemap contains ${urlCount} URLs, exceeding the 50,000 URL limit per sitemap file (spec: split into a sitemap index instead).`,
-      );
+      errors.push(`Sitemap contains ${urlCount} URLs, exceeding the 50,000 URL limit per sitemap file (spec: split into a sitemap index instead).`);
     }
     if (content.length > 50 * 1024 * 1024) {
-      errors.push("Sitemap file exceeds the 50 MB uncompressed size limit.");
+      errors.push('Sitemap file exceeds the 50 MB uncompressed size limit.');
     }
 
-    const validChangefreq = ["always", "hourly", "daily", "weekly", "monthly", "yearly", "never"];
+    const validChangefreq = ['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'];
 
     for (let i = 0; i < urlElements.length; i++) {
       const urlEl = urlElements[i];
-      const loc = urlEl.getElementsByTagName("loc")[0];
+      const loc = urlEl.getElementsByTagName('loc')[0];
 
       if (!loc || !loc.textContent?.trim()) {
         errors.push(`URL entry #${i + 1}: Missing <loc> element.`);
@@ -65,23 +63,21 @@ const validateSitemapXml = (content: string): ValidationResult => {
         errors.push(`URL entry #${i + 1}: Invalid URL format "${loc.textContent.trim()}".`);
       }
 
-      const changefreq = urlEl.getElementsByTagName("changefreq")[0];
-      if (changefreq && !validChangefreq.includes(changefreq.textContent?.trim() || "")) {
+      const changefreq = urlEl.getElementsByTagName('changefreq')[0];
+      if (changefreq && !validChangefreq.includes(changefreq.textContent?.trim() || '')) {
         errors.push(`URL entry #${i + 1}: Invalid <changefreq> value "${changefreq.textContent}".`);
       }
 
-      const priority = urlEl.getElementsByTagName("priority")[0];
+      const priority = urlEl.getElementsByTagName('priority')[0];
       if (priority) {
-        const val = parseFloat(priority.textContent || "");
+        const val = parseFloat(priority.textContent || '');
         if (isNaN(val) || val < 0 || val > 1) {
-          errors.push(
-            `URL entry #${i + 1}: Invalid <priority> value "${priority.textContent}" (must be 0.0–1.0).`,
-          );
+          errors.push(`URL entry #${i + 1}: Invalid <priority> value "${priority.textContent}" (must be 0.0–1.0).`);
         }
       }
     }
   } catch (err: any) {
-    errors.push("Parse error: " + err.message);
+    errors.push('Parse error: ' + err.message);
   }
 
   return { valid: errors.length === 0, urlCount, errors };
@@ -89,8 +85,8 @@ const validateSitemapXml = (content: string): ValidationResult => {
 
 const SitemapValidator = () => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [xml, setXml] = useState("");
-  const [remoteUrl, setRemoteUrl] = useState("");
+  const [xml, setXml] = useState('');
+  const [remoteUrl, setRemoteUrl] = useState('');
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -111,10 +107,10 @@ const SitemapValidator = () => {
     setLoading(true);
     setResult(null);
     try {
-      const res = await toolFetch("/api/seo-tools/fetch-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: remoteUrl.trim() }),
+      const res = await toolFetch('/api/seo-tools/fetch-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: remoteUrl.trim() })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
@@ -128,8 +124,8 @@ const SitemapValidator = () => {
   }, [remoteUrl]);
 
   const clear = useCallback(() => {
-    setXml("");
-    setRemoteUrl("");
+    setXml('');
+    setRemoteUrl('');
     setResult(null);
   }, []);
 
@@ -177,13 +173,7 @@ const SitemapValidator = () => {
           <Trash2 className="mr-2 h-4 w-4" />
           Clear
         </NButton>
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".xml,text/xml,application/xml"
-          className="hidden"
-          onChange={(e) => handleFile(e.target.files)}
-        />
+        <input ref={inputRef} type="file" accept=".xml,text/xml,application/xml" className="hidden" onChange={(e) => handleFile(e.target.files)} />
       </div>
 
       {result && (
@@ -201,7 +191,7 @@ const SitemapValidator = () => {
               </>
             )}
             <NBadge size="sm">
-              {result.urlCount} URL{result.urlCount !== 1 ? "s" : ""}
+              {result.urlCount} URL{result.urlCount !== 1 ? 's' : ''}
             </NBadge>
           </div>
           {result.errors.length > 0 && (

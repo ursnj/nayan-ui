@@ -1,24 +1,23 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { ClipboardCopy, Download, FileCode, Trash2 } from "lucide-react";
-import { NButton, NInput, NAlert, AlertTypes, showToast } from "@nayan-ui/react";
-import JsonMonacoEditor from "./JsonMonacoEditor";
+import { useCallback, useState } from 'react';
+import { Copy as ClipboardCopy, Download, FileCode, Trash2 } from '@/design/Icons';
+import { NButton, NInput, NAlert, AlertTypes, showToast } from '@/components/ui';
+import JsonMonacoEditor from './JsonMonacoEditor';
 
-const escXml = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const sanitizeTag = (name: string): string => {
-  const cleaned = name.replace(/[^a-zA-Z0-9_-]/g, "_");
-  const safe = /^[0-9]/.test(cleaned) || cleaned === "" ? `_${cleaned}` : cleaned;
+  const cleaned = name.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safe = /^[0-9]/.test(cleaned) || cleaned === '' ? `_${cleaned}` : cleaned;
   return safe;
 };
 
 const toXml = (data: any, tag: string, indent: string): string => {
   if (data === null || data === undefined) return `${indent}<${tag} />`;
-  if (typeof data !== "object") return `${indent}<${tag}>${escXml(String(data))}</${tag}>`;
+  if (typeof data !== 'object') return `${indent}<${tag}>${escXml(String(data))}</${tag}>`;
   if (Array.isArray(data)) {
-    return data.map((item) => toXml(item, "item", indent)).join("\n");
+    return data.map((item) => toXml(item, 'item', indent)).join('\n');
   }
   const entries = Object.entries(data);
   if (entries.length === 0) return `${indent}<${tag} />`;
@@ -26,46 +25,46 @@ const toXml = (data: any, tag: string, indent: string): string => {
     .map(([key, val]) => {
       const safeKey = sanitizeTag(key);
       if (Array.isArray(val)) {
-        return val.map((item) => toXml(item, safeKey, indent + "  ")).join("\n");
+        return val.map((item) => toXml(item, safeKey, indent + '  ')).join('\n');
       }
-      return toXml(val, safeKey, indent + "  ");
+      return toXml(val, safeKey, indent + '  ');
     })
-    .join("\n");
+    .join('\n');
   return `${indent}<${tag}>\n${children}\n${indent}</${tag}>`;
 };
 
 const JsonToXml = () => {
-  const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [error, setError] = useState("");
-  const [rootTag, setRootTag] = useState("root");
+  const [input, setInput] = useState('');
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
+  const [rootTag, setRootTag] = useState('root');
 
   const convert = useCallback(() => {
-    setError("");
+    setError('');
     if (!input.trim()) return;
     try {
       const parsed = JSON.parse(input);
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n${toXml(parsed, sanitizeTag(rootTag), "")}`;
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n${toXml(parsed, sanitizeTag(rootTag), '')}`;
       setOutput(xml);
     } catch (e: any) {
-      setError(e.message || "Invalid JSON");
-      setOutput("");
+      setError(e.message || 'Invalid JSON');
+      setOutput('');
     }
   }, [input, rootTag]);
 
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   const download = useCallback(() => {
     if (!output) return;
-    const blob = new Blob([output], { type: "application/xml" });
+    const blob = new Blob([output], { type: 'application/xml' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = "data.xml";
+    a.download = 'data.xml';
     a.click();
     URL.revokeObjectURL(url);
   }, [output]);
@@ -73,12 +72,7 @@ const JsonToXml = () => {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <NInput
-          label="Root tag"
-          value={rootTag}
-          onChange={(e) => setRootTag(e.target.value || "root")}
-          className="mb-0 w-32"
-        />
+        <NInput label="Root tag" value={rootTag} onChange={(e) => setRootTag(e.target.value || 'root')} className="mb-0 w-32" />
         <NButton onClick={convert}>
           <FileCode className="mr-2 h-4 w-4" />
           Convert to XML
@@ -98,9 +92,9 @@ const JsonToXml = () => {
         <NButton
           isOutline
           onClick={() => {
-            setInput("");
-            setOutput("");
-            setError("");
+            setInput('');
+            setOutput('');
+            setError('');
           }}
         >
           <Trash2 className="mr-2 h-4 w-4" />
@@ -108,9 +102,7 @@ const JsonToXml = () => {
         </NButton>
       </div>
 
-      {error && (
-        <NAlert type={AlertTypes.ERROR} title="Invalid JSON" message={error} className="mb-4" />
-      )}
+      {error && <NAlert type={AlertTypes.ERROR} title="Invalid JSON" message={error} className="mb-4" />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <JsonMonacoEditor label="Input JSON" value={input} onChange={setInput} />

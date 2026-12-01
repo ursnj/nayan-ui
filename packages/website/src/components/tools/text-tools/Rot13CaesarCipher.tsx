@@ -1,23 +1,23 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { ClipboardCopy, Lock, LockOpen, Trash2 } from "lucide-react";
-import { NButton, NSlider, showToast } from "@nayan-ui/react";
-import MonacoEditor from "../shared/MonacoEditor";
+import { useCallback, useState } from 'react';
+import { Copy as ClipboardCopy, Lock, LockOpen, Trash2 } from '@/design/Icons';
+import { NButton, NSlider, showToast } from '@/components/ui';
+import MonacoEditor from '../shared/MonacoEditor';
 
 const caesarShift = (text: string, shift: number): string => {
   const n = ((shift % 26) + 26) % 26;
   if (n === 0) return text;
   return text.replace(/[a-zA-Z]/g, (ch) => {
-    const base = ch <= "Z" ? 65 : 97;
+    const base = ch <= 'Z' ? 65 : 97;
     return String.fromCharCode(((ch.charCodeAt(0) - base + n) % 26) + base);
   });
 };
 
 const Rot13CaesarCipher = () => {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [shift, setShift] = useState(13);
-  const [output, setOutput] = useState("");
+  const [output, setOutput] = useState('');
 
   const encode = useCallback(() => {
     setOutput(caesarShift(input, shift));
@@ -30,19 +30,12 @@ const Rot13CaesarCipher = () => {
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   return (
     <div>
-      <NSlider
-        label="Shift amount"
-        min={1}
-        max={25}
-        value={shift}
-        onChange={setShift}
-        output={(v) => (v === 13 ? `${v} (ROT13)` : String(v))}
-      />
+      <NSlider label="Shift amount" min={1} max={25} value={shift} onChange={setShift} output={(v) => (v === 13 ? `${v} (ROT13)` : String(v))} />
 
       <div className="mb-4 mt-4 flex flex-wrap items-center gap-3">
         <NButton onClick={encode}>
@@ -62,8 +55,8 @@ const Rot13CaesarCipher = () => {
         <NButton
           isOutline
           onClick={() => {
-            setInput("");
-            setOutput("");
+            setInput('');
+            setOutput('');
           }}
         >
           <Trash2 className="mr-2 h-4 w-4" />

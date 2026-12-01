@@ -1,4 +1,4 @@
-import MonacoEditor, { type MonacoEditorProps } from "../shared/MonacoEditor";
+import MonacoEditor, { type MonacoEditorProps } from '../shared/MonacoEditor';
 
 export type JsonMonacoEditorProps = MonacoEditorProps;
 

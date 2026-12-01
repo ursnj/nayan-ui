@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { csvToXmlTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { CsvToXml } from "@/components/tools";
-import { CsvToXmlContent } from "./XmlToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { csvToXmlTags } from '@/services/Tags';
+import { CsvToXmlContent } from './XmlToolsContent';
+import CsvToXml from './CsvToXml';
 
 const CsvToXmlPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "CSV to XML"}>
+    <Sidebar title="CSV to XML">
       <CsvToXml />
 
       <CsvToXmlContent />
+
+      <ToolGuide slug="csv-to-xml" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={csvToXmlTags} />

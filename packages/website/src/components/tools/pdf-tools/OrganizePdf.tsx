@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Download, GripVertical, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { ChevronDown as ArrowDown, ChevronUp as ArrowUp, Download, GripVertical, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const OrganizePdf = () => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -21,8 +21,8 @@ const OrganizePdf = () => {
     setDeleted([]);
     try {
       const form = new FormData();
-      form.append("file", f);
-      const res = await toolFetch("/api/pdf-tools/info", { method: "POST", body: form });
+      form.append('file', f);
+      const res = await toolFetch('/api/pdf-tools/info', { method: 'POST', body: form });
       if (!res.ok) throw new Error();
       const data = await res.json();
       const count = data.pageCount as number;
@@ -31,7 +31,7 @@ const OrganizePdf = () => {
     } catch {
       setPageCount(0);
       setPages([]);
-      showToast("Could not read this PDF. It may be corrupt or password-protected.");
+      showToast('Could not read this PDF. It may be corrupt or password-protected.');
     }
   }, []);
 
@@ -63,17 +63,17 @@ const OrganizePdf = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      form.append("pageOrder", JSON.stringify(pages));
-      form.append("deletedPages", JSON.stringify(deleted));
-      const res = await toolFetch("/api/pdf-tools/organize", { method: "POST", body: form });
+      form.append('file', file);
+      form.append('pageOrder', JSON.stringify(pages));
+      form.append('deletedPages', JSON.stringify(deleted));
+      const res = await toolFetch('/api/pdf-tools/organize', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Organization failed" }));
+        const data = await res.json().catch(() => ({ error: 'Organization failed' }));
         throw new Error(data.error);
       }
       setResult(await res.blob());
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Organization failed");
+      showToast(err instanceof Error ? err.message : 'Organization failed');
     } finally {
       setProcessing(false);
     }
@@ -82,9 +82,9 @@ const OrganizePdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `organized-${file?.name || "document.pdf"}`;
+    a.download = `organized-${file?.name || 'document.pdf'}`;
     a.click();
     URL.revokeObjectURL(url);
   }, [result, file]);
@@ -93,7 +93,7 @@ const OrganizePdf = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -104,10 +104,10 @@ const OrganizePdf = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -117,7 +117,7 @@ const OrganizePdf = () => {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) handleFile(f);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </NCard>
@@ -132,31 +132,16 @@ const OrganizePdf = () => {
 
           <div className="mb-4 max-h-64 overflow-y-auto rounded border border-border">
             {pages.map((pageNum, idx) => (
-              <div
-                key={`${pageNum}-${idx}`}
-                className="flex items-center gap-2 border-b border-border px-3 py-2 last:border-b-0"
-              >
+              <div key={`${pageNum}-${idx}`} className="flex items-center gap-2 border-b border-border px-3 py-2 last:border-b-0">
                 <GripVertical className="h-4 w-4 text-muted" />
                 <span className="flex-1 text-sm text-foreground">Page {pageNum + 1}</span>
-                <button
-                  onClick={() => moveUp(idx)}
-                  className="rounded p-1 hover:bg-card"
-                  title="Move up"
-                >
+                <button onClick={() => moveUp(idx)} className="rounded p-1 hover:bg-card" title="Move up">
                   <ArrowUp className="h-3.5 w-3.5 text-muted" />
                 </button>
-                <button
-                  onClick={() => moveDown(idx)}
-                  className="rounded p-1 hover:bg-card"
-                  title="Move down"
-                >
+                <button onClick={() => moveDown(idx)} className="rounded p-1 hover:bg-card" title="Move down">
                   <ArrowDown className="h-3.5 w-3.5 text-muted" />
                 </button>
-                <button
-                  onClick={() => deletePage(pageNum)}
-                  className="rounded p-1 hover:bg-card"
-                  title="Delete page"
-                >
+                <button onClick={() => deletePage(pageNum)} className="rounded p-1 hover:bg-card" title="Delete page">
                   <Trash2 className="h-3.5 w-3.5 text-destructive" />
                 </button>
               </div>
@@ -164,12 +149,7 @@ const OrganizePdf = () => {
           </div>
 
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <NButton
-              onClick={organize}
-              isLoading={processing}
-              loadingText="Organizing…"
-              disabled={pages.length === 0}
-            >
+            <NButton onClick={organize} isLoading={processing} loadingText="Organizing…" disabled={pages.length === 0}>
               <GripVertical className="mr-2 h-4 w-4" />
               Organize PDF
             </NButton>

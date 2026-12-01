@@ -1,0 +1,724 @@
+# nayan-ui
+
+[![npm](https://img.shields.io/npm/v/nayan-ui?label=npm)](https://www.npmjs.com/package/nayan-ui) [![license](https://img.shields.io/npm/l/nayan-ui)](#license)
+
+Nayan UI is a Rust and wgpu engine for React and React Native. It includes app
+components, 3D games, 2D drawing, Markdown and platform services. Apps can import
+individual modules and select the features compiled into a native build.
+
+[Components](https://www.nayanui.com/react) · [Modules](https://www.nayanui.com/modules) · [Game engine](https://www.nayanui.com/game-engine) · [Playable games](https://www.nayanui.com/games)
+
+## Install
+
+```sh
+bun add nayan-ui
+# or
+npm install nayan-ui
+```
+
+Install a published preview with `nayan-ui@beta` or an exact version. The component
+renderer uses React 19.3 and the optional `react-reconciler` dependency declared by
+this package. Keep optional dependencies enabled for apps that render engine
+component surfaces. Install `lightningcss` when using CSS lowering in `nayan-ui/styles`.
+
+| Platform | Setup                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------- |
+| iOS      | Use a native development or store build. Rendering uses Metal.                                                |
+| Android  | Use a native development or store build with `minSdkVersion` 26 or later. Rendering uses Vulkan or OpenGL ES. |
+| Web      | Serve the packaged WASM over HTTPS or localhost. Rendering uses WebGPU or WebGL2.                             |
+
+Expo apps can run `bunx expo run:ios`, `bunx expo run:android` or build with EAS.
+Engine screens require a native build, including during development. Add `glb`
+and `gltf` to Metro's asset extensions if your app bundles those models. Bare
+iOS apps run `pod install` after dependency changes.
+
+### Create a starter project
+
+```sh
+npx nayan-ui new my-app
+cd my-app
+bun install --frozen-lockfile
+bun run web
+```
+
+The starter includes Vite, Expo and shared app code. Run `bun run ios` or
+`bun run android` with the platform SDK installed. Set your app's bundle identifier
+and Android package in `mobile/app.json` before distribution. The generated
+workspace pins its own SDK version.
+
+[Starter template](https://github.com/ursnj/nayan-ui/tree/main/templates/nayan-ui) · [Installation guide](https://www.nayanui.com/game-engine/installation)
+
+## Quick start
+
+### App UI
+
+```tsx
+import { NButton, NCard, NText, NTheme } from 'nayan-ui/components';
+
+export function Welcome() {
+  return (
+    <NTheme defaultTheme="system" surface={{ style: { height: 360 } }}>
+      <NCard className="m-4 gap-3 p-4">
+        <NText className="text-xl font-semibold">Welcome</NText>
+        <NButton onPress={() => console.log('Started')}>Start</NButton>
+      </NCard>
+    </NTheme>
+  );
+}
+```
+
+Use a root `NTheme surface={false}` around a host navigator and a bounded
+`NTheme` surface for each engine-rendered screen. Register app contexts through
+the root theme's `contexts` prop. In Expo, set the engine plugin option
+`systemTheme: true` to apply the root palette to native windows and restore it
+at startup.
+
+`NList` supports fixed and measured rows, grids and buffered virtualization. Use
+stable item keys and keep row state in your app data when it must survive
+scrolling out of view. The renderer caches styles and palettes and can reuse a
+component surface's previous frame during a document update.
+
+[React components](https://www.nayanui.com/react) · [React Native components](https://www.nayanui.com/react-native)
+
+### 3D game
+
+```tsx
+import { GameView, useWorld } from 'nayan-ui/games';
+
+export function BouncingBall() {
+  const world = useWorld(100, (world) => {
+    world.spawn({ mesh: 'plane', scale: [20, 1, 20], physics: 'fixed' });
+    world.spawn({ mesh: 'sphere', position: [0, 5, 0], physics: { type: 'dynamic', bounce: 0.6 } });
+  });
+  if (!world) return null;
+
+  return <GameView source={world} camera={{ eye: [0, 4, 8], target: [0, 0, 0], fov: 1 }} style={{ width: '100%', height: 480 }} />;
+}
+```
+
+`useWorld` initializes and disposes the world. Await `warmUpEngine()` before using
+imperative browser game APIs. Put per-frame gameplay in `GameView.onUpdate` and
+reuse meshes across runs. `onStats` reports update, frame handoff and rendering
+times, along with the graphics backend and quality level.
+
+[First game tutorial](https://www.nayanui.com/game-engine/first-game) · [Drawing guide](https://www.nayanui.com/game-engine/drawing) · [Performance guide](https://www.nayanui.com/game-engine/cache-performance)
+
+## UI and runtime modules
+
+Each section shows an import from the package's public API. The quick starts above cover
+[components](#app-ui) and [games](#3d-game).
+
+### Icons
+
+Render named icons inside an engine component surface.
+
+```tsx
+import { SparklesIcon } from 'nayan-ui/icons';
+
+export function FeaturedIcon() {
+  return <SparklesIcon size={20} />;
+}
+```
+
+[Icon formats and focused imports](https://www.nayanui.com/modules/icons)
+
+### Animations
+
+Animate platform views with shared values, timing, springs and sequences.
+
+```tsx
+import { AnimationView, useAnimatedStyle, useSharedValue, withTiming } from 'nayan-ui/animations';
+import { NButton } from 'nayan-ui/components';
+
+export function FadeButton() {
+  const opacity = useSharedValue(1);
+  const style = useAnimatedStyle({ opacity });
+  return (
+    <AnimationView animatedStyle={style}>
+      <NButton
+        onPress={() => {
+          opacity.value = withTiming(0.4);
+        }}
+      >
+        Fade
+      </NButton>
+    </AnimationView>
+  );
+}
+```
+
+[Animations guide](https://www.nayanui.com/modules/animations)
+
+### Markdown
+
+Render Markdown in an app and parse its optional JSON front matter. Server builds need access to the packaged WASM asset.
+
+```tsx
+import { NMarkdown, parseFrontMatter } from 'nayan-ui/markdown';
+
+export function Article({ source }: { source: string }) {
+  const { content } = parseFrontMatter(source);
+  return <NMarkdown source={content} />;
+}
+```
+
+[Markdown guide](https://www.nayanui.com/modules/markdown)
+
+### Styles
+
+Compile utility classes or build a theme stylesheet in Node or Bun.
+
+```ts
+import { compileUtilities } from 'nayan-ui/styles';
+
+const { css, unsupported } = compileUtilities(['p-4', 'font-semibold']);
+```
+
+[Styles compiler guide](https://www.nayanui.com/modules/styles)
+
+### Drawing
+
+Create a document after engine initialization, pass it to `DrawingCanvas`, and call
+`document.dispose()` when the owning screen closes.
+
+```tsx
+import { DrawingCanvas, DrawingDocument } from 'nayan-ui/drawing';
+import { warmUpEngine } from 'nayan-ui/games';
+
+export async function openDrawing() {
+  await warmUpEngine();
+  return new DrawingDocument(320, 240);
+}
+
+export function Sketch({ document }: { document: DrawingDocument }) {
+  return <DrawingCanvas document={document} style={{ height: 240 }} />;
+}
+```
+
+[Drawing guide](https://www.nayanui.com/modules/drawing)
+
+### Core
+
+Initialize the shared Rust runtime before calling low-level bindings.
+
+```ts
+import { prepareCore } from 'nayan-ui/core';
+
+await prepareCore();
+```
+
+[Core guide](https://www.nayanui.com/modules/core)
+
+### WebAssembly runtime
+
+Use this entry for low-level access to the WebAssembly loader in a browser build.
+
+```ts
+const { default: initialize } = await import('nayan-ui/wasm-runtime');
+await initialize();
+```
+
+[WebAssembly runtime guide](https://www.nayanui.com/modules/wasm-runtime)
+
+### Compatibility entries
+
+The root import and `nayan-ui/modules` expose the shared API. Use `nayan-ui/web`
+to select the browser entry explicitly.
+
+```ts
+import { warmUpEngine } from 'nayan-ui/web';
+
+await warmUpEngine();
+```
+
+[Browser entry guide](https://www.nayanui.com/modules/web)
+
+### Expo plugin
+
+Select native features in `app.json` and rebuild the app after changing the list.
+
+```json
+{
+  "expo": {
+    "plugins": [["nayan-ui", { "features": ["components", "games", "audio", "storage"] }]]
+  }
+}
+```
+
+Custom profiles compile with Rust on the build host. Keep every feature your app
+uses in the list. The SDK ships prebuilt native libraries for the default profile.
+Bare hosts set `nayanEngine.features` in `android/gradle.properties` and
+`ios/Podfile.properties.json`.
+
+[Expo plugin guide](https://www.nayanui.com/modules/expo-plugin)
+
+## Platform services
+
+### Assets
+
+Read bundled resources or URLs through the engine's asset cache.
+
+```ts
+import { assets } from 'nayan-ui/assets';
+
+const bytes = await assets.read('https://example.com/cover.png');
+```
+
+[Assets guide](https://www.nayanui.com/modules/assets)
+
+### Files
+
+Store app-private bytes or text. Browser files use IndexedDB.
+
+```ts
+import { files } from 'nayan-ui/files';
+
+const notes = await files.openDirectory('notes');
+await notes.writeText('draft.txt', 'Remember to save.');
+```
+
+[Files guide](https://www.nayanui.com/modules/files)
+
+### Storage
+
+Use a named store for preferences and app data.
+
+```ts
+import { createStorage } from 'nayan-ui/storage';
+
+const preferences = createStorage({ id: 'preferences' });
+preferences.set('sound', true);
+const soundEnabled = preferences.getBoolean('sound') ?? true;
+```
+
+[Storage API and React hooks](https://www.nayanui.com/modules/storage)
+
+### SQLite
+
+Run parameterized queries in a local database. Named web databases use OPFS in a secure context.
+
+```ts
+import { sqlite } from 'nayan-ui/sqlite';
+
+const db = await sqlite.open();
+try {
+  await db.run('CREATE TABLE notes (title TEXT NOT NULL)');
+  await db.run('INSERT INTO notes (title) VALUES (?)', ['Draft']);
+  const notes = await db.query('SELECT title FROM notes');
+} finally {
+  await db.close();
+}
+```
+
+[SQLite guide](https://www.nayanui.com/modules/sqlite)
+
+### UUID
+
+Generate UUID v4 identifiers. The browser uses Web Crypto.
+
+```ts
+import { prepareUuid, uuid } from 'nayan-ui/uuid';
+
+await prepareUuid();
+const id = uuid();
+```
+
+[UUID guide](https://www.nayanui.com/modules/uuid)
+
+### Device
+
+Read the current platform and whether it is a physical device, simulator or emulator.
+
+```ts
+import { device } from 'nayan-ui/device';
+
+const environment = device.getEnvironment();
+```
+
+[Device guide](https://www.nayanui.com/modules/device)
+
+### Network
+
+Observe connectivity with `useOnline` or check an endpoint your app supplies.
+
+```ts
+import { checkReachability } from 'nayan-ui/network';
+
+const reachable = await checkReachability({ url: 'https://example.com/health', timeout: 3000 });
+```
+
+[Network guide](https://www.nayanui.com/modules/network)
+
+### Permissions
+
+Request access from a user action in the foreground. Configure native permission declarations in the host app.
+
+```ts
+import { permissions } from 'nayan-ui/permissions';
+
+export function requestCameraAccess() {
+  return permissions.request('camera');
+}
+```
+
+[Permissions guide](https://www.nayanui.com/modules/permissions)
+
+### Location
+
+Request a foreground fix after granting access. Native watches end in the background.
+
+```ts
+import { location } from 'nayan-ui/location';
+
+export function locate(signal: AbortSignal) {
+  return location.getCurrentPosition({ signal, timeoutMs: 10_000 });
+}
+```
+
+[Location guide](https://www.nayanui.com/modules/location)
+
+### Auth
+
+Native provider sign-in is available in `1.0.0-beta.8`. Add `auth` to the native
+feature list and rebuild. For Google on iOS, set `googleIosClientId` in the Expo
+plugin options. On Android, register the package name and signing certificate
+with Google. For Apple on iOS, set `ios.usesAppleSignIn: true`.
+
+```ts
+import { auth } from 'nayan-ui/auth';
+
+export async function signInWithGoogle(webClientId: string, verify: (idToken: string) => Promise<void>) {
+  const result = await auth.signInWithGoogle({ webClientId });
+  if (result.status === 'success') await verify(result.idToken);
+}
+```
+
+Pass the Google Web application client ID as `webClientId` on both native
+platforms. On iOS, call `auth.signInWithApple({ nonce })` with a fresh nonce from
+your backend. Dismissed prompts return `{ status: 'cancelled' }`. The backend
+verifies provider tokens and the Apple nonce before issuing app credentials.
+`auth.isNativeSignInAvailable(provider)` checks the current native build.
+
+For Google sign-in on a website, prepare a client from `nayan-ui/auth` when the
+login screen mounts. Call its `signIn()` method directly from the sign-in button.
+Forward the access token to your backend for verification and dispose the client
+when the screen closes.
+
+```ts
+import { auth } from 'nayan-ui/auth';
+
+export async function prepareGoogleLogin(webClientId: string, verify: (accessToken: string) => Promise<void>) {
+  const google = await auth.createGoogleWebSignIn({ webClientId });
+  return {
+    async signIn() {
+      const result = await google.signIn();
+      if (result.status === 'success') await verify(result.accessToken);
+    },
+    dispose: google.dispose
+  };
+}
+```
+
+[Google's browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
+
+For browser OAuth with an authorization code, `auth.createRequest` creates a transaction and
+`auth.readCallback` validates the provider response. The host backend exchanges
+the authorization code.
+
+[Auth API and platform setup](https://www.nayanui.com/modules/auth)
+
+### Contacts
+
+Use `contacts` from `nayan-ui/contacts` to read, search and edit contacts. Include
+`contacts` in a custom feature profile. Expo hosts set `contactsPermission`.
+Bare hosts declare the Android contact permissions and iOS usage description.
+Rebuild after changing permission configuration.
+
+```ts
+import { contacts } from 'nayan-ui/contacts';
+
+export async function findContacts(search: string) {
+  const { read } = await contacts.requestPermissions();
+  if (read.status !== 'granted' && read.status !== 'limited') return null;
+  return contacts.list({ search, limit: 25 });
+}
+```
+
+[Contacts API](https://www.nayanui.com/modules/contacts)
+
+### Encrypted storage
+
+Pass an app-managed `encryptionKey` to `createStorage` on iOS and Android.
+New encrypted stores default to AES-128. Use `encryptionType: 'AES-256'` to
+select AES-256. Keep the key in platform-backed secure storage and supply it
+each time you open the store.
+
+```ts
+import { createStorage } from 'nayan-ui/storage';
+
+export function openSessionStore(encryptionKey: string) {
+  return createStorage({ id: 'session', encryptionKey, encryptionType: 'AES-256' });
+}
+```
+
+[Storage API](https://www.nayanui.com/modules/storage)
+
+### Audio
+
+Load a sound once and reuse it in the Rust mixer. Call playback from a user gesture on web.
+
+```ts
+import { audio } from 'nayan-ui/audio';
+
+export async function makePlayAction(uri: string) {
+  const sound = await audio.loadSound(uri);
+  return () => audio.play(sound, { volume: 0.6 });
+}
+```
+
+[Audio guide](https://www.nayanui.com/modules/audio)
+
+### Microphone
+
+Start and finish recording from explicit controls. Set native microphone permissions and
+use a secure context in browsers. Release the returned mixer sound after use.
+
+```ts
+import { audio } from 'nayan-ui/audio';
+import { microphone } from 'nayan-ui/microphone';
+
+export async function startRecording() {
+  await microphone.prepare();
+  return (await microphone.requestPermission()) && microphone.start({ maxSeconds: 10 });
+}
+
+export function finishRecording() {
+  const recording = microphone.finish();
+  if (!recording) return;
+  try {
+    return audio.encodeWav(recording.sound);
+  } finally {
+    audio.release(recording.sound);
+  }
+}
+```
+
+[Microphone guide](https://www.nayanui.com/modules/microphone)
+
+### Text to speech
+
+Use `speech` to speak text with the installed system voices.
+
+```ts
+import { speech } from 'nayan-ui/tts';
+
+await speech.speak('Your download is ready.', { language: 'en-US' });
+```
+
+[Text to speech guide](https://www.nayanui.com/modules/tts)
+
+### Haptics
+
+Trigger feedback on supported hardware.
+
+```ts
+import { haptics } from 'nayan-ui/haptics';
+
+if (haptics.supported) haptics.notify('success');
+```
+
+[Haptics guide](https://www.nayanui.com/modules/haptics)
+
+### Camera
+
+Open system photo capture on native or a live preview on web. Native capture uses the
+`image-picker` feature.
+
+```ts
+import { camera } from 'nayan-ui/camera';
+
+export async function photoDimensions() {
+  const photo = await camera.takePhoto({ maxDimension: 1024 });
+  if (!photo) return null;
+  try {
+    return { width: photo.width, height: photo.height };
+  } finally {
+    await camera.release(photo.uri);
+  }
+}
+```
+
+[Camera guide](https://www.nayanui.com/modules/camera)
+
+### Image picker
+
+Select a photo from the system library with optional crop and size settings. Release
+temporary assets after displaying, copying or uploading them.
+
+```ts
+import { imagePicker } from 'nayan-ui/image-picker';
+
+export async function pickAvatar(upload: (uri: string) => Promise<void>) {
+  const result = await imagePicker.pickFromLibrary({ allowsEditing: true, aspect: [1, 1] });
+  if (result.canceled) return;
+  for (const image of result.assets) {
+    try {
+      await upload(image.uri);
+    } finally {
+      await imagePicker.release(image.uri);
+    }
+  }
+}
+```
+
+[Image picker guide](https://www.nayanui.com/modules/image-picker)
+
+### Document picker
+
+Select a document with a MIME filter. Release app-owned cache copies after use.
+
+```ts
+import { documentPicker } from 'nayan-ui/document-picker';
+
+export async function pickPdfName() {
+  const result = await documentPicker.getDocumentAsync({ type: 'application/pdf' });
+  const pdf = result.canceled ? undefined : result.assets[0];
+  if (!pdf) return null;
+  try {
+    return pdf.name;
+  } finally {
+    await documentPicker.release(pdf.uri);
+  }
+}
+```
+
+[Document picker guide](https://www.nayanui.com/modules/document-picker)
+
+### Video
+
+Use the platform-backed video player. Codec support varies by platform.
+
+```tsx
+import { VideoPlayer } from 'nayan-ui/video';
+
+export function Clip({ uri }: { uri: string }) {
+  return <VideoPlayer source={uri} controls contentFit="contain" style={{ height: 240 }} />;
+}
+```
+
+[Video guide](https://www.nayanui.com/modules/video)
+
+### Screen capture
+
+Capture engine surfaces on native or a user-selected display on web. Start capture
+from a user action and release the temporary image after use.
+
+```ts
+import { capture } from 'nayan-ui/capture';
+
+export async function saveScreenshot(save: (uri: string) => Promise<void>) {
+  if (!(await capture.isAvailable())) return;
+  const image = await capture.screen();
+  try {
+    await save(image.uri);
+  } finally {
+    await capture.release(image.uri);
+  }
+}
+```
+
+[Screen capture guide](https://www.nayanui.com/modules/capture)
+
+### Sharing
+
+Open the platform share sheet from a user action.
+
+```ts
+import { sharing } from 'nayan-ui/sharing';
+
+export async function sharePage(url: string) {
+  if (await sharing.isAvailable()) await sharing.share({ title: 'Nayan UI', url });
+}
+```
+
+[Sharing guide](https://www.nayanui.com/modules/sharing)
+
+### Clipboard
+
+Read or write text or HTML, subject to platform permission and gesture rules.
+
+```tsx
+import { clipboard } from 'nayan-ui/clipboard';
+import { NButton } from 'nayan-ui/components';
+
+export function CopyButton({ text }: { text: string }) {
+  return <NButton onPress={() => clipboard.setString(text)}>Copy text</NButton>;
+}
+```
+
+[Clipboard guide](https://www.nayanui.com/modules/clipboard)
+
+### Keep awake
+
+The hook holds a screen-awake lease while active and releases it on unmount.
+
+```tsx
+import { NText } from 'nayan-ui/components';
+import { useKeepAwake } from 'nayan-ui/keep-awake';
+
+export function Timer({ running }: { running: boolean }) {
+  useKeepAwake(running);
+  return <NText>{running ? 'Timer running' : 'Timer paused'}</NText>;
+}
+```
+
+[Keep awake guide](https://www.nayanui.com/modules/keep-awake)
+
+### Store review
+
+Request a review prompt on iOS or Android. The store decides whether to show it.
+
+```ts
+import { review } from 'nayan-ui/review';
+
+export async function askForReview() {
+  if (await review.isAvailable()) await review.requestReview();
+}
+```
+
+[Store review guide](https://www.nayanui.com/modules/review)
+
+## Development and verification
+
+From the repository root, build the package before running the JavaScript suites.
+
+```sh
+bun install --frozen-lockfile --filter nayan-ui
+bun run engine:build
+bun run engine:typecheck
+bun run engine:test
+bun run engine:test:integration
+bun run engine:core:test
+```
+
+The web build needs the Rust WASM target and the `wasm-bindgen-cli` version in
+`Cargo.lock`. Run `bun run engine:codegen` after changing the native bridge spec.
+Use `bun run engine:core:build` to build native distribution archives with Xcode
+and the Android NDK.
+
+[Package build and publishing workflow](https://github.com/ursnj/nayan-ui/actions/workflows/npm-publish.yml)
+
+## Prebuilt games
+
+Play 56 games in your browser, including Island Survival and Chess Masters.
+Every game in the `nayan-games` package shares the same component props.
+
+[Play the games](https://www.nayanui.com/games) · [Package access and licensing](https://www.nayanui.com/games/licensing)
+
+## License
+
+[MIT](./LICENSE)
+
+---
+
+Made with ❤️ by [Niranjan Reddy Devasani](https://github.com/ursnj)

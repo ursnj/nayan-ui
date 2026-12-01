@@ -1,12 +1,11 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, Presentation, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, Presentation, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
-const ACCEPT =
-  ".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const ACCEPT = '.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
 const PptToPdf = () => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -25,15 +24,15 @@ const PptToPdf = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      const res = await toolFetch("/api/pdf-tools/ppt-to-pdf", { method: "POST", body: form });
+      form.append('file', file);
+      const res = await toolFetch('/api/pdf-tools/ppt-to-pdf', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Conversion failed" }));
+        const data = await res.json().catch(() => ({ error: 'Conversion failed' }));
         throw new Error(data.error);
       }
       setResult(await res.blob());
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Conversion failed");
+      showToast(err instanceof Error ? err.message : 'Conversion failed');
     } finally {
       setProcessing(false);
     }
@@ -42,9 +41,9 @@ const PptToPdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = (file?.name.replace(/\.[^.]+$/, "") || "presentation") + ".pdf";
+    a.download = (file?.name.replace(/\.[^.]+$/, '') || 'presentation') + '.pdf';
     a.click();
     URL.revokeObjectURL(url);
   }, [result, file]);
@@ -55,7 +54,7 @@ const PptToPdf = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -69,10 +68,8 @@ const PptToPdf = () => {
             if (f && isValid(f)) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
-          <p className="text-sm text-muted">
-            Drop a PowerPoint file (.ppt, .pptx) here or click to upload
-          </p>
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
+          <p className="text-sm text-muted">Drop a PowerPoint file (.ppt, .pptx) here or click to upload</p>
           <input
             ref={inputRef}
             type="file"

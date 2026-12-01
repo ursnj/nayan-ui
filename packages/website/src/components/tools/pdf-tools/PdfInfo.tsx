@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NBadge, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NBadge, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 interface PdfInfoData {
   pageCount: number;
@@ -45,16 +45,16 @@ const PdfInfo = () => {
     setLoading(true);
     try {
       const form = new FormData();
-      form.append("file", f);
-      const res = await toolFetch("/api/pdf-tools/info-stats", { method: "POST", body: form });
+      form.append('file', f);
+      const res = await toolFetch('/api/pdf-tools/info-stats', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Failed to analyze PDF" }));
+        const data = await res.json().catch(() => ({ error: 'Failed to analyze PDF' }));
         throw new Error(data.error);
       }
       const data = (await res.json()) as PdfInfoData;
       setInfo(data);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to analyze PDF");
+      showToast(err instanceof Error ? err.message : 'Failed to analyze PDF');
       setFile(null);
     } finally {
       setLoading(false);
@@ -70,7 +70,7 @@ const PdfInfo = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -81,10 +81,10 @@ const PdfInfo = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) analyze(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) analyze(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -94,7 +94,7 @@ const PdfInfo = () => {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) analyze(f);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </NCard>
@@ -118,18 +118,12 @@ const PdfInfo = () => {
             <NCard className="mb-5 p-4">
               <Row label="Page count" value={String(info.pageCount)} />
               <Row label="File size" value={formatSize(info.fileSize)} />
-              <Row
-                label="PDF version"
-                value={info.pdfVersion ? `1.${info.pdfVersion.split(".")[1]}` : "Unknown"}
-              />
-              <Row
-                label="Page dimensions"
-                value={`${info.pageWidth} × ${info.pageHeight} pt${info.mixedPageSizes ? " (varies by page)" : ""}`}
-              />
-              <Row label="Encrypted / protected" value={info.encrypted ? "Yes" : "No"} />
-              <Row label="Title" value={info.title || "—"} />
-              <Row label="Author" value={info.author || "—"} />
-              <Row label="Producer" value={info.producer || "—"} />
+              <Row label="PDF version" value={info.pdfVersion ? `1.${info.pdfVersion.split('.')[1]}` : 'Unknown'} />
+              <Row label="Page dimensions" value={`${info.pageWidth} × ${info.pageHeight} pt${info.mixedPageSizes ? ' (varies by page)' : ''}`} />
+              <Row label="Encrypted / protected" value={info.encrypted ? 'Yes' : 'No'} />
+              <Row label="Title" value={info.title || '—'} />
+              <Row label="Author" value={info.author || '—'} />
+              <Row label="Producer" value={info.producer || '—'} />
               <Row label="Approximate word count" value={info.wordCount.toLocaleString()} />
             </NCard>
           )}

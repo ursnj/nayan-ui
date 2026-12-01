@@ -1,26 +1,26 @@
-"use client";
+'use client';
 
-import { useCallback, useMemo, useState } from "react";
-import { ClipboardCopy, Link2, Trash2 } from "lucide-react";
-import { NButton, NCard, NInput, showToast } from "@nayan-ui/react";
+import { useCallback, useMemo, useState } from 'react';
+import { Copy as ClipboardCopy, Link2, Trash2 } from '@/design/Icons';
+import { NButton, NCard, NInput, showToast } from '@/components/ui';
 
 const UtmCampaignBuilder = () => {
-  const [baseUrl, setBaseUrl] = useState("");
-  const [source, setSource] = useState("");
-  const [medium, setMedium] = useState("");
-  const [campaign, setCampaign] = useState("");
-  const [term, setTerm] = useState("");
-  const [content, setContent] = useState("");
+  const [baseUrl, setBaseUrl] = useState('');
+  const [source, setSource] = useState('');
+  const [medium, setMedium] = useState('');
+  const [campaign, setCampaign] = useState('');
+  const [term, setTerm] = useState('');
+  const [content, setContent] = useState('');
 
   const { result, error } = useMemo(() => {
     const trimmed = baseUrl.trim();
-    if (!trimmed) return { result: "", error: "" };
+    if (!trimmed) return { result: '', error: '' };
 
     let parsed: URL;
     try {
       parsed = new URL(trimmed);
     } catch {
-      return { result: "", error: "Enter a valid base URL, including https://" };
+      return { result: '', error: 'Enter a valid base URL, including https://' };
     }
 
     const params = new URLSearchParams(parsed.search);
@@ -29,30 +29,30 @@ const UtmCampaignBuilder = () => {
       if (v) params.set(key, v);
       else params.delete(key);
     };
-    set("utm_source", source);
-    set("utm_medium", medium);
-    set("utm_campaign", campaign);
-    set("utm_term", term);
-    set("utm_content", content);
+    set('utm_source', source);
+    set('utm_medium', medium);
+    set('utm_campaign', campaign);
+    set('utm_term', term);
+    set('utm_content', content);
 
     parsed.search = params.toString();
-    return { result: parsed.toString(), error: "" };
+    return { result: parsed.toString(), error: '' };
   }, [baseUrl, source, medium, campaign, term, content]);
 
   const copy = useCallback(() => {
     navigator.clipboard
       .writeText(result)
-      .then(() => showToast("Campaign URL copied to clipboard"))
-      .catch(() => showToast("Failed to copy to clipboard"));
+      .then(() => showToast('Campaign URL copied to clipboard'))
+      .catch(() => showToast('Failed to copy to clipboard'));
   }, [result]);
 
   const clear = useCallback(() => {
-    setBaseUrl("");
-    setSource("");
-    setMedium("");
-    setCampaign("");
-    setTerm("");
-    setContent("");
+    setBaseUrl('');
+    setSource('');
+    setMedium('');
+    setCampaign('');
+    setTerm('');
+    setContent('');
   }, []);
 
   return (
@@ -125,9 +125,7 @@ const UtmCampaignBuilder = () => {
             <Link2 className="h-4 w-4 text-muted" />
             <label className="block text-sm font-medium">Campaign URL</label>
           </div>
-          <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">
-            {result}
-          </code>
+          <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">{result}</code>
         </NCard>
       )}
     </div>

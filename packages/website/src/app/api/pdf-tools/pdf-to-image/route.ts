@@ -1,26 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  TOOL_LIMITS,
-  ToolLimitError,
-  guardTool,
-  validateFileSize,
-  validatePageCount,
-} from "../../helpers";
-import { renderPdfPageToImage } from "../_pdfText";
+import { NextRequest, NextResponse } from 'next/server';
+import { TOOL_LIMITS, ToolLimitError, guardTool, validateFileSize, validatePageCount } from '../../helpers';
+import { renderPdfPageToImage } from '../_pdfText';
 
-const LIMIT = TOOL_LIMITS["pdf-tools/pdf-to-image"];
+const LIMIT = TOOL_LIMITS['pdf-tools/pdf-to-image'];
 
 async function handle(req: NextRequest) {
   try {
     const formData = await req.formData();
-    const file = formData.get("file") as File | null;
-    const formatParam = (formData.get("format") as string) || "png";
-    const format: "png" | "jpeg" = formatParam === "jpeg" ? "jpeg" : "png";
-    const dpi = Number(formData.get("dpi") || 150);
-    const pageParam = formData.get("page");
+    const file = formData.get('file') as File | null;
+    const formatParam = (formData.get('format') as string) || 'png';
+    const format: 'png' | 'jpeg' = formatParam === 'jpeg' ? 'jpeg' : 'png';
+    const dpi = Number(formData.get('dpi') || 150);
+    const pageParam = formData.get('page');
 
     if (!file) {
-      return NextResponse.json({ error: "PDF file is required" }, { status: 400 });
+      return NextResponse.json({ error: 'PDF file is required' }, { status: 400 });
     }
     const sizeError = validateFileSize(file, LIMIT.fileBytes);
     if (sizeError) return sizeError;
@@ -33,7 +27,7 @@ async function handle(req: NextRequest) {
     if (pageParam !== null) {
       const pageNumber = Number(pageParam);
       if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-        return NextResponse.json({ error: "A valid page number is required" }, { status: 400 });
+        return NextResponse.json({ error: 'A valid page number is required' }, { status: 400 });
       }
       // At most 200 DPI: memory grows with its square (an A4 page at 600 DPI is ~140 MB).
       const safeDpi = Math.min(200, Math.max(36, Number.isFinite(dpi) ? dpi : 150));
@@ -43,24 +37,24 @@ async function handle(req: NextRequest) {
         image = await renderPdfPageToImage(bytes, pageNumber, {
           dpi: safeDpi,
           format,
-          maxPixels: LIMIT.maxPixels,
+          maxPixels: LIMIT.maxPixels
         });
       } catch (err) {
         if (err instanceof ToolLimitError) return err.response();
-        const message = err instanceof Error ? err.message : "Failed to render page";
+        const message = err instanceof Error ? err.message : 'Failed to render page';
         return NextResponse.json({ error: message }, { status: 422 });
       }
 
       return new NextResponse(new Uint8Array(image), {
         status: 200,
         headers: {
-          "Content-Type": format === "jpeg" ? "image/jpeg" : "image/png",
-          "Content-Disposition": `attachment; filename="page-${pageNumber}.${format === "jpeg" ? "jpg" : "png"}"`,
-        },
+          'Content-Type': format === 'jpeg' ? 'image/jpeg' : 'image/png',
+          'Content-Disposition': `attachment; filename="page-${pageNumber}.${format === 'jpeg' ? 'jpg' : 'png'}"`
+        }
       });
     }
 
-    const { PDFDocument } = await import("pdf-lib");
+    const { PDFDocument } = await import('pdf-lib');
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const pageError = validatePageCount(doc.getPageCount(), LIMIT.maxPages);
     if (pageError) return pageError;
@@ -77,13 +71,13 @@ async function handle(req: NextRequest) {
       pages,
       total,
       format,
-      dpi,
+      dpi
     });
   } catch (err: unknown) {
     if (err instanceof ToolLimitError) return err.response();
-    const message = err instanceof Error ? err.message : "PDF to image conversion failed";
+    const message = err instanceof Error ? err.message : 'PDF to image conversion failed';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
-export const POST = guardTool("pdf-tools/pdf-to-image", handle);
+export const POST = guardTool('pdf-tools/pdf-to-image', handle);

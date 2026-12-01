@@ -1,50 +1,47 @@
-"use client";
+'use client';
 
-import { useState, useMemo, useCallback } from "react";
-import { ClipboardCopy, Trash2 } from "lucide-react";
-import { NButton, NTextarea, NCard, showToast } from "@nayan-ui/react";
+import { useState, useMemo, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2 } from '@/design/Icons';
+import { NButton, NTextarea, NCard, showToast } from '@/components/ui';
 
 function minifyHtml(html: string): string {
   // Whitespace inside <pre>/<textarea> is semantically significant, and
   // collapsing it inside <script>/<style> can corrupt string literals, so
   // preserve these blocks verbatim before the generic whitespace collapse.
   const preserved: string[] = [];
-  const protectedHtml = html.replace(
-    /<(pre|textarea|script|style)[^>]*>[\s\S]*?<\/\1>/gi,
-    (match) => {
-      preserved.push(match);
-      return `__HTMLMIN_PRESERVE_${preserved.length - 1}__`;
-    },
-  );
+  const protectedHtml = html.replace(/<(pre|textarea|script|style)[^>]*>[\s\S]*?<\/\1>/gi, (match) => {
+    preserved.push(match);
+    return `__HTMLMIN_PRESERVE_${preserved.length - 1}__`;
+  });
 
   const minified = protectedHtml
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/\s+/g, " ")
-    .replace(/>\s+</g, "><")
-    .replace(/\s*\/>/g, "/>")
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/>\s+</g, '><')
+    .replace(/\s*\/>/g, '/>')
     .trim();
 
   return minified.replace(/__HTMLMIN_PRESERVE_(\d+)__/g, (_, i) => preserved[Number(i)]);
 }
 
 const HtmlMinifier = () => {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
 
-  const minified = useMemo(() => (input ? minifyHtml(input) : ""), [input]);
+  const minified = useMemo(() => (input ? minifyHtml(input) : ''), [input]);
 
   const savings = useMemo(() => {
     if (!input || !minified) return null;
     const original = new Blob([input]).size;
     const min = new Blob([minified]).size;
     const saved = original - min;
-    const pct = original > 0 ? ((saved / original) * 100).toFixed(1) : "0";
+    const pct = original > 0 ? ((saved / original) * 100).toFixed(1) : '0';
     return { original, min, saved, pct };
   }, [input, minified]);
 
   const copy = useCallback(() => {
     if (!minified) return;
     navigator.clipboard.writeText(minified);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [minified]);
 
   return (
@@ -56,7 +53,7 @@ const HtmlMinifier = () => {
             Copy Minified
           </NButton>
         )}
-        <NButton isOutline onClick={() => setInput("")}>
+        <NButton isOutline onClick={() => setInput('')}>
           <Trash2 className="mr-2 h-4 w-4" />
           Clear
         </NButton>
@@ -72,8 +69,7 @@ const HtmlMinifier = () => {
 
       {savings && (
         <p className="mt-2 text-xs text-muted">
-          {savings.original.toLocaleString()} → {savings.min.toLocaleString()} bytes ({savings.pct}%
-          saved)
+          {savings.original.toLocaleString()} → {savings.min.toLocaleString()} bytes ({savings.pct}% saved)
         </p>
       )}
 

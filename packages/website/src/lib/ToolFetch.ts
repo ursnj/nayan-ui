@@ -13,7 +13,7 @@ async function send(input: string, init?: RequestInit): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(input, init);
     if (res.status !== 429 || attempt >= MAX_RETRIES) return res;
-    const retryAfter = Number(res.headers.get("Retry-After"));
+    const retryAfter = Number(res.headers.get('Retry-After'));
     await sleep((Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 1) * 1000);
   }
 }
@@ -22,7 +22,7 @@ async function send(input: string, init?: RequestInit): Promise<Response> {
 export function toolFetch(input: string, init?: RequestInit): Promise<Response> {
   const result = queue.then(
     () => send(input, init),
-    () => send(input, init),
+    () => send(input, init)
   );
   queue = result.catch(() => undefined);
   return result;

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from 'next/server';
 
 const KB = 1024;
 const MB = 1024 * KB;
@@ -40,13 +40,10 @@ export const MAX_UPLOAD = 5 * MB;
 export const MAX_IMAGE_PIXELS = 12_000_000;
 // Multipart boundaries and the small form fields that travel with a file.
 const FORM_OVERHEAD = 1 * MB;
-const upload = (
-  fileBytes: number,
-  extra: Omit<ToolLimit, "requestBytes" | "fileBytes">,
-): ToolLimit & { fileBytes: number } => ({
+const upload = (fileBytes: number, extra: Omit<ToolLimit, 'requestBytes' | 'fileBytes'>): ToolLimit & { fileBytes: number } => ({
   ...extra,
   fileBytes,
-  requestBytes: (extra.totalBytes ?? fileBytes) + FORM_OVERHEAD,
+  requestBytes: (extra.totalBytes ?? fileBytes) + FORM_OVERHEAD
 });
 
 const IMAGE = upload(MAX_UPLOAD, { maxPixels: MAX_IMAGE_PIXELS, maxSide: 6000, heavy: true });
@@ -58,74 +55,74 @@ const PDF_TEXT = upload(MAX_UPLOAD, { maxPages: 100, heavy: true });
 const OFFICE = upload(MAX_UPLOAD, { maxUnzippedBytes: 20 * MB, heavy: true });
 
 export const TOOL_LIMITS = {
-  "image-tools/resize": IMAGE,
-  "image-tools/compress": IMAGE,
-  "image-tools/convert": IMAGE,
-  "image-tools/crop": IMAGE,
-  "image-tools/rotate": IMAGE,
-  "image-tools/watermark": IMAGE,
-  "image-tools/favicon": upload(5 * MB, { maxPixels: MAX_IMAGE_PIXELS, heavy: true }),
+  'image-tools/resize': IMAGE,
+  'image-tools/compress': IMAGE,
+  'image-tools/convert': IMAGE,
+  'image-tools/crop': IMAGE,
+  'image-tools/rotate': IMAGE,
+  'image-tools/watermark': IMAGE,
+  'image-tools/favicon': upload(5 * MB, { maxPixels: MAX_IMAGE_PIXELS, heavy: true }),
 
-  "pdf-tools/image-to-pdf": upload(MAX_UPLOAD, {
+  'pdf-tools/image-to-pdf': upload(MAX_UPLOAD, {
     totalBytes: MAX_UPLOAD,
     maxFiles: 10,
     maxPixels: MAX_IMAGE_PIXELS,
-    heavy: true,
+    heavy: true
   }),
-  "pdf-tools/merge": upload(MAX_UPLOAD, {
+  'pdf-tools/merge': upload(MAX_UPLOAD, {
     totalBytes: MAX_UPLOAD,
     maxFiles: 5,
     maxPages: 200,
-    heavy: true,
+    heavy: true
   }),
-  "pdf-tools/compress": PDF_EDIT,
-  "pdf-tools/crop": PDF_EDIT,
-  "pdf-tools/info": PDF_EDIT,
-  "pdf-tools/metadata": PDF_EDIT,
-  "pdf-tools/organize": PDF_EDIT,
-  "pdf-tools/page-numbers": PDF_EDIT,
-  "pdf-tools/protect": PDF_EDIT,
-  "pdf-tools/unlock": PDF_EDIT,
-  "pdf-tools/repair": PDF_EDIT,
-  "pdf-tools/rotate": PDF_EDIT,
-  "pdf-tools/sign": PDF_EDIT,
-  "pdf-tools/split": PDF_EDIT,
-  "pdf-tools/watermark": PDF_EDIT,
+  'pdf-tools/compress': PDF_EDIT,
+  'pdf-tools/crop': PDF_EDIT,
+  'pdf-tools/info': PDF_EDIT,
+  'pdf-tools/metadata': PDF_EDIT,
+  'pdf-tools/organize': PDF_EDIT,
+  'pdf-tools/page-numbers': PDF_EDIT,
+  'pdf-tools/protect': PDF_EDIT,
+  'pdf-tools/unlock': PDF_EDIT,
+  'pdf-tools/repair': PDF_EDIT,
+  'pdf-tools/rotate': PDF_EDIT,
+  'pdf-tools/sign': PDF_EDIT,
+  'pdf-tools/split': PDF_EDIT,
+  'pdf-tools/watermark': PDF_EDIT,
 
-  "pdf-tools/info-stats": PDF_TEXT,
-  "pdf-tools/pdf-to-text": PDF_TEXT,
-  "pdf-tools/pdf-to-markdown": PDF_TEXT,
-  "pdf-tools/pdf-to-word": PDF_TEXT,
-  "pdf-tools/pdf-to-excel": PDF_TEXT,
-  "pdf-tools/pdf-to-ppt": PDF_TEXT,
+  'pdf-tools/info-stats': PDF_TEXT,
+  'pdf-tools/pdf-to-text': PDF_TEXT,
+  'pdf-tools/pdf-to-markdown': PDF_TEXT,
+  'pdf-tools/pdf-to-word': PDF_TEXT,
+  'pdf-tools/pdf-to-excel': PDF_TEXT,
+  'pdf-tools/pdf-to-ppt': PDF_TEXT,
   // One page at up to 200 DPI, capped at 12 MP (A4 at 200 DPI is ~3.9 MP).
-  "pdf-tools/pdf-to-image": upload(MAX_UPLOAD, {
+  'pdf-tools/pdf-to-image': upload(MAX_UPLOAD, {
     maxPages: 200,
     maxPixels: MAX_IMAGE_PIXELS,
-    heavy: true,
+    heavy: true
   }),
   // Every embedded image is decoded; images over the pixel limit are skipped.
-  "pdf-tools/extract-images": upload(MAX_UPLOAD, {
+  'pdf-tools/extract-images': upload(MAX_UPLOAD, {
     maxPages: 30,
     maxPixels: MAX_IMAGE_PIXELS,
-    heavy: true,
+    heavy: true
   }),
 
-  "pdf-tools/word-to-pdf": OFFICE,
-  "pdf-tools/ppt-to-pdf": OFFICE,
+  'pdf-tools/word-to-pdf': OFFICE,
+  'pdf-tools/ppt-to-pdf': OFFICE,
   // exceljs keeps every cell as an object, far larger than the XML it came from.
-  "pdf-tools/excel-to-pdf": upload(MAX_UPLOAD, { maxUnzippedBytes: 10 * MB, heavy: true }),
-  "pdf-tools/html-to-pdf": { requestBytes: 512 * KB, heavy: true },
-  "pdf-tools/markdown-to-pdf": { requestBytes: 512 * KB, heavy: true },
+  'pdf-tools/excel-to-pdf': upload(MAX_UPLOAD, { maxUnzippedBytes: 10 * MB, heavy: true }),
+  'pdf-tools/html-to-pdf': { requestBytes: 512 * KB, heavy: true },
+  'pdf-tools/markdown-to-pdf': { requestBytes: 512 * KB, heavy: true },
 
-  "json-tools/json-to-excel": { requestBytes: 2 * MB, heavy: true },
+  'json-tools/json-to-excel': { requestBytes: 2 * MB, heavy: true },
 
-  "seo-tools/fetch-url": { requestBytes: 16 * KB, responseBytes: 1 * MB, heavy: false },
-  "seo-tools/og-preview": { requestBytes: 16 * KB, responseBytes: 512 * KB, heavy: false },
-  "seo-tools/sitemap-generate": { requestBytes: 16 * KB, responseBytes: 1 * MB, heavy: false },
+  'seo-tools/fetch-url': { requestBytes: 16 * KB, responseBytes: 1 * MB, heavy: false },
+  'seo-tools/og-preview': { requestBytes: 16 * KB, responseBytes: 512 * KB, heavy: false },
+  'seo-tools/sitemap-generate': { requestBytes: 16 * KB, responseBytes: 1 * MB, heavy: false },
 
   // Its own rules (2–120 PNG frames of at most 640 × 360, MAX_UPLOAD in all) are checked in the route.
-  "examples/logo-webp": { requestBytes: MAX_UPLOAD + FORM_OVERHEAD, heavy: true },
+  'examples/logo-webp': { requestBytes: MAX_UPLOAD + FORM_OVERHEAD, heavy: true }
 } satisfies Record<string, ToolLimit>;
 
 export type ToolName = keyof typeof TOOL_LIMITS;
@@ -146,7 +143,7 @@ export function errorResponse(status: number, error: string, headers?: Record<st
 export class ToolLimitError extends Error {
   constructor(
     message: string,
-    readonly status = 413,
+    readonly status = 413
   ) {
     super(message);
   }
@@ -168,10 +165,7 @@ export function validateFileSizes(files: File[], limit: ToolLimit): NextResponse
   }
   for (const file of files) {
     if (limit.fileBytes && file.size > limit.fileBytes) {
-      return errorResponse(
-        413,
-        `"${file.name}" is too large. Maximum size per file is ${mb(limit.fileBytes)}.`,
-      );
+      return errorResponse(413, `"${file.name}" is too large. Maximum size per file is ${mb(limit.fileBytes)}.`);
     }
   }
   const totalSize = files.reduce((sum, f) => sum + f.size, 0);
@@ -181,10 +175,7 @@ export function validateFileSizes(files: File[], limit: ToolLimit): NextResponse
   return null;
 }
 
-export function validatePageCount(
-  pages: number,
-  maxPages: number | undefined,
-): NextResponse | null {
+export function validatePageCount(pages: number, maxPages: number | undefined): NextResponse | null {
   if (maxPages && pages > maxPages) {
     return errorResponse(413, `This PDF has ${pages} pages. The maximum is ${maxPages}.`);
   }
@@ -204,7 +195,7 @@ class Slots {
   constructor(
     private readonly size: number,
     private readonly queue: number,
-    private readonly waitMs: number,
+    private readonly waitMs: number
   ) {}
 
   /** Resolves with a release function, or null when the queue is full or the wait times out. */
@@ -244,17 +235,17 @@ interface ToolState {
 // One state per process: route bundles may each load this module.
 const state: ToolState = ((globalThis as { __nayanTools?: ToolState }).__nayanTools ??= {
   // One heavy job at a time (each can use ~100 MB); a few may wait, up to 30 seconds, for it.
-  jobs: new Slots(env("TOOLS_MAX_JOBS", 1), env("TOOLS_MAX_QUEUE", 3), 30_000),
+  jobs: new Slots(env('TOOLS_MAX_JOBS', 1), env('TOOLS_MAX_QUEUE', 3), 30_000),
   // A sitemap crawl runs for up to two minutes; one at a time, no queue.
-  crawls: new Slots(env("TOOLS_MAX_CRAWLS", 1), 0, 0),
+  crawls: new Slots(env('TOOLS_MAX_CRAWLS', 1), 0, 0),
   uploadBytes: 0,
-  nextStart: new Map(),
+  nextStart: new Map()
 });
 // Request bodies being received or waiting for a slot, all held in memory.
-const UPLOAD_BUDGET = env("TOOLS_UPLOAD_BUDGET_MB", 25) * MB;
+const UPLOAD_BUDGET = env('TOOLS_UPLOAD_BUDGET_MB', 25) * MB;
 // Above this resident memory (the whole server, native libraries included) no new tool job
 // starts, so pages and games always have room: 512 MB container − ~100 MB for one job − headroom.
-const MAX_RSS = env("TOOLS_MAX_RSS_MB", 320) * MB;
+const MAX_RSS = env('TOOLS_MAX_RSS_MB', 320) * MB;
 let lastCollect = 0;
 /**
  * Whether memory is too high for another tool job. Memory a finished job left behind is often
@@ -271,16 +262,16 @@ function memoryHigh(): boolean {
 }
 
 const busy = () =>
-  errorResponse(503, "The tools are busy right now. Please try again in a few seconds.", {
-    "Retry-After": "10",
+  errorResponse(503, 'The tools are busy right now. Please try again in a few seconds.', {
+    'Retry-After': '10'
   });
 
 // ─── Rate limit ─────────────────────────────────────────────────────────────
 
 // Each tool starts at most one request per interval, whoever sends it.
-const RATE_INTERVAL_MS = env("TOOLS_RATE_LIMIT_MS", 1000);
+const RATE_INTERVAL_MS = env('TOOLS_RATE_LIMIT_MS', 1000);
 // Requests wait their turn; once a tool has this much waiting, more are turned away (429).
-const RATE_MAX_WAIT_MS = env("TOOLS_RATE_MAX_WAIT_S", 10) * 1000;
+const RATE_MAX_WAIT_MS = env('TOOLS_RATE_MAX_WAIT_S', 10) * 1000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -294,8 +285,8 @@ async function waitForTurn(name: ToolName): Promise<Response | null> {
   const start = Math.max(now, state.nextStart.get(name) ?? 0);
   const wait = start - now;
   if (wait > RATE_MAX_WAIT_MS) {
-    return errorResponse(429, "This tool is busy right now. Please try again in a few seconds.", {
-      "Retry-After": String(Math.ceil(wait / 1000)),
+    return errorResponse(429, 'This tool is busy right now. Please try again in a few seconds.', {
+      'Retry-After': String(Math.ceil(wait / 1000))
     });
   }
   state.nextStart.set(name, start + RATE_INTERVAL_MS);
@@ -314,11 +305,13 @@ export async function withCrawlSlot(work: () => Promise<Response>): Promise<Resp
   }
 }
 
-/** Reads a stream into one buffer, stopping as soon as it passes `maxBytes` (then returns null). */
-async function readStream(
-  stream: ReadableStream<Uint8Array> | null,
-  maxBytes: number,
-): Promise<{ bytes: Uint8Array<ArrayBuffer>; truncated: boolean }> {
+type ByteStream = {
+  getReader(): Pick<ReadableStreamDefaultReader<Uint8Array>, 'read' | 'cancel'>;
+  cancel(): Promise<void>;
+};
+
+/** Reads a stream into one buffer, cutting it off at `maxBytes`. */
+async function readStream(stream: ByteStream | null, maxBytes: number): Promise<{ bytes: Uint8Array<ArrayBuffer>; truncated: boolean }> {
   const chunks: Uint8Array[] = [];
   let size = 0;
   let truncated = false;
@@ -356,9 +349,8 @@ async function readStream(
 export function guardTool(name: ToolName, handler: (req: NextRequest) => Promise<Response>) {
   const limit: ToolLimit = TOOL_LIMITS[name];
   return async function POST(req: NextRequest): Promise<Response> {
-    const tooLarge = () =>
-      errorResponse(413, `Request too large. Maximum size is ${mb(limit.requestBytes)}.`);
-    const declared = Number(req.headers.get("content-length") ?? NaN);
+    const tooLarge = () => errorResponse(413, `Request too large. Maximum size is ${mb(limit.requestBytes)}.`);
+    const declared = Number(req.headers.get('content-length') ?? NaN);
     if (declared > limit.requestBytes) return tooLarge();
     const refused = await waitForTurn(name);
     if (refused) return refused;
@@ -378,7 +370,7 @@ export function guardTool(name: ToolName, handler: (req: NextRequest) => Promise
       const buffered = new NextRequest(req.url, {
         method: req.method,
         headers: req.headers,
-        body: body.bytes.byteLength ? body.bytes : undefined,
+        body: body.bytes.byteLength ? body.bytes : undefined
       });
       return await handler(buffered);
     } catch (err) {
@@ -393,12 +385,12 @@ export function guardTool(name: ToolName, handler: (req: NextRequest) => Promise
 
 // ─── Images ─────────────────────────────────────────────────────────────────
 
-type Sharp = Awaited<typeof import("sharp")>["default"];
+type Sharp = Awaited<typeof import('sharp')>['default'];
 let sharpReady: Promise<Sharp> | undefined;
 
 /** sharp with its operation cache off, so decoded images are freed once a request ends. */
 export function loadSharp(): Promise<Sharp> {
-  sharpReady ??= import("sharp").then(({ default: sharp }) => {
+  sharpReady ??= import('sharp').then(({ default: sharp }) => {
     sharp.cache(false);
     return sharp;
   });
@@ -412,9 +404,9 @@ export const imageInput = (limit: ToolLimit) => ({ limitInputPixels: limit.maxPi
  * Reads only an image's header and refuses one that would decode to more than the tool's pixel
  * limit, so a small, highly compressed file can't expand into gigabytes of pixels.
  */
-export async function checkImage(buffer: Buffer, limit: ToolLimit, label = "The image") {
+export async function checkImage(buffer: Buffer, limit: ToolLimit, label = 'The image') {
   const sharp = await loadSharp();
-  let meta: Awaited<ReturnType<ReturnType<Sharp>["metadata"]>>;
+  let meta: Awaited<ReturnType<ReturnType<Sharp>['metadata']>>;
   try {
     meta = await sharp(buffer, { limitInputPixels: false }).metadata();
   } catch {
@@ -426,7 +418,7 @@ export async function checkImage(buffer: Buffer, limit: ToolLimit, label = "The 
   const maxPixels = limit.maxPixels ?? Infinity;
   if (width * height > maxPixels) {
     throw new ToolLimitError(
-      `${label} is ${width} × ${height} (${((width * height) / 1e6).toFixed(1)} MP). The maximum is ${maxPixels / 1e6} megapixels.`,
+      `${label} is ${width} × ${height} (${((width * height) / 1e6).toFixed(1)} MP). The maximum is ${maxPixels / 1e6} megapixels.`
     );
   }
   return { width, height, hasAlpha: meta.hasAlpha ?? false, format: meta.format };
@@ -438,7 +430,7 @@ export function checkOutputSize(width: number, height: number, limit: ToolLimit)
   const maxPixels = limit.maxPixels ?? Infinity;
   if (width > maxSide || height > maxSide || width * height > maxPixels) {
     throw new ToolLimitError(
-      `The result would be ${Math.round(width)} × ${Math.round(height)}. The maximum is ${maxSide} px per side and ${maxPixels / 1e6} megapixels.`,
+      `The result would be ${Math.round(width)} × ${Math.round(height)}. The maximum is ${maxSide} px per side and ${maxPixels / 1e6} megapixels.`
     );
   }
 }
@@ -450,7 +442,7 @@ export function checkOutputSize(width: number, height: number, limit: ToolLimit)
  * directory, so a small zip bomb is never decompressed. Returns false when it isn't a zip.
  */
 export async function checkZip(buffer: Buffer, limit: ToolLimit): Promise<boolean> {
-  const JSZip = (await import("jszip")).default;
+  const JSZip = (await import('jszip')).default;
   let zip: Awaited<ReturnType<typeof JSZip.loadAsync>>;
   try {
     zip = await JSZip.loadAsync(buffer);
@@ -460,14 +452,11 @@ export async function checkZip(buffer: Buffer, limit: ToolLimit): Promise<boolea
   let total = 0;
   zip.forEach((_, entry) => {
     // JSZip reads sizes from the zip's directory without inflating anything.
-    total +=
-      (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0;
+    total += (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0;
   });
   const maxBytes = limit.maxUnzippedBytes ?? Infinity;
   if (total > maxBytes) {
-    throw new ToolLimitError(
-      `This document unpacks to ${mb(total)}. The maximum is ${mb(maxBytes)}.`,
-    );
+    throw new ToolLimitError(`This document unpacks to ${mb(total)}. The maximum is ${mb(maxBytes)}.`);
   }
   return true;
 }
@@ -478,14 +467,13 @@ export async function checkZip(buffer: Buffer, limit: ToolLimit): Promise<boolea
  * Reads a fetched response as text, up to `maxBytes`. With `truncate`, a longer body is cut there
  * (enough for a page's head and links); otherwise it is refused.
  */
-export async function readTextLimited(res: Response, maxBytes: number, truncate = false) {
-  const declared = Number(res.headers.get("content-length") ?? NaN);
+export async function readTextLimited(res: { headers: Pick<Headers, 'get'>; body: ByteStream | null }, maxBytes: number, truncate = false) {
+  const declared = Number(res.headers.get('content-length') ?? NaN);
   if (!truncate && declared > maxBytes) {
     await res.body?.cancel().catch(() => {});
     throw new ToolLimitError(`The response is larger than ${mb(maxBytes)}.`);
   }
   const { bytes, truncated } = await readStream(res.body, maxBytes);
-  if (truncated && !truncate)
-    throw new ToolLimitError(`The response is larger than ${mb(maxBytes)}.`);
+  if (truncated && !truncate) throw new ToolLimitError(`The response is larger than ${mb(maxBytes)}.`);
   return new TextDecoder().decode(bytes);
 }

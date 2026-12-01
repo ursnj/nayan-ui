@@ -1,29 +1,29 @@
-"use client";
+'use client';
 
-import { useState, useMemo, useCallback } from "react";
-import { ClipboardCopy, Trash2 } from "lucide-react";
-import { NButton, NTextarea, NCard, showToast } from "@nayan-ui/react";
+import { useState, useMemo, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2 } from '@/design/Icons';
+import { NButton, NTextarea, NCard, showToast } from '@/components/ui';
 
 const toSlug = (s: string): string =>
   s
     .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s-]/g, "")
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
     .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 const SlugGenerator = () => {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
 
   const slug = useMemo(() => toSlug(input), [input]);
 
   const copy = useCallback(() => {
     if (!slug) return;
     navigator.clipboard.writeText(slug);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [slug]);
 
   return (
@@ -35,7 +35,7 @@ const SlugGenerator = () => {
             Copy Slug
           </NButton>
         )}
-        <NButton isOutline onClick={() => setInput("")}>
+        <NButton isOutline onClick={() => setInput('')}>
           <Trash2 className="mr-2 h-4 w-4" />
           Clear
         </NButton>
@@ -52,9 +52,7 @@ const SlugGenerator = () => {
       {slug && (
         <NCard className="mt-4 p-4">
           <label className="mb-1.5 block text-sm font-medium">Generated Slug</label>
-          <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-sm text-foreground">
-            {slug}
-          </code>
+          <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-sm text-foreground">{slug}</code>
         </NCard>
       )}
     </div>

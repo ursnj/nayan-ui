@@ -1,19 +1,19 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { ClipboardCopy, Minimize2, Trash2 } from "lucide-react";
-import { NButton, NBadge, NAlert, AlertTypes, showToast } from "@nayan-ui/react";
-import XmlMonacoEditor from "./XmlMonacoEditor";
-import { minifyXml, parseXml } from "./xmlHelpers";
+import { useCallback, useState } from 'react';
+import { Copy as ClipboardCopy, Minimize2, Trash2 } from '@/design/Icons';
+import { NButton, NBadge, NAlert, AlertTypes, showToast } from '@/components/ui';
+import XmlMonacoEditor from './XmlMonacoEditor';
+import { minifyXml, parseXml } from './xmlHelpers';
 
 const XmlMinifier = () => {
-  const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [error, setError] = useState("");
+  const [input, setInput] = useState('');
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
   const [stats, setStats] = useState<{ original: number; minified: number } | null>(null);
 
   const minify = useCallback(() => {
-    setError("");
+    setError('');
     if (!input.trim()) return;
     try {
       parseXml(input);
@@ -21,8 +21,8 @@ const XmlMinifier = () => {
       setOutput(minified);
       setStats({ original: new Blob([input]).size, minified: new Blob([minified]).size });
     } catch (e: any) {
-      setError(e.message || "Invalid XML");
-      setOutput("");
+      setError(e.message || 'Invalid XML');
+      setOutput('');
       setStats(null);
     }
   }, [input]);
@@ -30,7 +30,7 @@ const XmlMinifier = () => {
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   return (
@@ -49,9 +49,9 @@ const XmlMinifier = () => {
         <NButton
           isOutline
           onClick={() => {
-            setInput("");
-            setOutput("");
-            setError("");
+            setInput('');
+            setOutput('');
+            setError('');
             setStats(null);
           }}
         >
@@ -72,9 +72,7 @@ const XmlMinifier = () => {
         )}
       </div>
 
-      {error && (
-        <NAlert type={AlertTypes.ERROR} title="Invalid XML" message={error} className="mb-4" />
-      )}
+      {error && <NAlert type={AlertTypes.ERROR} title="Invalid XML" message={error} className="mb-4" />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <XmlMonacoEditor label="Input XML" value={input} onChange={setInput} />

@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import { useState, useMemo, useCallback } from "react";
-import { ClipboardCopy, Trash2, Search } from "lucide-react";
-import { NButton, NTextarea, NInput, NCard, showToast } from "@nayan-ui/react";
+import { useState, useMemo, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2, Search } from '@/design/Icons';
+import { NButton, NTextarea, NInput, NCard, showToast } from '@/components/ui';
 
 function queryJsonPath(obj: any, path: string): any[] {
   const parts = path
-    .replace(/^\$\.?/, "")
+    .replace(/^\$\.?/, '')
     .split(/\.|\[(\d+|\*)\]/)
-    .filter((p) => p !== "" && p !== undefined);
+    .filter((p) => p !== '' && p !== undefined);
 
   if (parts.length === 0) return [obj];
 
@@ -17,13 +17,13 @@ function queryJsonPath(obj: any, path: string): any[] {
     const next: any[] = [];
     for (const item of current) {
       if (item == null) continue;
-      if (part === "*") {
+      if (part === '*') {
         if (Array.isArray(item)) next.push(...item);
-        else if (typeof item === "object") next.push(...Object.values(item));
+        else if (typeof item === 'object') next.push(...Object.values(item));
       } else if (/^\d+$/.test(part)) {
         const idx = parseInt(part, 10);
         if (Array.isArray(item) && idx < item.length) next.push(item[idx]);
-      } else if (typeof item === "object" && part in item) {
+      } else if (typeof item === 'object' && part in item) {
         next.push(item[part]);
       }
     }
@@ -32,13 +32,13 @@ function queryJsonPath(obj: any, path: string): any[] {
   return current;
 }
 
-function getAllPaths(obj: any, prefix = "$"): string[] {
+function getAllPaths(obj: any, prefix = '$'): string[] {
   const paths: string[] = [prefix];
   if (Array.isArray(obj)) {
     obj.forEach((item, i) => {
       paths.push(...getAllPaths(item, `${prefix}[${i}]`));
     });
-  } else if (obj && typeof obj === "object") {
+  } else if (obj && typeof obj === 'object') {
     for (const key of Object.keys(obj)) {
       paths.push(...getAllPaths(obj[key], `${prefix}.${key}`));
     }
@@ -47,15 +47,15 @@ function getAllPaths(obj: any, prefix = "$"): string[] {
 }
 
 const JsonPathFinder = () => {
-  const [input, setInput] = useState("");
-  const [path, setPath] = useState("$");
+  const [input, setInput] = useState('');
+  const [path, setPath] = useState('$');
 
   const parsed = useMemo(() => {
     if (!input.trim()) return null;
     try {
-      return { data: JSON.parse(input), error: "" };
+      return { data: JSON.parse(input), error: '' };
     } catch (e: any) {
-      return { data: null, error: e.message || "Invalid JSON" };
+      return { data: null, error: e.message || 'Invalid JSON' };
     }
   }, [input]);
 
@@ -69,7 +69,7 @@ const JsonPathFinder = () => {
     if (!parsed?.data || !path) return null;
     try {
       const values = queryJsonPath(parsed.data, path);
-      return { values, error: "" };
+      return { values, error: '' };
     } catch (e: any) {
       return { values: [], error: e.message };
     }
@@ -77,7 +77,7 @@ const JsonPathFinder = () => {
 
   const copy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, []);
 
   return (
@@ -86,8 +86,8 @@ const JsonPathFinder = () => {
         <NButton
           isOutline
           onClick={() => {
-            setInput("");
-            setPath("$");
+            setInput('');
+            setPath('$');
           }}
         >
           <Trash2 className="mr-2 h-4 w-4" />
@@ -108,13 +108,7 @@ const JsonPathFinder = () => {
       {parsed?.data && (
         <>
           <div className="mt-4 flex items-end gap-3">
-            <NInput
-              label="JSON Path"
-              className="flex-1"
-              value={path}
-              onChange={(e) => setPath(e.target.value)}
-              placeholder="$.users[0].name"
-            />
+            <NInput label="JSON Path" className="flex-1" value={path} onChange={(e) => setPath(e.target.value)} placeholder="$.users[0].name" />
             <Search className="mb-2 h-5 w-5 text-muted" />
           </div>
 
@@ -122,19 +116,11 @@ const JsonPathFinder = () => {
             <NCard className="mt-4 p-4">
               <div className="mb-1.5 flex items-center justify-between">
                 <label className="text-sm font-medium">
-                  {result.values.length} Result{result.values.length !== 1 ? "s" : ""}
+                  {result.values.length} Result{result.values.length !== 1 ? 's' : ''}
                 </label>
                 <NButton
                   isOutline
-                  onClick={() =>
-                    copy(
-                      JSON.stringify(
-                        result.values.length === 1 ? result.values[0] : result.values,
-                        null,
-                        2,
-                      ),
-                    )
-                  }
+                  onClick={() => copy(JSON.stringify(result.values.length === 1 ? result.values[0] : result.values, null, 2))}
                   className="h-7 px-2 text-xs"
                 >
                   <ClipboardCopy className="mr-1 h-3 w-3" />
@@ -142,24 +128,18 @@ const JsonPathFinder = () => {
                 </NButton>
               </div>
               <pre className="max-h-[300px] overflow-auto whitespace-pre-wrap rounded-lg bg-default/30 p-3 font-mono text-sm text-foreground">
-                {JSON.stringify(
-                  result.values.length === 1 ? result.values[0] : result.values,
-                  null,
-                  2,
-                )}
+                {JSON.stringify(result.values.length === 1 ? result.values[0] : result.values, null, 2)}
               </pre>
             </NCard>
           )}
 
           {result?.error && <p className="mt-2 text-sm text-danger">{result.error}</p>}
-          {result && !result.error && result.values.length === 0 && (
-            <p className="mt-2 text-sm text-muted">No matches found for this path.</p>
-          )}
+          {result && !result.error && result.values.length === 0 && <p className="mt-2 text-sm text-muted">No matches found for this path.</p>}
 
           <NCard className="mt-4 p-4">
             <label className="mb-1.5 block text-sm font-medium">
               Available Paths ({allPaths.length}
-              {allPaths.length >= 500 ? "+" : ""})
+              {allPaths.length >= 500 ? '+' : ''})
             </label>
             <div className="max-h-[200px] overflow-auto rounded-lg bg-default/30 p-3">
               {allPaths.map((p, i) => (

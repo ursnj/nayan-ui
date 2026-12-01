@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { ClipboardCopy, Download, FileText, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NBadge, NTextarea, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Copy as ClipboardCopy, Download, FileText, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NBadge, NTextarea, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const formatSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
@@ -14,13 +14,13 @@ const formatSize = (bytes: number) => {
 const PdfToText = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState('');
   const [processing, setProcessing] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   const handleFile = useCallback((f: File) => {
     setFile(f);
-    setText("");
+    setText('');
   }, []);
 
   const extract = useCallback(async () => {
@@ -28,16 +28,16 @@ const PdfToText = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      const res = await toolFetch("/api/pdf-tools/pdf-to-text", { method: "POST", body: form });
+      form.append('file', file);
+      const res = await toolFetch('/api/pdf-tools/pdf-to-text', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Text extraction failed" }));
+        const data = await res.json().catch(() => ({ error: 'Text extraction failed' }));
         throw new Error(data.error);
       }
       const content = await res.text();
       setText(content);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Text extraction failed");
+      showToast(err instanceof Error ? err.message : 'Text extraction failed');
     } finally {
       setProcessing(false);
     }
@@ -45,30 +45,30 @@ const PdfToText = () => {
 
   const copy = useCallback(() => {
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [text]);
 
   const download = useCallback(() => {
     if (!text) return;
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `${file?.name.replace(/\.[^.]+$/, "") || "document"}.txt`;
+    a.download = `${file?.name.replace(/\.[^.]+$/, '') || 'document'}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   }, [text, file]);
 
   const clear = useCallback(() => {
     setFile(null);
-    setText("");
+    setText('');
   }, []);
 
   return (
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -79,10 +79,10 @@ const PdfToText = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -92,7 +92,7 @@ const PdfToText = () => {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) handleFile(f);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </NCard>
@@ -133,14 +133,7 @@ const PdfToText = () => {
             </NButton>
           </div>
 
-          {text && (
-            <NTextarea
-              label="Extracted Text"
-              value={text}
-              isReadOnly
-              textareaClassName="h-[400px] resize-none font-mono text-sm"
-            />
-          )}
+          {text && <NTextarea label="Extracted Text" value={text} isReadOnly textareaClassName="h-[400px] resize-none font-mono text-sm" />}
         </>
       )}
     </div>

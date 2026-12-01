@@ -1,73 +1,73 @@
-"use client";
+'use client';
 
-import { useState, useCallback } from "react";
-import { ClipboardCopy, Trash2, ArrowDownUp } from "lucide-react";
-import { NButton, NCard, NTextarea, showToast } from "@nayan-ui/react";
+import { useState, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2, ArrowUpDown as ArrowDownUp } from '@/design/Icons';
+import { NButton, NCard, NTextarea, showToast } from '@/components/ui';
 
 const UrlEncoderDecoder = () => {
-  const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [mode, setMode] = useState<"encode" | "decode">("encode");
-  const [error, setError] = useState("");
+  const [input, setInput] = useState('');
+  const [output, setOutput] = useState('');
+  const [mode, setMode] = useState<'encode' | 'decode'>('encode');
+  const [error, setError] = useState('');
 
   const encode = useCallback(() => {
-    setError("");
+    setError('');
     try {
       setOutput(encodeURIComponent(input));
-      setMode("encode");
+      setMode('encode');
     } catch (err: any) {
-      setError("Failed to encode: " + err.message);
+      setError('Failed to encode: ' + err.message);
     }
   }, [input]);
 
   const encodeUri = useCallback(() => {
-    setError("");
+    setError('');
     try {
       setOutput(encodeURI(input));
-      setMode("encode");
+      setMode('encode');
     } catch (err: any) {
-      setError("Failed to encode: " + err.message);
+      setError('Failed to encode: ' + err.message);
     }
   }, [input]);
 
   const decode = useCallback(() => {
-    setError("");
+    setError('');
     try {
       setOutput(decodeURIComponent(input));
-      setMode("decode");
+      setMode('decode');
     } catch (err: any) {
-      setError("Failed to decode: " + err.message);
+      setError('Failed to decode: ' + err.message);
     }
   }, [input]);
 
   const decodeUri = useCallback(() => {
-    setError("");
+    setError('');
     try {
       setOutput(decodeURI(input));
-      setMode("decode");
+      setMode('decode');
     } catch (err: any) {
-      setError("Failed to decode: " + err.message);
+      setError('Failed to decode: ' + err.message);
     }
   }, [input]);
 
   const swap = useCallback(() => {
     setInput(output);
-    setOutput("");
-    setError("");
+    setOutput('');
+    setError('');
   }, [output]);
 
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard
       .writeText(output)
-      .then(() => showToast("Copied to clipboard"))
-      .catch(() => showToast("Failed to copy to clipboard"));
+      .then(() => showToast('Copied to clipboard'))
+      .catch(() => showToast('Failed to copy to clipboard'));
   }, [output]);
 
   const clear = useCallback(() => {
-    setInput("");
-    setOutput("");
-    setError("");
+    setInput('');
+    setOutput('');
+    setError('');
   }, []);
 
   return (
@@ -111,9 +111,7 @@ const UrlEncoderDecoder = () => {
 
       {output && (
         <NCard className="p-4">
-          <label className="mb-1.5 block text-sm font-medium">
-            {mode === "encode" ? "Encoded" : "Decoded"} Result
-          </label>
+          <label className="mb-1.5 block text-sm font-medium">{mode === 'encode' ? 'Encoded' : 'Decoded'} Result</label>
           <pre className="max-h-[300px] overflow-auto whitespace-pre-wrap break-all rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">
             {output}
           </pre>

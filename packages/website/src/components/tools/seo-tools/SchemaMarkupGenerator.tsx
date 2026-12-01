@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
-import { useCallback, useMemo, useState } from "react";
-import { Braces, ClipboardCopy, Plus, Trash2 } from "lucide-react";
-import { NButton, NCard, NCheck, NInput, NSelect, NTextarea, showToast } from "@nayan-ui/react";
-import type { ReactSelectOption } from "@nayan-ui/react";
+import { useCallback, useMemo, useState } from 'react';
+import { Braces, Copy as ClipboardCopy, Plus, Trash2 } from '@/design/Icons';
+import { NButton, NCard, NCheck, NInput, NSelect, NTextarea, showToast } from '@/components/ui';
+import type { ReactSelectOption } from '@/components/ui';
 
-type SchemaType = "FAQPage" | "Article" | "Product" | "LocalBusiness" | "BreadcrumbList";
+type SchemaType = 'FAQPage' | 'Article' | 'Product' | 'LocalBusiness' | 'BreadcrumbList';
 
 const TYPE_OPTIONS: ReactSelectOption[] = [
-  { label: "FAQ Page", value: "FAQPage" },
-  { label: "Article", value: "Article" },
-  { label: "Product", value: "Product" },
-  { label: "Local Business", value: "LocalBusiness" },
-  { label: "Breadcrumb List", value: "BreadcrumbList" },
+  { label: 'FAQ Page', value: 'FAQPage' },
+  { label: 'Article', value: 'Article' },
+  { label: 'Product', value: 'Product' },
+  { label: 'Local Business', value: 'LocalBusiness' },
+  { label: 'Breadcrumb List', value: 'BreadcrumbList' }
 ];
 
 interface QA {
@@ -24,8 +24,8 @@ interface Crumb {
   url: string;
 }
 
-const emptyQA = (): QA => ({ question: "", answer: "" });
-const emptyCrumb = (): Crumb => ({ name: "", url: "" });
+const emptyQA = (): QA => ({ question: '', answer: '' });
+const emptyCrumb = (): Crumb => ({ name: '', url: '' });
 
 const SchemaMarkupGenerator = () => {
   const [type, setType] = useState<ReactSelectOption>(TYPE_OPTIONS[0]);
@@ -35,27 +35,27 @@ const SchemaMarkupGenerator = () => {
   const [faqItems, setFaqItems] = useState<QA[]>([emptyQA(), emptyQA()]);
 
   // Article
-  const [headline, setHeadline] = useState("");
-  const [authorName, setAuthorName] = useState("");
-  const [datePublished, setDatePublished] = useState("");
-  const [articleImage, setArticleImage] = useState("");
+  const [headline, setHeadline] = useState('');
+  const [authorName, setAuthorName] = useState('');
+  const [datePublished, setDatePublished] = useState('');
+  const [articleImage, setArticleImage] = useState('');
 
   // Product
-  const [productName, setProductName] = useState("");
-  const [productImage, setProductImage] = useState("");
-  const [price, setPrice] = useState("");
-  const [priceCurrency, setPriceCurrency] = useState("USD");
-  const [ratingValue, setRatingValue] = useState("");
-  const [reviewCount, setReviewCount] = useState("");
+  const [productName, setProductName] = useState('');
+  const [productImage, setProductImage] = useState('');
+  const [price, setPrice] = useState('');
+  const [priceCurrency, setPriceCurrency] = useState('USD');
+  const [ratingValue, setRatingValue] = useState('');
+  const [reviewCount, setReviewCount] = useState('');
 
   // LocalBusiness
-  const [businessName, setBusinessName] = useState("");
-  const [streetAddress, setStreetAddress] = useState("");
-  const [addressLocality, setAddressLocality] = useState("");
-  const [addressRegion, setAddressRegion] = useState("");
-  const [postalCode, setPostalCode] = useState("");
-  const [addressCountry, setAddressCountry] = useState("");
-  const [telephone, setTelephone] = useState("");
+  const [businessName, setBusinessName] = useState('');
+  const [streetAddress, setStreetAddress] = useState('');
+  const [addressLocality, setAddressLocality] = useState('');
+  const [addressRegion, setAddressRegion] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [addressCountry, setAddressCountry] = useState('');
+  const [telephone, setTelephone] = useState('');
 
   // BreadcrumbList
   const [crumbs, setCrumbs] = useState<Crumb[]>([emptyCrumb(), emptyCrumb()]);
@@ -63,63 +63,62 @@ const SchemaMarkupGenerator = () => {
   const schemaType = type.value as SchemaType;
 
   const jsonLd = useMemo(() => {
-    const base: Record<string, unknown> = { "@context": "https://schema.org", "@type": schemaType };
+    const base: Record<string, unknown> = { '@context': 'https://schema.org', '@type': schemaType };
 
-    if (schemaType === "FAQPage") {
+    if (schemaType === 'FAQPage') {
       const mainEntity = faqItems
         .filter((qa) => qa.question.trim() && qa.answer.trim())
         .map((qa) => ({
-          "@type": "Question",
+          '@type': 'Question',
           name: qa.question.trim(),
-          acceptedAnswer: { "@type": "Answer", text: qa.answer.trim() },
+          acceptedAnswer: { '@type': 'Answer', text: qa.answer.trim() }
         }));
       return { ...base, mainEntity };
     }
 
-    if (schemaType === "Article") {
+    if (schemaType === 'Article') {
       const obj: Record<string, unknown> = {};
       if (headline) obj.headline = headline;
-      if (authorName) obj.author = { "@type": "Person", name: authorName };
+      if (authorName) obj.author = { '@type': 'Person', name: authorName };
       if (datePublished) obj.datePublished = datePublished;
       if (articleImage) obj.image = articleImage;
       return { ...base, ...obj };
     }
 
-    if (schemaType === "Product") {
+    if (schemaType === 'Product') {
       const obj: Record<string, unknown> = {};
       if (productName) obj.name = productName;
       if (productImage) obj.image = productImage;
       if (price || priceCurrency) {
         obj.offers = {
-          "@type": "Offer",
+          '@type': 'Offer',
           price: price || undefined,
           priceCurrency: priceCurrency || undefined,
-          availability: "https://schema.org/InStock",
+          availability: 'https://schema.org/InStock'
         };
       }
       if (ratingValue && reviewCount) {
         obj.aggregateRating = {
-          "@type": "AggregateRating",
+          '@type': 'AggregateRating',
           ratingValue,
-          reviewCount,
+          reviewCount
         };
       }
       return { ...base, ...obj };
     }
 
-    if (schemaType === "LocalBusiness") {
+    if (schemaType === 'LocalBusiness') {
       const obj: Record<string, unknown> = {};
       if (businessName) obj.name = businessName;
-      const hasAddress =
-        streetAddress || addressLocality || addressRegion || postalCode || addressCountry;
+      const hasAddress = streetAddress || addressLocality || addressRegion || postalCode || addressCountry;
       if (hasAddress) {
         obj.address = {
-          "@type": "PostalAddress",
+          '@type': 'PostalAddress',
           streetAddress: streetAddress || undefined,
           addressLocality: addressLocality || undefined,
           addressRegion: addressRegion || undefined,
           postalCode: postalCode || undefined,
-          addressCountry: addressCountry || undefined,
+          addressCountry: addressCountry || undefined
         };
       }
       if (telephone) obj.telephone = telephone;
@@ -130,10 +129,10 @@ const SchemaMarkupGenerator = () => {
     const itemListElement = crumbs
       .filter((c) => c.name.trim())
       .map((c, i) => ({
-        "@type": "ListItem",
+        '@type': 'ListItem',
         position: i + 1,
         name: c.name.trim(),
-        item: c.url.trim() || undefined,
+        item: c.url.trim() || undefined
       }));
     return { ...base, itemListElement };
   }, [
@@ -156,7 +155,7 @@ const SchemaMarkupGenerator = () => {
     postalCode,
     addressCountry,
     telephone,
-    crumbs,
+    crumbs
   ]);
 
   const output = useMemo(() => {
@@ -167,8 +166,8 @@ const SchemaMarkupGenerator = () => {
   const copy = useCallback(() => {
     navigator.clipboard
       .writeText(output)
-      .then(() => showToast("Schema markup copied to clipboard"))
-      .catch(() => showToast("Failed to copy to clipboard"));
+      .then(() => showToast('Schema markup copied to clipboard'))
+      .catch(() => showToast('Failed to copy to clipboard'));
   }, [output]);
 
   return (
@@ -185,7 +184,7 @@ const SchemaMarkupGenerator = () => {
           isSearchable={false}
         />
 
-        {schemaType === "FAQPage" && (
+        {schemaType === 'FAQPage' && (
           <div className="space-y-3">
             {faqItems.map((qa, i) => (
               <NCard key={i} className="space-y-2 p-3">
@@ -205,25 +204,13 @@ const SchemaMarkupGenerator = () => {
                 <NInput
                   className="mb-0"
                   value={qa.question}
-                  onChange={(e) =>
-                    setFaqItems((items) =>
-                      items.map((item, idx) =>
-                        idx === i ? { ...item, question: e.target.value } : item,
-                      ),
-                    )
-                  }
+                  onChange={(e) => setFaqItems((items) => items.map((item, idx) => (idx === i ? { ...item, question: e.target.value } : item)))}
                   placeholder="What is your return policy?"
                 />
                 <NTextarea
                   className="mb-0"
                   value={qa.answer}
-                  onChange={(e) =>
-                    setFaqItems((items) =>
-                      items.map((item, idx) =>
-                        idx === i ? { ...item, answer: e.target.value } : item,
-                      ),
-                    )
-                  }
+                  onChange={(e) => setFaqItems((items) => items.map((item, idx) => (idx === i ? { ...item, answer: e.target.value } : item)))}
                   placeholder="We accept returns within 30 days of purchase."
                   textareaClassName="h-[60px] resize-none text-sm"
                 />
@@ -236,7 +223,7 @@ const SchemaMarkupGenerator = () => {
           </div>
         )}
 
-        {schemaType === "Article" && (
+        {schemaType === 'Article' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <NInput
               label="Headline"
@@ -245,13 +232,7 @@ const SchemaMarkupGenerator = () => {
               onChange={(e) => setHeadline(e.target.value)}
               placeholder="10 Tips for Better SEO"
             />
-            <NInput
-              label="Author Name"
-              className="mb-0"
-              value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
-              placeholder="Jane Doe"
-            />
+            <NInput label="Author Name" className="mb-0" value={authorName} onChange={(e) => setAuthorName(e.target.value)} placeholder="Jane Doe" />
             <NInput
               label="Date Published"
               className="mb-0"
@@ -269,7 +250,7 @@ const SchemaMarkupGenerator = () => {
           </div>
         )}
 
-        {schemaType === "Product" && (
+        {schemaType === 'Product' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <NInput
               label="Product Name"
@@ -285,20 +266,8 @@ const SchemaMarkupGenerator = () => {
               onChange={(e) => setProductImage(e.target.value)}
               placeholder="https://example.com/product.jpg"
             />
-            <NInput
-              label="Price"
-              className="mb-0"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="99.99"
-            />
-            <NInput
-              label="Currency"
-              className="mb-0"
-              value={priceCurrency}
-              onChange={(e) => setPriceCurrency(e.target.value)}
-              placeholder="USD"
-            />
+            <NInput label="Price" className="mb-0" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="99.99" />
+            <NInput label="Currency" className="mb-0" value={priceCurrency} onChange={(e) => setPriceCurrency(e.target.value)} placeholder="USD" />
             <NInput
               label="Rating Value (optional)"
               className="mb-0"
@@ -316,7 +285,7 @@ const SchemaMarkupGenerator = () => {
           </div>
         )}
 
-        {schemaType === "LocalBusiness" && (
+        {schemaType === 'LocalBusiness' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <NInput
               label="Business Name"
@@ -346,31 +315,13 @@ const SchemaMarkupGenerator = () => {
               onChange={(e) => setAddressLocality(e.target.value)}
               placeholder="Springfield"
             />
-            <NInput
-              label="State/Region"
-              className="mb-0"
-              value={addressRegion}
-              onChange={(e) => setAddressRegion(e.target.value)}
-              placeholder="IL"
-            />
-            <NInput
-              label="Postal Code"
-              className="mb-0"
-              value={postalCode}
-              onChange={(e) => setPostalCode(e.target.value)}
-              placeholder="62701"
-            />
-            <NInput
-              label="Country"
-              className="mb-0"
-              value={addressCountry}
-              onChange={(e) => setAddressCountry(e.target.value)}
-              placeholder="US"
-            />
+            <NInput label="State/Region" className="mb-0" value={addressRegion} onChange={(e) => setAddressRegion(e.target.value)} placeholder="IL" />
+            <NInput label="Postal Code" className="mb-0" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} placeholder="62701" />
+            <NInput label="Country" className="mb-0" value={addressCountry} onChange={(e) => setAddressCountry(e.target.value)} placeholder="US" />
           </div>
         )}
 
-        {schemaType === "BreadcrumbList" && (
+        {schemaType === 'BreadcrumbList' && (
           <div className="space-y-3">
             {crumbs.map((c, i) => (
               <div key={i} className="flex items-end gap-2">
@@ -378,26 +329,14 @@ const SchemaMarkupGenerator = () => {
                   label={`Name ${i + 1}`}
                   className="mb-0 flex-1"
                   value={c.name}
-                  onChange={(e) =>
-                    setCrumbs((items) =>
-                      items.map((item, idx) =>
-                        idx === i ? { ...item, name: e.target.value } : item,
-                      ),
-                    )
-                  }
+                  onChange={(e) => setCrumbs((items) => items.map((item, idx) => (idx === i ? { ...item, name: e.target.value } : item)))}
                   placeholder="Home"
                 />
                 <NInput
                   label="URL"
                   className="mb-0 flex-1"
                   value={c.url}
-                  onChange={(e) =>
-                    setCrumbs((items) =>
-                      items.map((item, idx) =>
-                        idx === i ? { ...item, url: e.target.value } : item,
-                      ),
-                    )
-                  }
+                  onChange={(e) => setCrumbs((items) => items.map((item, idx) => (idx === i ? { ...item, url: e.target.value } : item)))}
                   placeholder="https://example.com/"
                 />
                 {crumbs.length > 1 && (
@@ -434,9 +373,7 @@ const SchemaMarkupGenerator = () => {
           <Braces className="h-4 w-4 text-muted" />
           <label className="block text-sm font-medium">Generated JSON-LD</label>
         </div>
-        <pre className="max-h-[400px] overflow-auto rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">
-          {output}
-        </pre>
+        <pre className="max-h-[400px] overflow-auto rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">{output}</pre>
       </NCard>
     </div>
   );

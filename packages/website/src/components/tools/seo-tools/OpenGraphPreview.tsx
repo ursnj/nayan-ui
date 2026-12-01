@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useState, useCallback, useMemo } from "react";
-import { Search, Loader2, AlertCircle } from "lucide-react";
-import { NButton, NCard, NInput, NBadge } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useState, useCallback, useMemo } from 'react';
+import { Search, LoaderCircle as Loader2, CircleAlert as AlertCircle } from '@/design/Icons';
+import { NButton, NCard, NInput, NBadge } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 interface OgData {
   url: string;
@@ -19,9 +19,9 @@ interface OgData {
 }
 
 const OpenGraphPreview = () => {
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [data, setData] = useState<OgData | null>(null);
 
   const domain = useMemo(() => {
@@ -29,29 +29,29 @@ const OpenGraphPreview = () => {
     try {
       return new URL(src).hostname;
     } catch {
-      return src || "example.com";
+      return src || 'example.com';
     }
   }, [data, url]);
 
   const fetchOg = useCallback(async () => {
     if (!url.trim() || loading) return;
     setLoading(true);
-    setError("");
+    setError('');
     setData(null);
     try {
-      const res = await toolFetch("/api/seo-tools/og-preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url.trim() }),
+      const res = await toolFetch('/api/seo-tools/og-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url.trim() })
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to fetch metadata");
+        setError(json.error || 'Failed to fetch metadata');
         return;
       }
       setData(json);
     } catch (err: any) {
-      setError(err.message || "Network error");
+      setError(err.message || 'Network error');
     } finally {
       setLoading(false);
     }
@@ -59,16 +59,16 @@ const OpenGraphPreview = () => {
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === "Enter") fetchOg();
+      if (e.key === 'Enter') fetchOg();
     },
-    [fetchOg],
+    [fetchOg]
   );
 
-  const title = data?.title || "";
-  const description = data?.description || "";
-  const image = data?.image || "";
-  const siteName = data?.siteName || "";
-  const favicon = data?.favicon || "";
+  const title = data?.title || '';
+  const description = data?.description || '';
+  const image = data?.image || '';
+  const siteName = data?.siteName || '';
+  const favicon = data?.favicon || '';
 
   return (
     <div>
@@ -82,12 +82,8 @@ const OpenGraphPreview = () => {
           placeholder="https://example.com"
         />
         <NButton onClick={fetchOg} disabled={!url.trim() || loading}>
-          {loading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Search className="mr-2 h-4 w-4" />
-          )}
-          {loading ? "Fetching…" : "Preview"}
+          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
+          {loading ? 'Fetching…' : 'Preview'}
         </NButton>
       </div>
 
@@ -133,23 +129,17 @@ const OpenGraphPreview = () => {
                       alt="OG preview"
                       className="h-full w-full object-cover"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
+                        (e.target as HTMLImageElement).style.display = 'none';
                       }}
                     />
                   </div>
                 ) : (
-                  <div className="flex aspect-[1.91/1] w-full items-center justify-center bg-default/30 text-sm text-muted">
-                    No og:image found
-                  </div>
+                  <div className="flex aspect-[1.91/1] w-full items-center justify-center bg-default/30 text-sm text-muted">No og:image found</div>
                 )}
                 <div className="space-y-1 p-3">
                   <p className="text-xs uppercase text-muted">{domain}</p>
-                  <p className="line-clamp-2 text-sm font-semibold text-foreground">
-                    {title || "No title found"}
-                  </p>
-                  <p className="line-clamp-2 text-xs text-muted">
-                    {description || "No description found"}
-                  </p>
+                  <p className="line-clamp-2 text-sm font-semibold text-foreground">{title || 'No title found'}</p>
+                  <p className="line-clamp-2 text-xs text-muted">{description || 'No description found'}</p>
                 </div>
               </NCard>
             </div>
@@ -165,22 +155,16 @@ const OpenGraphPreview = () => {
                       alt="Twitter preview"
                       className="h-full w-full object-cover"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
+                        (e.target as HTMLImageElement).style.display = 'none';
                       }}
                     />
                   </div>
                 ) : (
-                  <div className="flex aspect-[2/1] w-full items-center justify-center bg-default/30 text-sm text-muted">
-                    No twitter:image found
-                  </div>
+                  <div className="flex aspect-[2/1] w-full items-center justify-center bg-default/30 text-sm text-muted">No twitter:image found</div>
                 )}
                 <div className="space-y-0.5 p-3">
-                  <p className="line-clamp-1 text-sm font-semibold text-foreground">
-                    {title || "No title found"}
-                  </p>
-                  <p className="line-clamp-2 text-xs text-muted">
-                    {description || "No description found"}
-                  </p>
+                  <p className="line-clamp-1 text-sm font-semibold text-foreground">{title || 'No title found'}</p>
+                  <p className="line-clamp-2 text-xs text-muted">{description || 'No description found'}</p>
                   <p className="text-xs text-muted">{domain}</p>
                 </div>
               </NCard>
@@ -197,19 +181,17 @@ const OpenGraphPreview = () => {
                       alt=""
                       className="h-4 w-4 shrink-0"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
+                        (e.target as HTMLImageElement).style.display = 'none';
                       }}
                     />
                   )}
                   <p className="truncate text-xs text-muted">{data.canonical || data.url}</p>
                 </div>
                 <p className="mt-0.5 line-clamp-1 text-base font-medium text-accent">
-                  {title || "No title found"}
-                  {siteName ? ` — ${siteName}` : ""}
+                  {title || 'No title found'}
+                  {siteName ? ` — ${siteName}` : ''}
                 </p>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
-                  {description || "No description found"}
-                </p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{description || 'No description found'}</p>
               </NCard>
             </div>
 
@@ -220,12 +202,8 @@ const OpenGraphPreview = () => {
                 <div className="w-1 shrink-0 bg-accent" />
                 <div className="flex-1 p-3">
                   <p className="text-xs font-semibold text-muted">{siteName || domain}</p>
-                  <p className="mt-0.5 line-clamp-1 text-sm font-semibold text-accent">
-                    {title || "No title found"}
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-xs text-muted">
-                    {description || "No description found"}
-                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-sm font-semibold text-accent">{title || 'No title found'}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-muted">{description || 'No description found'}</p>
                   {image && (
                     <div className="mt-2 aspect-[1.91/1] max-h-[120px] w-auto overflow-hidden rounded">
                       <img
@@ -233,7 +211,7 @@ const OpenGraphPreview = () => {
                         alt="Slack preview"
                         className="h-full w-full object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = "none";
+                          (e.target as HTMLImageElement).style.display = 'none';
                         }}
                       />
                     </div>

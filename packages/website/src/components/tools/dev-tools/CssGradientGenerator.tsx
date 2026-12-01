@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useCallback, useMemo, useState } from "react";
-import { ClipboardCopy, Plus, Trash2 } from "lucide-react";
-import { NButton, NCard, NSlider, showToast } from "@nayan-ui/react";
+import { useCallback, useMemo, useState } from 'react';
+import { Copy as ClipboardCopy, Plus, Trash2 } from '@/design/Icons';
+import { NButton, NCard, NSlider, showToast } from '@/components/ui';
 
 interface Stop {
   id: string;
@@ -14,33 +14,28 @@ let nextId = 0;
 const makeId = () => `stop-${nextId++}`;
 
 const DEFAULT_STOPS: Stop[] = [
-  { id: makeId(), color: "#3b82f6", pos: 0 },
-  { id: makeId(), color: "#8b5cf6", pos: 100 },
+  { id: makeId(), color: '#3b82f6', pos: 0 },
+  { id: makeId(), color: '#8b5cf6', pos: 100 }
 ];
 
 const CssGradientGenerator = () => {
-  const [type, setType] = useState<"linear" | "radial">("linear");
+  const [type, setType] = useState<'linear' | 'radial'>('linear');
   const [angle, setAngle] = useState(90);
   const [stops, setStops] = useState<Stop[]>(DEFAULT_STOPS);
 
   const sortedStops = useMemo(() => [...stops].sort((a, b) => a.pos - b.pos), [stops]);
 
   const gradient = useMemo(() => {
-    const stopList = sortedStops.map((s) => `${s.color} ${s.pos}%`).join(", ");
-    return type === "linear"
-      ? `linear-gradient(${angle}deg, ${stopList})`
-      : `radial-gradient(circle, ${stopList})`;
+    const stopList = sortedStops.map((s) => `${s.color} ${s.pos}%`).join(', ');
+    return type === 'linear' ? `linear-gradient(${angle}deg, ${stopList})` : `radial-gradient(circle, ${stopList})`;
   }, [type, angle, sortedStops]);
 
   const addStop = useCallback(() => {
     setStops((prev) => {
       if (prev.length >= 6) return prev;
       const positions = prev.map((s) => s.pos).sort((a, b) => a - b);
-      const mid =
-        positions.length >= 2
-          ? Math.round((positions[0] + positions[positions.length - 1]) / 2)
-          : 50;
-      return [...prev, { id: makeId(), color: "#ffffff", pos: mid }];
+      const mid = positions.length >= 2 ? Math.round((positions[0] + positions[positions.length - 1]) / 2) : 50;
+      return [...prev, { id: makeId(), color: '#ffffff', pos: mid }];
     });
   }, []);
 
@@ -55,32 +50,22 @@ const CssGradientGenerator = () => {
   const copy = useCallback(() => {
     const css = `background: ${gradient};`;
     navigator.clipboard.writeText(css);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [gradient]);
 
   return (
     <div>
       <NCard className="mb-4 p-4">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <NButton isOutline={type !== "linear"} onClick={() => setType("linear")}>
+          <NButton isOutline={type !== 'linear'} onClick={() => setType('linear')}>
             Linear
           </NButton>
-          <NButton isOutline={type !== "radial"} onClick={() => setType("radial")}>
+          <NButton isOutline={type !== 'radial'} onClick={() => setType('radial')}>
             Radial
           </NButton>
         </div>
 
-        {type === "linear" && (
-          <NSlider
-            label="Angle"
-            value={angle}
-            min={0}
-            max={360}
-            step={1}
-            showOutput
-            onChange={setAngle}
-          />
-        )}
+        {type === 'linear' && <NSlider label="Angle" value={angle} min={0} max={360} step={1} showOutput onChange={setAngle} />}
 
         <div className="mt-4 space-y-3">
           {stops.map((stop) => (
@@ -103,13 +88,7 @@ const CssGradientGenerator = () => {
                   onChange={(v) => updateStop(stop.id, { pos: v })}
                 />
               </div>
-              <NButton
-                isOutline
-                onClick={() => removeStop(stop.id)}
-                disabled={stops.length <= 2}
-                className="h-9 px-2"
-                aria-label="Remove color stop"
-              >
+              <NButton isOutline onClick={() => removeStop(stop.id)} disabled={stops.length <= 2} className="h-9 px-2" aria-label="Remove color stop">
                 <Trash2 className="h-4 w-4" />
               </NButton>
             </div>
@@ -122,10 +101,7 @@ const CssGradientGenerator = () => {
         </NButton>
       </NCard>
 
-      <div
-        className="mb-4 h-32 w-full rounded-lg border border-default"
-        style={{ backgroundImage: gradient }}
-      />
+      <div className="mb-4 h-32 w-full rounded-lg border border-default" style={{ backgroundImage: gradient }} />
 
       <NCard className="p-4">
         <div className="mb-1.5 flex items-center justify-between">
@@ -135,9 +111,7 @@ const CssGradientGenerator = () => {
             Copy
           </NButton>
         </div>
-        <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">
-          background: {gradient};
-        </code>
+        <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">background: {gradient};</code>
       </NCard>
     </div>
   );

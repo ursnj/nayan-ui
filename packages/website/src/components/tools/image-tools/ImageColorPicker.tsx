@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ClipboardCopy, Pipette, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, showToast } from "@nayan-ui/react";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Copy as ClipboardCopy, Pipette, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, showToast } from '@/components/ui';
 
 interface PickedColor {
   r: number;
@@ -10,8 +10,7 @@ interface PickedColor {
   b: number;
 }
 
-const toHex = ({ r, g, b }: PickedColor) =>
-  `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+const toHex = ({ r, g, b }: PickedColor) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
 const toRgbString = ({ r, g, b }: PickedColor) => `rgb(${r}, ${g}, ${b})`;
 
@@ -71,7 +70,7 @@ function extractPalette(data: Uint8ClampedArray, count: number): PickedColor[] {
     .map(({ sum, n }) => ({
       r: Math.round(sum.r / n),
       g: Math.round(sum.g / n),
-      b: Math.round(sum.b / n),
+      b: Math.round(sum.b / n)
     }));
 }
 
@@ -85,8 +84,8 @@ const ImageColorPicker = () => {
   const imageUrlRef = useRef<string | null>(null);
 
   const handleFile = useCallback((file: File) => {
-    if (!file.type.startsWith("image/")) {
-      showToast("Please select an image file");
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select an image file');
       return;
     }
     const img = new Image();
@@ -95,7 +94,7 @@ const ImageColorPicker = () => {
       setImage(img);
       setPicked(null);
     };
-    img.onerror = () => showToast("Failed to load image");
+    img.onerror = () => showToast('Failed to load image');
     img.src = url;
     if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current);
     imageUrlRef.current = url;
@@ -113,7 +112,7 @@ const ImageColorPicker = () => {
     const scale = Math.min(1, 700 / image.naturalWidth);
     canvas.width = Math.round(image.naturalWidth * scale);
     canvas.height = Math.round(image.naturalHeight * scale);
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
 
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -126,14 +125,14 @@ const ImageColorPicker = () => {
     const rect = canvas.getBoundingClientRect();
     const x = Math.floor(((e.clientX - rect.left) / rect.width) * canvas.width);
     const y = Math.floor(((e.clientY - rect.top) / rect.height) * canvas.height);
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     const [r, g, b] = ctx.getImageData(x, y, 1, 1).data;
     setPicked({ r, g, b });
   }, []);
 
   const copy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, []);
 
   const clear = useCallback(() => {
@@ -148,7 +147,7 @@ const ImageColorPicker = () => {
     <div>
       {!image ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -162,7 +161,7 @@ const ImageColorPicker = () => {
             if (f) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop an image here or click to upload</p>
           <input
             ref={inputRef}
@@ -189,24 +188,17 @@ const ImageColorPicker = () => {
           </div>
 
           <NCard className="mb-5 overflow-auto p-2">
-            <canvas
-              ref={canvasRef}
-              onClick={handleCanvasClick}
-              className="mx-auto max-w-full cursor-crosshair"
-            />
+            <canvas ref={canvasRef} onClick={handleCanvasClick} className="mx-auto max-w-full cursor-crosshair" />
           </NCard>
 
           {picked && (
             <NCard className="mb-5 flex flex-wrap items-center gap-4 p-4">
-              <div
-                className="h-16 w-16 shrink-0 rounded-lg border border-default"
-                style={{ backgroundColor: toRgbString(picked) }}
-              />
+              <div className="h-16 w-16 shrink-0 rounded-lg border border-default" style={{ backgroundColor: toRgbString(picked) }} />
               <div className="flex flex-col gap-1.5">
                 {[
-                  { label: "HEX", value: toHex(picked) },
-                  { label: "RGB", value: toRgbString(picked) },
-                  { label: "HSL", value: toHslString(picked) },
+                  { label: 'HEX', value: toHex(picked) },
+                  { label: 'RGB', value: toRgbString(picked) },
+                  { label: 'HSL', value: toHslString(picked) }
                 ].map(({ label, value }) => (
                   <div key={label} className="flex items-center gap-2">
                     <span className="w-10 text-xs font-medium text-muted">{label}</span>
@@ -225,12 +217,7 @@ const ImageColorPicker = () => {
               <p className="mb-2 text-sm font-medium text-foreground">Dominant Palette</p>
               <div className="flex flex-wrap gap-3">
                 {palette.map((color, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => copy(toHex(color))}
-                    className="group flex flex-col items-center gap-1.5"
-                  >
+                  <button key={i} type="button" onClick={() => copy(toHex(color))} className="group flex flex-col items-center gap-1.5">
                     <div
                       className="h-14 w-14 rounded-lg border border-default transition-transform group-hover:scale-105"
                       style={{ backgroundColor: toRgbString(color) }}

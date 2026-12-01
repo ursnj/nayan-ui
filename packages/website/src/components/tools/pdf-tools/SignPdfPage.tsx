@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { signPdfTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { SignPdf } from "@/components/tools";
-import { SignPdfContent } from "./PdfToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { signPdfTags } from '@/services/Tags';
+import { SignPdfContent } from './PdfToolsContent';
+import SignPdf from './SignPdf';
 
 const SignPdfPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "Sign PDF"}>
+    <Sidebar title="Sign PDF">
       <SignPdf />
 
       <SignPdfContent />
+
+      <ToolGuide slug="sign-pdf" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={signPdfTags} />

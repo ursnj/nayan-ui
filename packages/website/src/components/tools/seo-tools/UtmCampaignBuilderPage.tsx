@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { utmCampaignBuilderTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { UtmCampaignBuilder } from "@/components/tools";
-import { UtmCampaignBuilderContent } from "./SeoToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { utmCampaignBuilderTags } from '@/services/Tags';
+import { UtmCampaignBuilderContent } from './SeoToolsContent';
+import UtmCampaignBuilder from './UtmCampaignBuilder';
 
 const UtmCampaignBuilderPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "UTM Campaign URL Builder"}>
+    <Sidebar title="UTM Campaign URL Builder">
       <UtmCampaignBuilder />
 
       <UtmCampaignBuilderContent />
+
+      <ToolGuide slug="utm-campaign-builder" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={utmCampaignBuilderTags} />

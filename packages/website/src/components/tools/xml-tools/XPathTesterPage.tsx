@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { xpathTesterTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { XPathTester } from "@/components/tools";
-import { XPathTesterContent } from "./XmlToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { xpathTesterTags } from '@/services/Tags';
+import { XPathTesterContent } from './XmlToolsContent';
+import XPathTester from './XPathTester';
 
 const XPathTesterPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "XPath Tester"}>
+    <Sidebar title="XPath Tester">
       <XPathTester />
 
       <XPathTesterContent />
+
+      <ToolGuide slug="xpath-tester" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={xpathTesterTags} />

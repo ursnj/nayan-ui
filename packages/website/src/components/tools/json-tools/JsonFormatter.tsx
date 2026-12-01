@@ -1,39 +1,39 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { ClipboardCopy, Sparkles, Trash2 } from "lucide-react";
-import { NButton, NSelect, NAlert, AlertTypes, showToast } from "@nayan-ui/react";
-import JsonMonacoEditor from "./JsonMonacoEditor";
+import { useCallback, useState } from 'react';
+import { Copy as ClipboardCopy, Sparkles, Trash2 } from '@/design/Icons';
+import { NButton, NSelect, NAlert, AlertTypes, showToast } from '@/components/ui';
+import JsonMonacoEditor from './JsonMonacoEditor';
 
 const INDENT_OPTIONS = [
-  { label: "2 spaces", value: "2" },
-  { label: "4 spaces", value: "4" },
-  { label: "1 tab", value: "tab" },
+  { label: '2 spaces', value: '2' },
+  { label: '4 spaces', value: '4' },
+  { label: '1 tab', value: 'tab' }
 ];
 
 const JsonFormatter = () => {
-  const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [error, setError] = useState("");
+  const [input, setInput] = useState('');
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
   const [indentOption, setIndentOption] = useState(INDENT_OPTIONS[0]);
 
   const format = useCallback(() => {
-    setError("");
+    setError('');
     if (!input.trim()) return;
     try {
       const parsed = JSON.parse(input);
-      const indent = indentOption.value === "tab" ? "\t" : Number(indentOption.value);
+      const indent = indentOption.value === 'tab' ? '\t' : Number(indentOption.value);
       setOutput(JSON.stringify(parsed, null, indent));
     } catch (e: any) {
-      setError(e.message || "Invalid JSON");
-      setOutput("");
+      setError(e.message || 'Invalid JSON');
+      setOutput('');
     }
   }, [input, indentOption]);
 
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   return (
@@ -61,9 +61,9 @@ const JsonFormatter = () => {
         <NButton
           isOutline
           onClick={() => {
-            setInput("");
-            setOutput("");
-            setError("");
+            setInput('');
+            setOutput('');
+            setError('');
           }}
         >
           <Trash2 className="mr-2 h-4 w-4" />
@@ -71,9 +71,7 @@ const JsonFormatter = () => {
         </NButton>
       </div>
 
-      {error && (
-        <NAlert type={AlertTypes.ERROR} title="Invalid JSON" message={error} className="mb-4" />
-      )}
+      {error && <NAlert type={AlertTypes.ERROR} title="Invalid JSON" message={error} className="mb-4" />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <JsonMonacoEditor label="Input JSON" value={input} onChange={setInput} />

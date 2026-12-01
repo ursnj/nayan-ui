@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useState, useCallback, useRef } from "react";
-import { CheckCircle, XCircle, Upload, Trash2, Link as LinkIcon } from "lucide-react";
-import { NButton, NCard, NInput, NTextarea, NBadge } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useState, useCallback, useRef } from 'react';
+import { CircleCheck as CheckCircle, X as XCircle, Upload, Trash2, Link as LinkIcon } from '@/design/Icons';
+import { NButton, NCard, NInput, NTextarea, NBadge } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 interface ValidationResult {
   valid: boolean;
@@ -19,7 +19,7 @@ interface ValidationResult {
 const validateRobotsTxt = (content: string): ValidationResult => {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const lines = content.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#"));
+  const lines = content.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
 
   let hasUserAgent = false;
   let hasDisallow = false;
@@ -31,44 +31,44 @@ const validateRobotsTxt = (content: string): ValidationResult => {
     const line = lines[i].trim();
     const lower = line.toLowerCase();
 
-    if (lower.startsWith("user-agent:")) {
+    if (lower.startsWith('user-agent:')) {
       hasUserAgent = true;
       seenUserAgent = true;
-      const value = line.slice("user-agent:".length).trim();
+      const value = line.slice('user-agent:'.length).trim();
       if (!value) errors.push(`Line ${i + 1}: User-agent directive has no value.`);
-    } else if (lower.startsWith("disallow:")) {
+    } else if (lower.startsWith('disallow:')) {
       hasDisallow = true;
       if (!seenUserAgent) {
         errors.push(`Line ${i + 1}: Disallow before any User-agent directive.`);
       }
-    } else if (lower.startsWith("allow:")) {
+    } else if (lower.startsWith('allow:')) {
       hasAllow = true;
       if (!seenUserAgent) {
         errors.push(`Line ${i + 1}: Allow before any User-agent directive.`);
       }
-    } else if (lower.startsWith("sitemap:")) {
+    } else if (lower.startsWith('sitemap:')) {
       hasSitemap = true;
-      const url = line.slice("sitemap:".length).trim();
+      const url = line.slice('sitemap:'.length).trim();
       try {
         new URL(url);
       } catch {
         errors.push(`Line ${i + 1}: Invalid Sitemap URL "${url}".`);
       }
-    } else if (lower.startsWith("crawl-delay:")) {
-      const val = line.slice("crawl-delay:".length).trim();
+    } else if (lower.startsWith('crawl-delay:')) {
+      const val = line.slice('crawl-delay:'.length).trim();
       if (!val || isNaN(Number(val)) || Number(val) < 0) {
         errors.push(`Line ${i + 1}: Invalid Crawl-delay value "${val}".`);
       }
-    } else if (lower.startsWith("host:")) {
+    } else if (lower.startsWith('host:')) {
       // Non-standard but sometimes used
     } else {
       warnings.push(`Line ${i + 1}: Unrecognized directive "${line}".`);
     }
   }
 
-  if (!hasUserAgent) errors.push("Missing User-agent directive.");
-  if (!hasDisallow && !hasAllow) warnings.push("No Disallow or Allow directives found.");
-  if (!hasSitemap) warnings.push("No Sitemap directive found — recommended for SEO.");
+  if (!hasUserAgent) errors.push('Missing User-agent directive.');
+  if (!hasDisallow && !hasAllow) warnings.push('No Disallow or Allow directives found.');
+  if (!hasSitemap) warnings.push('No Sitemap directive found — recommended for SEO.');
 
   return {
     valid: errors.length === 0,
@@ -78,14 +78,14 @@ const validateRobotsTxt = (content: string): ValidationResult => {
     hasAllow,
     lineCount: lines.length,
     errors,
-    warnings,
+    warnings
   };
 };
 
 const RobotsValidator = () => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
-  const [remoteUrl, setRemoteUrl] = useState("");
+  const [text, setText] = useState('');
+  const [remoteUrl, setRemoteUrl] = useState('');
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -106,10 +106,10 @@ const RobotsValidator = () => {
     setLoading(true);
     setResult(null);
     try {
-      const res = await toolFetch("/api/seo-tools/fetch-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: remoteUrl.trim() }),
+      const res = await toolFetch('/api/seo-tools/fetch-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: remoteUrl.trim() })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
@@ -125,7 +125,7 @@ const RobotsValidator = () => {
         hasAllow: false,
         lineCount: 0,
         errors: [`Failed to fetch: ${err.message}`],
-        warnings: [],
+        warnings: []
       });
     } finally {
       setLoading(false);
@@ -133,8 +133,8 @@ const RobotsValidator = () => {
   }, [remoteUrl]);
 
   const clear = useCallback(() => {
-    setText("");
-    setRemoteUrl("");
+    setText('');
+    setRemoteUrl('');
     setResult(null);
   }, []);
 
@@ -177,13 +177,7 @@ const RobotsValidator = () => {
           <Trash2 className="mr-2 h-4 w-4" />
           Clear
         </NButton>
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".txt,text/plain"
-          className="hidden"
-          onChange={(e) => handleFile(e.target.files)}
-        />
+        <input ref={inputRef} type="file" accept=".txt,text/plain" className="hidden" onChange={(e) => handleFile(e.target.files)} />
       </div>
 
       {result && (
@@ -201,22 +195,22 @@ const RobotsValidator = () => {
               </>
             )}
             <NBadge size="sm">
-              {result.lineCount} directive{result.lineCount !== 1 ? "s" : ""}
+              {result.lineCount} directive{result.lineCount !== 1 ? 's' : ''}
             </NBadge>
           </div>
 
           <div className="mb-3 flex flex-wrap gap-2">
-            <NBadge size="sm" color={result.hasUserAgent ? "success" : "danger"}>
-              User-agent {result.hasUserAgent ? "✓" : "✗"}
+            <NBadge size="sm" color={result.hasUserAgent ? 'success' : 'danger'}>
+              User-agent {result.hasUserAgent ? '✓' : '✗'}
             </NBadge>
-            <NBadge size="sm" color={result.hasDisallow ? "success" : "warning"}>
-              Disallow {result.hasDisallow ? "✓" : "✗"}
+            <NBadge size="sm" color={result.hasDisallow ? 'success' : 'warning'}>
+              Disallow {result.hasDisallow ? '✓' : '✗'}
             </NBadge>
-            <NBadge size="sm" color={result.hasAllow ? "success" : "default"}>
-              Allow {result.hasAllow ? "✓" : "—"}
+            <NBadge size="sm" color={result.hasAllow ? 'success' : 'default'}>
+              Allow {result.hasAllow ? '✓' : '—'}
             </NBadge>
-            <NBadge size="sm" color={result.hasSitemap ? "success" : "warning"}>
-              Sitemap {result.hasSitemap ? "✓" : "✗"}
+            <NBadge size="sm" color={result.hasSitemap ? 'success' : 'warning'}>
+              Sitemap {result.hasSitemap ? '✓' : '✗'}
             </NBadge>
           </div>
 

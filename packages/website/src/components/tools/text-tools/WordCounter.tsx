@@ -1,16 +1,16 @@
-"use client";
+'use client';
 
-import { useState, useMemo } from "react";
-import { NCard } from "@nayan-ui/react";
-import MonacoEditor from "../shared/MonacoEditor";
+import { useState, useMemo } from 'react';
+import { NCard } from '@/components/ui';
+import MonacoEditor from '../shared/MonacoEditor';
 
 const WordCounter = () => {
-  const [text, setText] = useState("");
+  const [text, setText] = useState('');
 
   const { totalWords, uniqueWords, topWords } = useMemo(() => {
     const words = text
       .toLowerCase()
-      .replace(/[^\w\s'-]/g, "")
+      .replace(/[^\w\s'-]/g, '')
       .split(/\s+/)
       .filter((w) => w.length > 0);
 
@@ -24,7 +24,7 @@ const WordCounter = () => {
     return {
       totalWords: words.length,
       uniqueWords: Object.keys(freq).length,
-      topWords: sorted,
+      topWords: sorted
     };
   }, [text]);
 
@@ -40,9 +40,7 @@ const WordCounter = () => {
           <p className="text-xs text-muted">Unique Words</p>
         </NCard>
         <NCard className="p-3 text-center">
-          <p className="text-2xl font-bold text-foreground">
-            {totalWords > 0 ? ((uniqueWords / totalWords) * 100).toFixed(0) : 0}%
-          </p>
+          <p className="text-2xl font-bold text-foreground">{totalWords > 0 ? ((uniqueWords / totalWords) * 100).toFixed(0) : 0}%</p>
           <p className="text-xs text-muted">Vocabulary Density</p>
         </NCard>
       </div>
@@ -57,23 +55,14 @@ const WordCounter = () => {
               <p className="p-4 text-center text-sm text-muted">Enter text to see word frequency</p>
             ) : (
               topWords.map(([word, count], idx) => (
-                <div
-                  key={word}
-                  className="flex items-center justify-between border-b border-default/50 px-3 py-2"
-                >
+                <div key={word} className="flex items-center justify-between border-b border-default/50 px-3 py-2">
                   <div className="flex items-center gap-2">
                     <span className="w-6 text-right text-xs text-muted">{idx + 1}.</span>
                     <span className="text-sm font-medium text-foreground">{word}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div
-                      className="h-2 rounded-full bg-accent/20"
-                      style={{ width: `${Math.max(20, (count / topWords[0][1]) * 100)}px` }}
-                    >
-                      <div
-                        className="h-full rounded-full bg-accent"
-                        style={{ width: `${(count / topWords[0][1]) * 100}%` }}
-                      />
+                    <div className="h-2 rounded-full bg-accent/20" style={{ width: `${Math.max(20, (count / topWords[0][1]) * 100)}px` }}>
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${(count / topWords[0][1]) * 100}%` }} />
                     </div>
                     <span className="w-8 text-right text-xs text-muted">{count}</span>
                   </div>

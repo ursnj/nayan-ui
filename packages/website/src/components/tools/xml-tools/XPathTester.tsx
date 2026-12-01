@@ -1,54 +1,54 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { ClipboardCopy, Route, Trash2 } from "lucide-react";
-import { NButton, NInput, NAlert, AlertTypes, NBadge, showToast } from "@nayan-ui/react";
-import XmlMonacoEditor from "./XmlMonacoEditor";
+import { useCallback, useState } from 'react';
+import { Copy as ClipboardCopy, Route, Trash2 } from '@/design/Icons';
+import { NButton, NInput, NAlert, AlertTypes, NBadge, showToast } from '@/components/ui';
+import XmlMonacoEditor from './XmlMonacoEditor';
 
 type XPathRun = {
-  kind: "nodes" | "scalar";
+  kind: 'nodes' | 'scalar';
   nodes?: string[];
-  scalarType?: "string" | "number" | "boolean";
+  scalarType?: 'string' | 'number' | 'boolean';
   scalarValue?: string;
 };
 
 const nodeLabel = (node: Node): string => {
   if (node.nodeType === Node.ATTRIBUTE_NODE) return `@${(node as Attr).name}`;
   if (node.nodeType === Node.ELEMENT_NODE) return `<${(node as Element).tagName}>`;
-  if (node.nodeType === Node.TEXT_NODE) return "#text";
-  if (node.nodeType === Node.COMMENT_NODE) return "#comment";
+  if (node.nodeType === Node.TEXT_NODE) return '#text';
+  if (node.nodeType === Node.COMMENT_NODE) return '#comment';
   return node.nodeName;
 };
 
 const nodeStringValue = (node: Node): string => {
   if (node.nodeType === Node.ATTRIBUTE_NODE) return (node as Attr).value;
-  return node.textContent ?? "";
+  return node.textContent ?? '';
 };
 
 function runXPath(xml: string, expression: string): XPathRun {
-  if (!expression.trim()) throw new Error("Enter an XPath expression");
+  if (!expression.trim()) throw new Error('Enter an XPath expression');
 
   const parser = new DOMParser();
-  const doc = parser.parseFromString(xml, "application/xml");
-  const parseErr = doc.querySelector("parsererror");
+  const doc = parser.parseFromString(xml, 'application/xml');
+  const parseErr = doc.querySelector('parsererror');
   if (parseErr) {
-    throw new Error(parseErr.textContent?.replace(/\s+/g, " ").trim() || "Invalid XML");
+    throw new Error(parseErr.textContent?.replace(/\s+/g, ' ').trim() || 'Invalid XML');
   }
 
   let result: XPathResult;
   try {
     result = doc.evaluate(expression, doc, null, XPathResult.ANY_TYPE, null);
   } catch (e: any) {
-    throw new Error(e?.message || "Invalid XPath expression");
+    throw new Error(e?.message || 'Invalid XPath expression');
   }
 
   switch (result.resultType) {
     case XPathResult.STRING_TYPE:
-      return { kind: "scalar", scalarType: "string", scalarValue: result.stringValue };
+      return { kind: 'scalar', scalarType: 'string', scalarValue: result.stringValue };
     case XPathResult.NUMBER_TYPE:
-      return { kind: "scalar", scalarType: "number", scalarValue: String(result.numberValue) };
+      return { kind: 'scalar', scalarType: 'number', scalarValue: String(result.numberValue) };
     case XPathResult.BOOLEAN_TYPE:
-      return { kind: "scalar", scalarType: "boolean", scalarValue: String(result.booleanValue) };
+      return { kind: 'scalar', scalarType: 'boolean', scalarValue: String(result.booleanValue) };
     default: {
       // ANY_TYPE resolves node-set expressions to an (un)ordered node iterator.
       const nodes: string[] = [];
@@ -57,7 +57,7 @@ function runXPath(xml: string, expression: string): XPathRun {
         nodes.push(`${nodeLabel(node)}: ${nodeStringValue(node)}`);
         node = result.iterateNext();
       }
-      return { kind: "nodes", nodes };
+      return { kind: 'nodes', nodes };
     }
   }
 }
@@ -77,23 +77,23 @@ const XPathTester = () => {
   const [xml, setXml] = useState(SAMPLE_XML);
   const [expression, setExpression] = useState("//book[@available='true']/title");
   const [run, setRun] = useState<XPathRun | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const evaluate = useCallback(() => {
-    setError("");
+    setError('');
     setRun(null);
     try {
       setRun(runXPath(xml, expression));
     } catch (e: any) {
-      setError(e.message || "Evaluation failed");
+      setError(e.message || 'Evaluation failed');
     }
   }, [xml, expression]);
 
   const copy = useCallback(() => {
     if (!run) return;
-    const text = run.kind === "nodes" ? (run.nodes ?? []).join("\n") : (run.scalarValue ?? "");
+    const text = run.kind === 'nodes' ? (run.nodes ?? []).join('\n') : (run.scalarValue ?? '');
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [run]);
 
   return (
@@ -119,10 +119,10 @@ const XPathTester = () => {
         <NButton
           isOutline
           onClick={() => {
-            setXml("");
-            setExpression("");
+            setXml('');
+            setExpression('');
             setRun(null);
-            setError("");
+            setError('');
           }}
         >
           <Trash2 className="mr-2 h-4 w-4" />
@@ -130,15 +130,13 @@ const XPathTester = () => {
         </NButton>
       </div>
 
-      {error && (
-        <NAlert type={AlertTypes.ERROR} title="XPath Error" message={error} className="mb-4" />
-      )}
+      {error && <NAlert type={AlertTypes.ERROR} title="XPath Error" message={error} className="mb-4" />}
 
       <XmlMonacoEditor label="Input XML" value={xml} onChange={setXml} />
 
       {run && (
         <div className="mt-4 rounded-lg border border-default/40 p-4">
-          {run.kind === "scalar" ? (
+          {run.kind === 'scalar' ? (
             <div className="flex items-center gap-2">
               <NBadge size="sm">{run.scalarType}</NBadge>
               <code className="font-mono text-sm text-foreground">{run.scalarValue}</code>
@@ -147,7 +145,7 @@ const XPathTester = () => {
             <>
               <div className="mb-2 flex items-center gap-2">
                 <NBadge size="sm">
-                  {run.nodes?.length ?? 0} match{run.nodes?.length === 1 ? "" : "es"}
+                  {run.nodes?.length ?? 0} match{run.nodes?.length === 1 ? '' : 'es'}
                 </NBadge>
               </div>
               {run.nodes && run.nodes.length > 0 ? (

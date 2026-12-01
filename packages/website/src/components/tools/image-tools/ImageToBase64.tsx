@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { ArrowDownUp, ClipboardCopy, Download, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NTextarea, showToast } from "@nayan-ui/react";
+import { useCallback, useRef, useState } from 'react';
+import { ArrowUpDown as ArrowDownUp, Copy as ClipboardCopy, Download, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NTextarea, showToast } from '@/components/ui';
 
 const formatBytes = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
@@ -12,19 +12,19 @@ const formatBytes = (bytes: number) => {
 
 const ImageToBase64 = () => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<"encode" | "decode">("encode");
+  const [mode, setMode] = useState<'encode' | 'decode'>('encode');
   const [dragging, setDragging] = useState(false);
 
   // Encode mode state
-  const [fileName, setFileName] = useState("");
-  const [dataUrl, setDataUrl] = useState("");
-  const [rawBase64, setRawBase64] = useState("");
+  const [fileName, setFileName] = useState('');
+  const [dataUrl, setDataUrl] = useState('');
+  const [rawBase64, setRawBase64] = useState('');
   const [originalSize, setOriginalSize] = useState(0);
 
   // Decode mode state
-  const [decodeInput, setDecodeInput] = useState("");
-  const [decodedPreview, setDecodedPreview] = useState("");
-  const [decodeError, setDecodeError] = useState("");
+  const [decodeInput, setDecodeInput] = useState('');
+  const [decodedPreview, setDecodedPreview] = useState('');
+  const [decodeError, setDecodeError] = useState('');
 
   const encodeFile = useCallback((file: File) => {
     setFileName(file.name);
@@ -33,44 +33,44 @@ const ImageToBase64 = () => {
     reader.onload = () => {
       const result = reader.result as string;
       setDataUrl(result);
-      const commaIndex = result.indexOf(",");
+      const commaIndex = result.indexOf(',');
       setRawBase64(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
     };
-    reader.onerror = () => showToast("Failed to read file");
+    reader.onerror = () => showToast('Failed to read file');
     reader.readAsDataURL(file);
   }, []);
 
   const handleFile = useCallback(
     (f: File | null | undefined) => {
       if (!f) return;
-      if (!f.type.startsWith("image/")) {
-        showToast("Please select an image file");
+      if (!f.type.startsWith('image/')) {
+        showToast('Please select an image file');
         return;
       }
       encodeFile(f);
     },
-    [encodeFile],
+    [encodeFile]
   );
 
   const clearEncode = useCallback(() => {
-    setFileName("");
-    setDataUrl("");
-    setRawBase64("");
+    setFileName('');
+    setDataUrl('');
+    setRawBase64('');
     setOriginalSize(0);
   }, []);
 
   const copy = useCallback((text: string) => {
     if (!text) return;
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, []);
 
   const decode = useCallback(() => {
-    setDecodeError("");
-    setDecodedPreview("");
+    setDecodeError('');
+    setDecodedPreview('');
     const trimmed = decodeInput.trim();
     if (!trimmed) return;
-    const src = trimmed.startsWith("data:") ? trimmed : `data:image/png;base64,${trimmed}`;
+    const src = trimmed.startsWith('data:') ? trimmed : `data:image/png;base64,${trimmed}`;
     const img = new Image();
     img.onload = () => setDecodedPreview(src);
     img.onerror = () => setDecodeError("This doesn't look like a valid base64-encoded image");
@@ -80,17 +80,17 @@ const ImageToBase64 = () => {
   const downloadDecoded = useCallback(() => {
     if (!decodedPreview) return;
     const match = decodedPreview.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
-    const mime = match?.[1] || "image/png";
-    const ext = mime.split("/")[1]?.replace("jpeg", "jpg") || "png";
-    const a = document.createElement("a");
+    const mime = match?.[1] || 'image/png';
+    const ext = mime.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+    const a = document.createElement('a');
     a.href = decodedPreview;
     a.download = `decoded-image.${ext}`;
     a.click();
   }, [decodedPreview]);
 
   const swap = useCallback(() => {
-    setMode((m) => (m === "encode" ? "decode" : "encode"));
-    setDecodeError("");
+    setMode((m) => (m === 'encode' ? 'decode' : 'encode'));
+    setDecodeError('');
   }, []);
 
   return (
@@ -98,15 +98,15 @@ const ImageToBase64 = () => {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <NButton isOutline onClick={swap}>
           <ArrowDownUp className="mr-2 h-4 w-4" />
-          {mode === "encode" ? "Switch to Decode" : "Switch to Encode"}
+          {mode === 'encode' ? 'Switch to Decode' : 'Switch to Encode'}
         </NButton>
       </div>
 
-      {mode === "encode" ? (
+      {mode === 'encode' ? (
         <>
           {!dataUrl ? (
             <NCard
-              className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+              className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
               onClick={() => inputRef.current?.click()}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -119,15 +119,9 @@ const ImageToBase64 = () => {
                 handleFile(e.dataTransfer.files?.[0]);
               }}
             >
-              <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+              <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
               <p className="text-sm text-muted">Drop an image here or click to upload</p>
-              <input
-                ref={inputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => handleFile(e.target.files?.[0])}
-              />
+              <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
             </NCard>
           ) : (
             <>
@@ -155,11 +149,7 @@ const ImageToBase64 = () => {
                   Copy
                 </NButton>
               </div>
-              <NTextarea
-                value={dataUrl}
-                isReadOnly
-                textareaClassName="h-[100px] resize-none font-mono text-xs"
-              />
+              <NTextarea value={dataUrl} isReadOnly textareaClassName="h-[100px] resize-none font-mono text-xs" />
 
               <div className="mb-1.5 mt-4 flex items-center justify-between">
                 <label className="text-sm font-medium">Raw Base64 (no prefix)</label>
@@ -168,11 +158,7 @@ const ImageToBase64 = () => {
                   Copy
                 </NButton>
               </div>
-              <NTextarea
-                value={rawBase64}
-                isReadOnly
-                textareaClassName="h-[100px] resize-none font-mono text-xs"
-              />
+              <NTextarea value={rawBase64} isReadOnly textareaClassName="h-[100px] resize-none font-mono text-xs" />
             </>
           )}
         </>
@@ -196,9 +182,9 @@ const ImageToBase64 = () => {
             <NButton
               isOutline
               onClick={() => {
-                setDecodeInput("");
-                setDecodedPreview("");
-                setDecodeError("");
+                setDecodeInput('');
+                setDecodedPreview('');
+                setDecodeError('');
               }}
             >
               <Trash2 className="mr-2 h-4 w-4" />

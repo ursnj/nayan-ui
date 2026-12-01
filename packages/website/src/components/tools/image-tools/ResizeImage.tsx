@@ -1,19 +1,10 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Scaling, Trash2, Upload } from "lucide-react";
-import {
-  NButton,
-  NCard,
-  NInput,
-  NSlider,
-  NCheck,
-  NRadioGroup,
-  NBadge,
-  showToast,
-} from "@nayan-ui/react";
-import { useObjectUrl } from "./useObjectUrl";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, Scaling, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NInput, NSlider, NCheck, NRadioGroup, NBadge, showToast } from '@/components/ui';
+import { useObjectUrl } from './useObjectUrl';
+import { toolFetch } from '@/lib/ToolFetch';
 
 interface FileEntry {
   file: File;
@@ -30,25 +21,19 @@ const formatSize = (bytes: number) => {
 };
 
 const MODE_OPTIONS = [
-  { label: "By pixels", value: "pixels" },
-  { label: "By percent", value: "percent" },
+  { label: 'By pixels', value: 'pixels' },
+  { label: 'By percent', value: 'percent' }
 ];
 
 const ResizedThumb = ({ entry }: { entry: FileEntry }) => {
   const resultUrl = useObjectUrl(entry.resized);
-  return (
-    <img
-      src={resultUrl ?? entry.preview}
-      alt={entry.file.name}
-      className="h-36 w-full object-cover"
-    />
-  );
+  return <img src={resultUrl ?? entry.preview} alt={entry.file.name} className="h-36 w-full object-cover" />;
 };
 
 const ResizeImage = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<FileEntry[]>([]);
-  const [mode, setMode] = useState("pixels");
+  const [mode, setMode] = useState('pixels');
   const [targetWidth, setTargetWidth] = useState(800);
   const [targetHeight, setTargetHeight] = useState(600);
   const [percent, setPercent] = useState(50);
@@ -58,7 +43,7 @@ const ResizeImage = () => {
 
   const handleFiles = useCallback(async (fileList: FileList | null) => {
     if (!fileList) return;
-    const imageFiles = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    const imageFiles = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
     const entries = await Promise.all(
       imageFiles.map(async (f) => {
         const bitmap = await createImageBitmap(f);
@@ -66,11 +51,11 @@ const ResizeImage = () => {
           file: f,
           preview: URL.createObjectURL(f),
           width: bitmap.width,
-          height: bitmap.height,
+          height: bitmap.height
         };
         bitmap.close();
         return entry;
-      }),
+      })
     );
     setFiles((prev) => [...prev, ...entries]);
   }, []);
@@ -99,7 +84,7 @@ const ResizeImage = () => {
         files.map(async (entry) => {
           let w: number;
           let h: number;
-          if (mode === "percent") {
+          if (mode === 'percent') {
             w = Math.round(entry.width * (percent / 100));
             h = Math.round(entry.height * (percent / 100));
           } else if (keepAspect) {
@@ -111,24 +96,24 @@ const ResizeImage = () => {
             h = targetHeight;
           }
           const form = new FormData();
-          form.append("file", entry.file);
-          form.append("width", String(w));
-          form.append("height", String(h));
-          form.append("fit", keepAspect ? "inside" : "fill");
-          const res = await toolFetch("/api/image-tools/resize", { method: "POST", body: form });
+          form.append('file', entry.file);
+          form.append('width', String(w));
+          form.append('height', String(h));
+          form.append('fit', keepAspect ? 'inside' : 'fill');
+          const res = await toolFetch('/api/image-tools/resize', { method: 'POST', body: form });
           if (!res.ok) {
-            const data = await res.json().catch(() => ({ error: "Resize failed" }));
+            const data = await res.json().catch(() => ({ error: 'Resize failed' }));
             throw new Error(data.error || `Server error ${res.status}`);
           }
           const blob = await res.blob();
-          const newW = Number(res.headers.get("X-Width") || w);
-          const newH = Number(res.headers.get("X-Height") || h);
+          const newW = Number(res.headers.get('X-Width') || w);
+          const newH = Number(res.headers.get('X-Height') || h);
           return { ...entry, resized: blob, width: newW, height: newH };
-        }),
+        })
       );
       setFiles(updated);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Resize failed");
+      showToast(err instanceof Error ? err.message : 'Resize failed');
     } finally {
       setProcessing(false);
     }
@@ -138,7 +123,7 @@ const ResizeImage = () => {
     files.forEach((entry) => {
       if (!entry.resized) return;
       const url = URL.createObjectURL(entry.resized);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
       a.download = `resized-${entry.file.name}`;
       a.click();
@@ -149,7 +134,7 @@ const ResizeImage = () => {
   return (
     <div>
       <NCard
-        className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+        className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -162,23 +147,16 @@ const ResizeImage = () => {
           handleFiles(e.dataTransfer.files);
         }}
       >
-        <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+        <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
         <p className="text-sm text-muted">Drop images here or click to upload</p>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
-        />
+        <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleFiles(e.target.files)} />
       </NCard>
 
       {files.length > 0 && (
         <>
           <NRadioGroup label="Mode" items={MODE_OPTIONS} value={mode} onChange={setMode} />
 
-          {mode === "pixels" ? (
+          {mode === 'pixels' ? (
             <div className="mb-3 flex flex-wrap items-end gap-3">
               <NInput
                 type="number"
@@ -203,14 +181,7 @@ const ResizeImage = () => {
               </div>
             </div>
           ) : (
-            <NSlider
-              label="Scale"
-              min={1}
-              max={200}
-              value={percent}
-              onChange={setPercent}
-              output={(v) => `${v}%`}
-            />
+            <NSlider label="Scale" min={1} max={200} value={percent} onChange={setPercent} output={(v) => `${v}%`} />
           )}
 
           <div className="mb-5 flex flex-wrap items-center gap-3">

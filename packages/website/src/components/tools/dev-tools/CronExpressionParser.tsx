@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { Clock3 } from "lucide-react";
-import { NButton, NCard, NInput } from "@nayan-ui/react";
+import { useCallback, useState } from 'react';
+import { Clock3 } from '@/design/Icons';
+import { NButton, NCard, NInput } from '@/components/ui';
 
 interface FieldRange {
   min: number;
@@ -14,7 +14,7 @@ const FIELD_RANGES: FieldRange[] = [
   { min: 0, max: 23 }, // hour
   { min: 1, max: 31 }, // day of month
   { min: 1, max: 12 }, // month
-  { min: 0, max: 7 }, // day of week (7 is an alias for 0/Sunday)
+  { min: 0, max: 7 } // day of week (7 is an alias for 0/Sunday)
 ];
 
 type ParsedField = Set<number>;
@@ -22,10 +22,10 @@ type ParsedField = Set<number>;
 function parseField(raw: string, min: number, max: number): ParsedField | { error: string } {
   const result = new Set<number>();
   const segments = raw
-    .split(",")
+    .split(',')
     .map((p) => p.trim())
     .filter(Boolean);
-  if (segments.length === 0) return { error: "field cannot be empty" };
+  if (segments.length === 0) return { error: 'field cannot be empty' };
 
   for (const segment of segments) {
     const match = segment.match(/^(\*|\d+-\d+|\d+)(?:\/(\d+))?$/);
@@ -36,11 +36,11 @@ function parseField(raw: string, min: number, max: number): ParsedField | { erro
 
     let rangeStart: number;
     let rangeEnd: number;
-    if (base === "*") {
+    if (base === '*') {
       rangeStart = min;
       rangeEnd = max;
-    } else if (base.includes("-")) {
-      const [a, b] = base.split("-").map(Number);
+    } else if (base.includes('-')) {
+      const [a, b] = base.split('-').map(Number);
       if (a > b) return { error: `invalid range "${base}" (start greater than end)` };
       rangeStart = a;
       rangeEnd = b;
@@ -73,13 +73,13 @@ function parseCron(expr: string): ParsedCron | { error: string } {
     return { error: `Expected 5 fields (minute hour day month weekday), got ${fields.length}` };
   }
   const [minuteRaw, hourRaw, domRaw, monthRaw, dowRaw] = fields;
-  const names = ["Minute", "Hour", "Day of month", "Month", "Day of week"];
+  const names = ['Minute', 'Hour', 'Day of month', 'Month', 'Day of week'];
   const raws = [minuteRaw, hourRaw, domRaw, monthRaw, dowRaw];
   const parsedFields: ParsedField[] = [];
 
   for (let i = 0; i < 5; i++) {
     const result = parseField(raws[i], FIELD_RANGES[i].min, FIELD_RANGES[i].max);
-    if ("error" in result) return { error: `${names[i]}: ${result.error}` };
+    if ('error' in result) return { error: `${names[i]}: ${result.error}` };
     parsedFields.push(result);
   }
 
@@ -97,7 +97,7 @@ function parseCron(expr: string): ParsedCron | { error: string } {
     dow,
     domRaw,
     dowRaw,
-    raw: { minute: minuteRaw, hour: hourRaw, dom: domRaw, month: monthRaw, dow: dowRaw },
+    raw: { minute: minuteRaw, hour: hourRaw, dom: domRaw, month: monthRaw, dow: dowRaw }
   };
 }
 
@@ -106,8 +106,8 @@ function matches(date: Date, parsed: ParsedCron): boolean {
   if (!parsed.hour.has(date.getHours())) return false;
   if (!parsed.month.has(date.getMonth() + 1)) return false;
 
-  const domWild = parsed.domRaw.trim() === "*";
-  const dowWild = parsed.dowRaw.trim() === "*";
+  const domWild = parsed.domRaw.trim() === '*';
+  const dowWild = parsed.dowRaw.trim() === '*';
   const domMatch = parsed.dom.has(date.getDate());
   const dowMatch = parsed.dow.has(date.getDay());
 
@@ -137,42 +137,42 @@ function nextRuns(parsed: ParsedCron, count: number): Date[] {
 }
 
 function describeMinuteHour(minute: string, hour: string): string {
-  if (minute === "*" && hour === "*") return "every minute";
-  if (minute.startsWith("*/") && hour === "*") return `every ${minute.slice(2)} minutes`;
-  if (minute === "*" && hour.startsWith("*/")) return `every minute, every ${hour.slice(2)} hours`;
-  if (hour === "*" && /^\d+$/.test(minute)) return `at minute ${minute} of every hour`;
-  if (minute === "*") return `every minute during hour ${hour}`;
+  if (minute === '*' && hour === '*') return 'every minute';
+  if (minute.startsWith('*/') && hour === '*') return `every ${minute.slice(2)} minutes`;
+  if (minute === '*' && hour.startsWith('*/')) return `every minute, every ${hour.slice(2)} hours`;
+  if (hour === '*' && /^\d+$/.test(minute)) return `at minute ${minute} of every hour`;
+  if (minute === '*') return `every minute during hour ${hour}`;
   if (/^\d+$/.test(minute) && /^\d+$/.test(hour)) {
-    return `at ${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`;
+    return `at ${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`;
   }
   return `at minute(s) ${minute}, hour(s) ${hour}`;
 }
 
-function describeCron(raw: ParsedCron["raw"]): string {
+function describeCron(raw: ParsedCron['raw']): string {
   const parts = [describeMinuteHour(raw.minute, raw.hour)];
-  if (raw.dom !== "*") parts.push(`on day-of-month ${raw.dom}`);
-  if (raw.month !== "*") parts.push(`in month ${raw.month}`);
-  if (raw.dow !== "*") parts.push(`on day-of-week ${raw.dow} (0=Sunday)`);
-  return parts.join(", ");
+  if (raw.dom !== '*') parts.push(`on day-of-month ${raw.dom}`);
+  if (raw.month !== '*') parts.push(`in month ${raw.month}`);
+  if (raw.dow !== '*') parts.push(`on day-of-week ${raw.dow} (0=Sunday)`);
+  return parts.join(', ');
 }
 
 const CronExpressionParser = () => {
-  const [expr, setExpr] = useState("*/15 9-17 * * 1-5");
+  const [expr, setExpr] = useState('*/15 9-17 * * 1-5');
   const [result, setResult] = useState<{ description: string; runs: Date[] } | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const parse = useCallback(() => {
     const parsed = parseCron(expr);
-    if ("error" in parsed) {
+    if ('error' in parsed) {
       setError(parsed.error);
       setResult(null);
       return;
     }
-    setError("");
+    setError('');
     const runs = nextRuns(parsed, 5);
     setResult({
       description: describeCron(parsed.raw),
-      runs,
+      runs
     });
   }, [expr]);
 
@@ -193,8 +193,7 @@ const CronExpressionParser = () => {
         </NButton>
       </div>
       <p className="mb-4 text-xs text-muted">
-        Fields: minute (0-59) hour (0-23) day-of-month (1-31) month (1-12) day-of-week (0-7, 0 and 7
-        = Sunday)
+        Fields: minute (0-59) hour (0-23) day-of-month (1-31) month (1-12) day-of-week (0-7, 0 and 7 = Sunday)
       </p>
 
       {error && <p className="mb-4 text-sm text-danger">{error}</p>}
@@ -208,12 +207,11 @@ const CronExpressionParser = () => {
 
           <NCard className="p-4">
             <span className="text-xs font-medium uppercase text-muted">
-              Next {result.runs.length || ""} Run{result.runs.length === 1 ? "" : "s"}
+              Next {result.runs.length || ''} Run{result.runs.length === 1 ? '' : 's'}
             </span>
             {result.runs.length === 0 ? (
               <p className="mt-2 text-sm text-muted">
-                No matching run found in the next 2 years &mdash; this expression may be impossible
-                (e.g. day-of-month 31 in a month with fewer days).
+                No matching run found in the next 2 years &mdash; this expression may be impossible (e.g. day-of-month 31 in a month with fewer days).
               </p>
             ) : (
               <ul className="mt-2 space-y-1">

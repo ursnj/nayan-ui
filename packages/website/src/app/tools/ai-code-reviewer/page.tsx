@@ -1,13 +1,9 @@
 import AICodeReviewerPage from "@/components/tools/ai-tools/AICodeReviewerPage";
 import JsonLd from "@/components/helpers/JsonLd";
-import {
-  SITE_URL,
-  buildBreadcrumbSchema,
-  buildPageMetadata,
-  buildTechArticleSchema,
-} from "@/services/seo";
+import { SITE_URL, buildBreadcrumbSchema } from "@/services/seo";
+import { buildToolArticleSchema, buildToolPageMetadata } from "@/services/tool-seo";
 
-export const metadata = buildPageMetadata({
+export const metadata = buildToolPageMetadata({
   title: "AI Code Reviewer",
   description:
     "AI-powered GitHub Pull Request review using Codex & Claude Code. Deep code analysis for bugs, security issues, performance, and test coverage.",
@@ -22,7 +18,7 @@ const schemas = [
     { name: "Developer Tools", url: `${SITE_URL}/tools` },
     { name: "AI Code Reviewer", url: `${SITE_URL}/tools/ai-code-reviewer` },
   ]),
-  buildTechArticleSchema({
+  buildToolArticleSchema({
     title: "AI Code Reviewer",
     description: "AI-powered GitHub Pull Request review using Codex & Claude Code.",
     url: `${SITE_URL}/tools/ai-code-reviewer`,

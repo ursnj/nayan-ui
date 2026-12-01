@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { pdfToPptTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { PdfToPpt } from "@/components/tools";
-import { PdfToPptContent } from "./PdfToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { pdfToPptTags } from '@/services/Tags';
+import { PdfToPptContent } from './PdfToolsContent';
+import PdfToPpt from './PdfToPpt';
 
 const PdfToPptPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "PDF to PowerPoint"}>
+    <Sidebar title="PDF to PowerPoint">
       <PdfToPpt />
 
       <PdfToPptContent />
+
+      <ToolGuide slug="pdf-to-ppt" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={pdfToPptTags} />

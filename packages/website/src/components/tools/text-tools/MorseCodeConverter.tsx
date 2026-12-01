@@ -1,70 +1,68 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { ClipboardCopy, Radio, Trash2 } from "lucide-react";
-import { NButton, showToast } from "@nayan-ui/react";
-import MonacoEditor from "../shared/MonacoEditor";
+import { useCallback, useState } from 'react';
+import { Copy as ClipboardCopy, Radio, Trash2 } from '@/design/Icons';
+import { NButton, showToast } from '@/components/ui';
+import MonacoEditor from '../shared/MonacoEditor';
 
 const MORSE_TABLE: Record<string, string> = {
-  A: ".-",
-  B: "-...",
-  C: "-.-.",
-  D: "-..",
-  E: ".",
-  F: "..-.",
-  G: "--.",
-  H: "....",
-  I: "..",
-  J: ".---",
-  K: "-.-",
-  L: ".-..",
-  M: "--",
-  N: "-.",
-  O: "---",
-  P: ".--.",
-  Q: "--.-",
-  R: ".-.",
-  S: "...",
-  T: "-",
-  U: "..-",
-  V: "...-",
-  W: ".--",
-  X: "-..-",
-  Y: "-.--",
-  Z: "--..",
-  "0": "-----",
-  "1": ".----",
-  "2": "..---",
-  "3": "...--",
-  "4": "....-",
-  "5": ".....",
-  "6": "-....",
-  "7": "--...",
-  "8": "---..",
-  "9": "----.",
-  ".": ".-.-.-",
-  ",": "--..--",
-  "?": "..--..",
-  "'": ".----.",
-  "!": "-.-.--",
-  "/": "-..-.",
-  "(": "-.--.",
-  ")": "-.--.-",
-  "&": ".-...",
-  ":": "---...",
-  ";": "-.-.-.",
-  "=": "-...-",
-  "+": ".-.-.",
-  "-": "-....-",
-  _: "..--.-",
-  '"': ".-..-.",
-  $: "...-..-",
-  "@": ".--.-.",
+  A: '.-',
+  B: '-...',
+  C: '-.-.',
+  D: '-..',
+  E: '.',
+  F: '..-.',
+  G: '--.',
+  H: '....',
+  I: '..',
+  J: '.---',
+  K: '-.-',
+  L: '.-..',
+  M: '--',
+  N: '-.',
+  O: '---',
+  P: '.--.',
+  Q: '--.-',
+  R: '.-.',
+  S: '...',
+  T: '-',
+  U: '..-',
+  V: '...-',
+  W: '.--',
+  X: '-..-',
+  Y: '-.--',
+  Z: '--..',
+  '0': '-----',
+  '1': '.----',
+  '2': '..---',
+  '3': '...--',
+  '4': '....-',
+  '5': '.....',
+  '6': '-....',
+  '7': '--...',
+  '8': '---..',
+  '9': '----.',
+  '.': '.-.-.-',
+  ',': '--..--',
+  '?': '..--..',
+  "'": '.----.',
+  '!': '-.-.--',
+  '/': '-..-.',
+  '(': '-.--.',
+  ')': '-.--.-',
+  '&': '.-...',
+  ':': '---...',
+  ';': '-.-.-.',
+  '=': '-...-',
+  '+': '.-.-.',
+  '-': '-....-',
+  _: '..--.-',
+  '"': '.-..-.',
+  $: '...-..-',
+  '@': '.--.-.'
 };
 
-const REVERSE_MORSE: Record<string, string> = Object.fromEntries(
-  Object.entries(MORSE_TABLE).map(([ch, code]) => [code, ch]),
-);
+const REVERSE_MORSE: Record<string, string> = Object.fromEntries(Object.entries(MORSE_TABLE).map(([ch, code]) => [code, ch]));
 
 const textToMorse = (text: string): string =>
   text
@@ -73,11 +71,11 @@ const textToMorse = (text: string): string =>
     .filter(Boolean)
     .map((word) =>
       Array.from(word)
-        .map((ch) => MORSE_TABLE[ch] ?? "")
+        .map((ch) => MORSE_TABLE[ch] ?? '')
         .filter(Boolean)
-        .join(" "),
+        .join(' ')
     )
-    .join(" / ");
+    .join(' / ');
 
 const morseToText = (morse: string): string =>
   morse
@@ -89,48 +87,48 @@ const morseToText = (morse: string): string =>
         .trim()
         .split(/\s+/)
         .filter(Boolean)
-        .map((code) => REVERSE_MORSE[code] ?? "")
-        .join(""),
+        .map((code) => REVERSE_MORSE[code] ?? '')
+        .join('')
     )
-    .join(" ");
+    .join(' ');
 
 const MorseCodeConverter = () => {
-  const [mode, setMode] = useState<"encode" | "decode">("encode");
-  const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
+  const [mode, setMode] = useState<'encode' | 'decode'>('encode');
+  const [input, setInput] = useState('');
+  const [output, setOutput] = useState('');
 
   const convert = useCallback(() => {
-    setOutput(mode === "encode" ? textToMorse(input) : morseToText(input));
+    setOutput(mode === 'encode' ? textToMorse(input) : morseToText(input));
   }, [input, mode]);
 
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   const clear = useCallback(() => {
-    setInput("");
-    setOutput("");
+    setInput('');
+    setOutput('');
   }, []);
 
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <NButton
-          isOutline={mode !== "encode"}
+          isOutline={mode !== 'encode'}
           onClick={() => {
-            setMode("encode");
-            setOutput("");
+            setMode('encode');
+            setOutput('');
           }}
         >
           Text → Morse
         </NButton>
         <NButton
-          isOutline={mode !== "decode"}
+          isOutline={mode !== 'decode'}
           onClick={() => {
-            setMode("decode");
-            setOutput("");
+            setMode('decode');
+            setOutput('');
           }}
         >
           Morse → Text
@@ -155,18 +153,8 @@ const MorseCodeConverter = () => {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <MonacoEditor
-          label={mode === "encode" ? "Input Text" : "Input Morse Code"}
-          value={input}
-          onChange={setInput}
-          height="500px"
-        />
-        <MonacoEditor
-          label={mode === "encode" ? "Morse Code Output" : "Decoded Text"}
-          value={output}
-          readOnly
-          height="500px"
-        />
+        <MonacoEditor label={mode === 'encode' ? 'Input Text' : 'Input Morse Code'} value={input} onChange={setInput} height="500px" />
+        <MonacoEditor label={mode === 'encode' ? 'Morse Code Output' : 'Decoded Text'} value={output} readOnly height="500px" />
       </div>
     </div>
   );

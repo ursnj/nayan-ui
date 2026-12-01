@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { markdownToPdfTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { MarkdownToPdf } from "@/components/tools";
-import { MarkdownToPdfContent } from "./PdfToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { markdownToPdfTags } from '@/services/Tags';
+import { MarkdownToPdfContent } from './PdfToolsContent';
+import MarkdownToPdf from './MarkdownToPdf';
 
 const MarkdownToPdfPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "Markdown to PDF"}>
+    <Sidebar title="Markdown to PDF">
       <MarkdownToPdf />
 
       <MarkdownToPdfContent />
+
+      <ToolGuide slug="markdown-to-pdf" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={markdownToPdfTags} />

@@ -1,15 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  SITEMAP_MAX_URLS,
-  TOOL_LIMITS,
-  ToolLimitError,
-  guardTool,
-  readTextLimited,
-  withCrawlSlot,
-} from "../../helpers";
-import { assertPublicHttpUrl, BlockedUrlError, safeFetch } from "../_ssrf-guard";
+import { NextRequest, NextResponse } from 'next/server';
+import { SITEMAP_MAX_URLS, TOOL_LIMITS, ToolLimitError, guardTool, readTextLimited, withCrawlSlot } from '../../helpers';
+import { assertPublicHttpUrl, BlockedUrlError, safeFetch } from '../_ssrf-guard';
 
-const LIMIT = TOOL_LIMITS["seo-tools/sitemap-generate"];
+const LIMIT = TOOL_LIMITS['seo-tools/sitemap-generate'];
 
 interface UrlWithDepth {
   url: string;
@@ -24,15 +17,21 @@ async function fetchAndParseLinks(url: string, baseOrigin: string): Promise<stri
   try {
     const res = await safeFetch(url, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; NayanUI-SitemapBot/1.0; +https://nayanui.com)",
-        Accept: "text/html",
+        'User-Agent': 'Mozilla/5.0 (compatible; NayanUI-SitemapBot/1.0; +https://nayanui.com)',
+        Accept: 'text/html'
       },
-      signal: AbortSignal.timeout(PER_PAGE_TIMEOUT),
+      signal: AbortSignal.timeout(PER_PAGE_TIMEOUT)
     });
 
-    if (!res.ok) return [];
-    const contentType = res.headers.get("content-type") || "";
-    if (!contentType.includes("text/html")) return [];
+    if (!res.ok) {
+      await res.body?.cancel();
+      return [];
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('text/html')) {
+      await res.body?.cancel();
+      return [];
+    }
 
     // Links beyond the first 2 MB of a page are ignored.
     const html = await readTextLimited(res, LIMIT.responseBytes, true);
@@ -42,18 +41,12 @@ async function fetchAndParseLinks(url: string, baseOrigin: string): Promise<stri
     let m;
     while ((m = regex.exec(html)) !== null) {
       const href = m[1].trim();
-      if (
-        !href ||
-        href.startsWith("javascript:") ||
-        href.startsWith("mailto:") ||
-        href.startsWith("tel:")
-      )
-        continue;
+      if (!href || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) continue;
 
       try {
         const parsed = new URL(href, url);
         if (parsed.origin !== baseOrigin) continue;
-        parsed.hash = "";
+        parsed.hash = '';
         links.push(parsed.href);
       } catch {
         // invalid URL, skip
@@ -79,7 +72,7 @@ function buildSitemapXml(urls: UrlWithDepth[], maxDepth: number, changefreq: str
     const priority = Math.max(0.1, (depthMax - depth) / depthMax);
     xml += `  <url>\n`;
     xml += `    <loc>${escapeXml(url)}</loc>\n`;
-    xml += `    <changefreq>${changefreq}</changefreq>\n`;
+    xml += `    <changefreq>${escapeXml(changefreq)}</changefreq>\n`;
     xml += `    <priority>${priority.toFixed(1)}</priority>\n`;
     xml += `  </url>\n`;
   }
@@ -89,27 +82,27 @@ function buildSitemapXml(urls: UrlWithDepth[], maxDepth: number, changefreq: str
 }
 
 function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 async function crawl(req: NextRequest) {
   try {
     const body = await req.json();
-    const { website, depth: maxDepth = 10, changefreq = "daily", maxUrls = 5000 } = body;
+    const { website, depth: maxDepth = 10, changefreq = 'daily', maxUrls = 5000 } = body;
 
-    if (!website || typeof website !== "string") {
-      return NextResponse.json({ error: "Website URL is required" }, { status: 400 });
+    if (!website || typeof website !== 'string') {
+      return NextResponse.json({ error: 'Website URL is required' }, { status: 400 });
+    }
+
+    if (!['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never'].includes(changefreq)) {
+      return NextResponse.json({ error: 'Invalid change frequency' }, { status: 400 });
     }
 
     let baseUrl = website.trim();
-    if (!/^https?:\/\//i.test(baseUrl)) baseUrl = "https://" + baseUrl;
+    if (!/^https?:\/\//i.test(baseUrl)) baseUrl = 'https://' + baseUrl;
     const parsedBase = await assertPublicHttpUrl(baseUrl);
     const baseOrigin = parsedBase.origin;
-    if (parsedBase.pathname === "/") baseUrl = baseOrigin + "/";
+    if (parsedBase.pathname === '/') baseUrl = baseOrigin + '/';
 
     const visited = new Set<string>();
     const queue: UrlWithDepth[] = [{ url: baseUrl, depth: 0 }];
@@ -132,9 +125,9 @@ async function crawl(req: NextRequest) {
           if (depth >= maxDepth) return [];
           return (await fetchAndParseLinks(url, baseOrigin)).map((link) => ({
             link,
-            depth: depth + 1,
+            depth: depth + 1
           }));
-        }),
+        })
       );
 
       // Collect new links
@@ -149,7 +142,7 @@ async function crawl(req: NextRequest) {
     }
 
     const urlsWithDepth: UrlWithDepth[] = Array.from(visited).map((url) => {
-      const pathSegments = new URL(url).pathname.split("/").filter(Boolean).length;
+      const pathSegments = new URL(url).pathname.split('/').filter(Boolean).length;
       return { url, depth: pathSegments };
     });
 
@@ -160,18 +153,18 @@ async function crawl(req: NextRequest) {
     return NextResponse.json({
       xml,
       urlCount: urlsWithDepth.length,
-      urls: urlsWithDepth.map((u) => u.url),
+      urls: urlsWithDepth.map((u) => u.url)
     });
   } catch (err: any) {
     if (err instanceof ToolLimitError) return err.response();
     if (err instanceof BlockedUrlError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    return NextResponse.json({ error: err.message || "Crawl failed" }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'Crawl failed' }, { status: 500 });
   }
 }
 
 // A crawl runs for up to two minutes: only a couple run at once.
 const handle = (req: NextRequest) => withCrawlSlot(() => crawl(req));
 
-export const POST = guardTool("seo-tools/sitemap-generate", handle);
+export const POST = guardTool('seo-tools/sitemap-generate', handle);

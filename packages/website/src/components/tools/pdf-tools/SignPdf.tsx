@@ -1,16 +1,16 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Eraser, PenTool, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NInput, NSlider, NSelect, showToast } from "@nayan-ui/react";
-import type { ReactSelectOption } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trash2 as Eraser, PenTool, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NInput, NSlider, NSelect, showToast } from '@/components/ui';
+import type { ReactSelectOption } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const POSITION_OPTIONS: ReactSelectOption[] = [
-  { label: "Bottom right", value: "bottom-right" },
-  { label: "Bottom left", value: "bottom-left" },
-  { label: "Top right", value: "top-right" },
-  { label: "Top left", value: "top-left" },
+  { label: 'Bottom right', value: 'bottom-right' },
+  { label: 'Bottom left', value: 'bottom-left' },
+  { label: 'Top right', value: 'top-right' },
+  { label: 'Top left', value: 'top-left' }
 ];
 
 const SignPdf = () => {
@@ -32,8 +32,8 @@ const SignPdf = () => {
     setFile(f);
     try {
       const form = new FormData();
-      form.append("file", f);
-      const res = await toolFetch("/api/pdf-tools/info", { method: "POST", body: form });
+      form.append('file', f);
+      const res = await toolFetch('/api/pdf-tools/info', { method: 'POST', body: form });
       if (res.ok) {
         const data = await res.json();
         setPageCount(data.pageCount || 1);
@@ -48,11 +48,11 @@ const SignPdf = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.lineWidth = 2.5;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "#1a1a1a";
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#1a1a1a';
   }, [file]);
 
   const getPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -61,7 +61,7 @@ const SignPdf = () => {
   };
 
   const startDraw = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const ctx = canvasRef.current?.getContext("2d");
+    const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
     drawingRef.current = true;
     const { x, y } = getPos(e);
@@ -71,7 +71,7 @@ const SignPdf = () => {
 
   const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!drawingRef.current) return;
-    const ctx = canvasRef.current?.getContext("2d");
+    const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
     const { x, y } = getPos(e);
     ctx.lineTo(x, y);
@@ -86,7 +86,7 @@ const SignPdf = () => {
 
   const clearSignature = useCallback(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext('2d');
     if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     hasDrawnRef.current = false;
     setHasSignature(false);
@@ -95,33 +95,33 @@ const SignPdf = () => {
   const sign = useCallback(async () => {
     const canvas = canvasRef.current;
     if (!file || !canvas || !hasDrawnRef.current) {
-      showToast("Draw a signature first");
+      showToast('Draw a signature first');
       return;
     }
     setProcessing(true);
     try {
-      const signatureDataUrl = canvas.toDataURL("image/png");
+      const signatureDataUrl = canvas.toDataURL('image/png');
       const form = new FormData();
-      form.append("file", file);
-      form.append("signature", signatureDataUrl);
-      form.append("page", String(pageNumber));
-      form.append("position", position.value);
-      form.append("width", String(width));
-      const res = await toolFetch("/api/pdf-tools/sign", { method: "POST", body: form });
+      form.append('file', file);
+      form.append('signature', signatureDataUrl);
+      form.append('page', String(pageNumber));
+      form.append('position', position.value);
+      form.append('width', String(width));
+      const res = await toolFetch('/api/pdf-tools/sign', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Signing failed" }));
+        const data = await res.json().catch(() => ({ error: 'Signing failed' }));
         throw new Error(data.error);
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
-      a.download = `${file.name.replace(/\.[^.]+$/, "")}-signed.pdf`;
+      a.download = `${file.name.replace(/\.[^.]+$/, '')}-signed.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("PDF signed — download started");
+      showToast('PDF signed — download started');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Signing failed");
+      showToast(err instanceof Error ? err.message : 'Signing failed');
     } finally {
       setProcessing(false);
     }
@@ -136,7 +136,7 @@ const SignPdf = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -147,10 +147,10 @@ const SignPdf = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}
@@ -160,7 +160,7 @@ const SignPdf = () => {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) handleFile(f);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </NCard>
@@ -169,7 +169,7 @@ const SignPdf = () => {
           <NCard className="mb-4 p-3">
             <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
             <p className="text-xs text-muted">
-              {pageCount} page{pageCount === 1 ? "" : "s"}
+              {pageCount} page{pageCount === 1 ? '' : 's'}
             </p>
           </NCard>
 
@@ -192,9 +192,7 @@ const SignPdf = () => {
               <Eraser className="mr-1.5 h-3.5 w-3.5" />
               Clear signature
             </NButton>
-            {!hasSignature && (
-              <span className="text-xs text-muted">Draw with your mouse or finger above</span>
-            )}
+            {!hasSignature && <span className="text-xs text-muted">Draw with your mouse or finger above</span>}
           </div>
 
           <div className="mb-5 grid gap-4 sm:grid-cols-2">
@@ -202,9 +200,7 @@ const SignPdf = () => {
               type="number"
               label="Page number"
               value={String(pageNumber)}
-              onChange={(e) =>
-                setPageNumber(Math.min(Math.max(1, Number(e.target.value) || 1), pageCount))
-              }
+              onChange={(e) => setPageNumber(Math.min(Math.max(1, Number(e.target.value) || 1), pageCount))}
               min={1}
               max={pageCount}
             />
@@ -219,23 +215,10 @@ const SignPdf = () => {
             />
           </div>
 
-          <NSlider
-            label="Signature width"
-            className="mb-5"
-            min={60}
-            max={320}
-            value={width}
-            onChange={setWidth}
-            output={(v) => `${v}pt`}
-          />
+          <NSlider label="Signature width" className="mb-5" min={60} max={320} value={width} onChange={setWidth} output={(v) => `${v}pt`} />
 
           <div className="mb-5 flex flex-wrap items-center gap-3">
-            <NButton
-              onClick={sign}
-              isLoading={processing}
-              loadingText="Signing…"
-              disabled={!hasSignature}
-            >
+            <NButton onClick={sign} isLoading={processing} loadingText="Signing…" disabled={!hasSignature}>
               <PenTool className="mr-2 h-4 w-4" />
               Sign &amp; Download
             </NButton>

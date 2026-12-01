@@ -1,28 +1,28 @@
-"use client";
+'use client';
 
-import { useState, useCallback } from "react";
-import { ClipboardCopy, Trash2 } from "lucide-react";
-import { NButton, NTextarea, NCard, showToast } from "@nayan-ui/react";
+import { useState, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2 } from '@/design/Icons';
+import { NButton, NTextarea, NCard, showToast } from '@/components/ui';
 
-const ALGOS = ["SHA-1", "SHA-256", "SHA-384", "SHA-512"] as const;
+const ALGOS = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'] as const;
 
 async function computeHash(text: string, algo: string): Promise<string> {
   const data = new TextEncoder().encode(text);
   const buf = await crypto.subtle.digest(algo, data);
   return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 const HashGenerator = () => {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [hashes, setHashes] = useState<Record<string, string>>({});
   const [generating, setGenerating] = useState(false);
 
   const generate = useCallback(async () => {
     if (!input) return;
     if (!crypto?.subtle) {
-      showToast("Hashing requires a secure (HTTPS) context");
+      showToast('Hashing requires a secure (HTTPS) context');
       return;
     }
     setGenerating(true);
@@ -33,7 +33,7 @@ const HashGenerator = () => {
       }
       setHashes(results);
     } catch {
-      showToast("Failed to generate hashes");
+      showToast('Failed to generate hashes');
     } finally {
       setGenerating(false);
     }
@@ -41,7 +41,7 @@ const HashGenerator = () => {
 
   const copy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, []);
 
   return (
@@ -53,7 +53,7 @@ const HashGenerator = () => {
         <NButton
           isOutline
           onClick={() => {
-            setInput("");
+            setInput('');
             setHashes({});
           }}
         >
@@ -81,9 +81,7 @@ const HashGenerator = () => {
                   Copy
                 </NButton>
               </div>
-              <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">
-                {hashes[algo]}
-              </code>
+              <code className="block break-all rounded-lg bg-default/30 p-3 font-mono text-xs text-foreground">{hashes[algo]}</code>
             </NCard>
           ))}
         </div>

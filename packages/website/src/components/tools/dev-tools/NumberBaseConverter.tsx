@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { ClipboardCopy, Trash2 } from "lucide-react";
-import { NButton, NInput, showToast } from "@nayan-ui/react";
+import { useCallback, useState } from 'react';
+import { Copy as ClipboardCopy, Trash2 } from '@/design/Icons';
+import { NButton, NInput, showToast } from '@/components/ui';
 
 type Base = 2 | 8 | 10 | 16;
 
@@ -10,24 +10,24 @@ const VALID_CHARS: Record<Base, RegExp> = {
   2: /^[01]+$/,
   8: /^[0-7]+$/,
   10: /^[0-9]+$/,
-  16: /^[0-9a-fA-F]+$/,
+  16: /^[0-9a-fA-F]+$/
 };
 
-const PREFIX: Record<Base, string> = { 2: "0b", 8: "0o", 10: "", 16: "0x" };
+const PREFIX: Record<Base, string> = { 2: '0b', 8: '0o', 10: '', 16: '0x' };
 
 // Parsing/formatting through BigInt (rather than Number/parseInt) avoids
 // silently losing precision above 2^53 for large inputs.
 function parseInBase(raw: string, base: Base): bigint | null {
   let s = raw.trim();
-  if (s === "") return null;
+  if (s === '') return null;
   let negative = false;
-  if (s[0] === "-") {
+  if (s[0] === '-') {
     negative = true;
     s = s.slice(1);
-  } else if (s[0] === "+") {
+  } else if (s[0] === '+') {
     s = s.slice(1);
   }
-  if (s === "" || !VALID_CHARS[base].test(s)) return null;
+  if (s === '' || !VALID_CHARS[base].test(s)) return null;
   try {
     const magnitude = BigInt(PREFIX[base] + s);
     return negative ? -magnitude : magnitude;
@@ -47,13 +47,13 @@ interface FieldState {
   hex: string;
 }
 
-const DEFAULT: FieldState = { bin: "10000", oct: "20", dec: "16", hex: "10" };
+const DEFAULT: FieldState = { bin: '10000', oct: '20', dec: '16', hex: '10' };
 
 const FIELDS: { key: keyof FieldState; base: Base; label: string }[] = [
-  { key: "bin", base: 2, label: "Binary" },
-  { key: "oct", base: 8, label: "Octal" },
-  { key: "dec", base: 10, label: "Decimal" },
-  { key: "hex", base: 16, label: "Hexadecimal" },
+  { key: 'bin', base: 2, label: 'Binary' },
+  { key: 'oct', base: 8, label: 'Octal' },
+  { key: 'dec', base: 10, label: 'Decimal' },
+  { key: 'hex', base: 16, label: 'Hexadecimal' }
 ];
 
 const NumberBaseConverter = () => {
@@ -61,7 +61,7 @@ const NumberBaseConverter = () => {
   const [errors, setErrors] = useState<Partial<Record<keyof FieldState, string>>>({});
 
   const handleChange = useCallback((key: keyof FieldState, base: Base, raw: string) => {
-    if (raw.trim() === "" || raw.trim() === "-" || raw.trim() === "+") {
+    if (raw.trim() === '' || raw.trim() === '-' || raw.trim() === '+') {
       setFields((f) => ({ ...f, [key]: raw }));
       setErrors((e) => ({ ...e, [key]: undefined }));
       return;
@@ -78,14 +78,14 @@ const NumberBaseConverter = () => {
       oct: toBase(parsed, 8),
       dec: toBase(parsed, 10),
       hex: toBase(parsed, 16),
-      [key]: raw,
+      [key]: raw
     });
   }, []);
 
   const copy = useCallback((text: string) => {
     if (!text) return;
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, []);
 
   const reset = useCallback(() => {

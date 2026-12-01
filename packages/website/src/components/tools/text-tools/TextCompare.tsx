@@ -1,29 +1,24 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { GitCompareArrows, Trash2 } from "lucide-react";
-import { NButton, showToast } from "@nayan-ui/react";
-import MonacoEditor from "../shared/MonacoEditor";
+import { useCallback, useState } from 'react';
+import { GitCompareArrows, Trash2 } from '@/design/Icons';
+import { NButton, showToast } from '@/components/ui';
+import MonacoEditor from '../shared/MonacoEditor';
 
 interface DiffLine {
-  type: "equal" | "added" | "removed";
+  type: 'equal' | 'added' | 'removed';
   text: string;
   lineNum: { left?: number; right?: number };
 }
 
 const computeDiff = (a: string, b: string): DiffLine[] => {
-  const linesA = a.split("\n");
-  const linesB = b.split("\n");
+  const linesA = a.split('\n');
+  const linesB = b.split('\n');
 
-  const lcsMatrix: number[][] = Array.from({ length: linesA.length + 1 }, () =>
-    Array(linesB.length + 1).fill(0),
-  );
+  const lcsMatrix: number[][] = Array.from({ length: linesA.length + 1 }, () => Array(linesB.length + 1).fill(0));
   for (let i = 1; i <= linesA.length; i++) {
     for (let j = 1; j <= linesB.length; j++) {
-      lcsMatrix[i][j] =
-        linesA[i - 1] === linesB[j - 1]
-          ? lcsMatrix[i - 1][j - 1] + 1
-          : Math.max(lcsMatrix[i - 1][j], lcsMatrix[i][j - 1]);
+      lcsMatrix[i][j] = linesA[i - 1] === linesB[j - 1] ? lcsMatrix[i - 1][j - 1] + 1 : Math.max(lcsMatrix[i - 1][j], lcsMatrix[i][j - 1]);
     }
   }
 
@@ -33,14 +28,14 @@ const computeDiff = (a: string, b: string): DiffLine[] => {
 
   while (i > 0 || j > 0) {
     if (i > 0 && j > 0 && linesA[i - 1] === linesB[j - 1]) {
-      stack.push({ type: "equal", text: linesA[i - 1], lineNum: { left: i, right: j } });
+      stack.push({ type: 'equal', text: linesA[i - 1], lineNum: { left: i, right: j } });
       i--;
       j--;
     } else if (j > 0 && (i === 0 || lcsMatrix[i][j - 1] >= lcsMatrix[i - 1][j])) {
-      stack.push({ type: "added", text: linesB[j - 1], lineNum: { right: j } });
+      stack.push({ type: 'added', text: linesB[j - 1], lineNum: { right: j } });
       j--;
     } else {
-      stack.push({ type: "removed", text: linesA[i - 1], lineNum: { left: i } });
+      stack.push({ type: 'removed', text: linesA[i - 1], lineNum: { left: i } });
       i--;
     }
   }
@@ -49,26 +44,24 @@ const computeDiff = (a: string, b: string): DiffLine[] => {
 };
 
 const TextCompare = () => {
-  const [left, setLeft] = useState("");
-  const [right, setRight] = useState("");
+  const [left, setLeft] = useState('');
+  const [right, setRight] = useState('');
   const [diff, setDiff] = useState<DiffLine[] | null>(null);
-  const [stats, setStats] = useState<{ added: number; removed: number; unchanged: number } | null>(
-    null,
-  );
+  const [stats, setStats] = useState<{ added: number; removed: number; unchanged: number } | null>(null);
 
   const compare = useCallback(() => {
-    const linesA = left.split("\n").length;
-    const linesB = right.split("\n").length;
+    const linesA = left.split('\n').length;
+    const linesB = right.split('\n').length;
     if (linesA * linesB > 4_000_000) {
-      showToast("Text is too large to compare in the browser. Try smaller inputs.");
+      showToast('Text is too large to compare in the browser. Try smaller inputs.');
       return;
     }
     const result = computeDiff(left, right);
     setDiff(result);
     setStats({
-      added: result.filter((l) => l.type === "added").length,
-      removed: result.filter((l) => l.type === "removed").length,
-      unchanged: result.filter((l) => l.type === "equal").length,
+      added: result.filter((l) => l.type === 'added').length,
+      removed: result.filter((l) => l.type === 'removed').length,
+      unchanged: result.filter((l) => l.type === 'equal').length
     });
   }, [left, right]);
 
@@ -82,8 +75,8 @@ const TextCompare = () => {
         <NButton
           isOutline
           onClick={() => {
-            setLeft("");
-            setRight("");
+            setLeft('');
+            setRight('');
             setDiff(null);
             setStats(null);
           }}
@@ -113,23 +106,15 @@ const TextCompare = () => {
               <div
                 key={idx}
                 className={`flex border-b border-default/50 ${
-                  line.type === "added"
-                    ? "bg-success/10"
-                    : line.type === "removed"
-                      ? "bg-danger/10"
-                      : ""
+                  line.type === 'added' ? 'bg-success/10' : line.type === 'removed' ? 'bg-danger/10' : ''
                 }`}
               >
-                <span className="w-10 shrink-0 select-none px-2 py-1 text-right text-xs text-muted">
-                  {line.lineNum.left ?? ""}
-                </span>
-                <span className="w-10 shrink-0 select-none px-2 py-1 text-right text-xs text-muted">
-                  {line.lineNum.right ?? ""}
-                </span>
+                <span className="w-10 shrink-0 select-none px-2 py-1 text-right text-xs text-muted">{line.lineNum.left ?? ''}</span>
+                <span className="w-10 shrink-0 select-none px-2 py-1 text-right text-xs text-muted">{line.lineNum.right ?? ''}</span>
                 <span className="w-6 shrink-0 select-none py-1 text-center text-xs font-bold">
-                  {line.type === "added" ? (
+                  {line.type === 'added' ? (
                     <span className="text-success">+</span>
-                  ) : line.type === "removed" ? (
+                  ) : line.type === 'removed' ? (
                     <span className="text-danger">-</span>
                   ) : (
                     <span className="text-muted"> </span>

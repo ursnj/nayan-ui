@@ -1,23 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-import Sidebar from "@/components/helpers/Sidebar";
-import SubHeader from "@/components/helpers/SubHeader";
-import TagsList from "@/components/helpers/TagsList";
-import { numberBaseConverterTags } from "@/services/Tags";
-import { getMenuItem } from "@/services/Utils";
-import { NumberBaseConverter } from "@/components/tools";
-import { NumberBaseConverterContent } from "./DevToolsContent";
+import Sidebar from '@/components/helpers/Sidebar';
+import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
+import ToolGuide from '@/components/tools/ToolGuide';
+import { numberBaseConverterTags } from '@/services/Tags';
+import { NumberBaseConverterContent } from './DevToolsContent';
+import NumberBaseConverter from './NumberBaseConverter';
 
 const NumberBaseConverterPage = () => {
-  const pathname = usePathname();
-  const component: any = getMenuItem(pathname);
-
   return (
-    <Sidebar title={component?.title || "Number Base Converter"}>
+    <Sidebar title="Number Base Converter">
       <NumberBaseConverter />
 
       <NumberBaseConverterContent />
+
+      <ToolGuide slug="number-base-converter" />
 
       <SubHeader title="Tags">
         <TagsList type="tools" tags={numberBaseConverterTags} />

@@ -1,13 +1,13 @@
-"use client";
+'use client';
 
-import { useState, useMemo, useCallback } from "react";
-import { ClipboardCopy, Trash2, ArrowDownUp } from "lucide-react";
-import { NButton, NTextarea, NCard, NInput, showToast } from "@nayan-ui/react";
+import { useState, useMemo, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2, ArrowUpDown as ArrowDownUp } from '@/design/Icons';
+import { NButton, NTextarea, NCard, NInput, showToast } from '@/components/ui';
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
 function isPlainObject(v: Json): v is { [k: string]: Json } {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
 function flatten(value: Json, delimiter: string): Record<string, Json> {
@@ -34,7 +34,7 @@ function flatten(value: Json, delimiter: string): Record<string, Json> {
     result[path] = v;
   }
 
-  walk(value, "");
+  walk(value, '');
   return result;
 }
 
@@ -57,14 +57,14 @@ function arrayify(node: Json): Json {
 function unflatten(flat: Record<string, Json>, delimiter: string): Json {
   const root: Record<string, Json> = {};
   for (const [path, value] of Object.entries(flat)) {
-    if (path === "") return value;
+    if (path === '') return value;
     const segments = delimiter ? path.split(delimiter) : [path];
     let cursor: any = root;
     segments.forEach((seg, i) => {
       if (i === segments.length - 1) {
         cursor[seg] = value;
       } else {
-        if (cursor[seg] === undefined || typeof cursor[seg] !== "object" || cursor[seg] === null) {
+        if (cursor[seg] === undefined || typeof cursor[seg] !== 'object' || cursor[seg] === null) {
           cursor[seg] = {};
         }
         cursor = cursor[seg];
@@ -75,32 +75,29 @@ function unflatten(flat: Record<string, Json>, delimiter: string): Json {
 }
 
 const JsonFlattenUnflatten = () => {
-  const [input, setInput] = useState("");
-  const [mode, setMode] = useState<"flatten" | "unflatten">("flatten");
-  const [delimiter, setDelimiter] = useState(".");
+  const [input, setInput] = useState('');
+  const [mode, setMode] = useState<'flatten' | 'unflatten'>('flatten');
+  const [delimiter, setDelimiter] = useState('.');
 
   const { output, error } = useMemo(() => {
-    if (!input.trim()) return { output: "", error: "" };
+    if (!input.trim()) return { output: '', error: '' };
     try {
       const parsed = JSON.parse(input);
-      const result =
-        mode === "flatten"
-          ? flatten(parsed, delimiter || ".")
-          : unflatten(parsed, delimiter || ".");
-      return { output: JSON.stringify(result, null, 2), error: "" };
+      const result = mode === 'flatten' ? flatten(parsed, delimiter || '.') : unflatten(parsed, delimiter || '.');
+      return { output: JSON.stringify(result, null, 2), error: '' };
     } catch (e: any) {
-      return { output: "", error: e.message || "Invalid JSON" };
+      return { output: '', error: e.message || 'Invalid JSON' };
     }
   }, [input, mode, delimiter]);
 
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   const swap = useCallback(() => {
-    setMode((m) => (m === "flatten" ? "unflatten" : "flatten"));
+    setMode((m) => (m === 'flatten' ? 'unflatten' : 'flatten'));
     if (output) setInput(output);
   }, [output]);
 
@@ -109,7 +106,7 @@ const JsonFlattenUnflatten = () => {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <NButton isOutline onClick={swap}>
           <ArrowDownUp className="mr-2 h-4 w-4" />
-          {mode === "flatten" ? "Switch to Unflatten" : "Switch to Flatten"}
+          {mode === 'flatten' ? 'Switch to Unflatten' : 'Switch to Flatten'}
         </NButton>
         {output && (
           <NButton isOutline onClick={copy}>
@@ -117,25 +114,20 @@ const JsonFlattenUnflatten = () => {
             Copy
           </NButton>
         )}
-        <NButton isOutline onClick={() => setInput("")}>
+        <NButton isOutline onClick={() => setInput('')}>
           <Trash2 className="mr-2 h-4 w-4" />
           Clear
         </NButton>
       </div>
 
-      <NInput
-        label="Delimiter"
-        className="mb-4 max-w-24"
-        value={delimiter}
-        onChange={(e) => setDelimiter(e.target.value || ".")}
-      />
+      <NInput label="Delimiter" className="mb-4 max-w-24" value={delimiter} onChange={(e) => setDelimiter(e.target.value || '.')} />
 
       <NTextarea
-        label={mode === "flatten" ? "Nested JSON" : "Flattened JSON"}
+        label={mode === 'flatten' ? 'Nested JSON' : 'Flattened JSON'}
         value={input}
         onChange={(e) => setInput(e.target.value)}
         placeholder={
-          mode === "flatten"
+          mode === 'flatten'
             ? '{"user": {"name": "Alice", "roles": ["admin", "editor"]}}'
             : '{"user.name": "Alice", "user.roles.0": "admin", "user.roles.1": "editor"}'
         }
@@ -146,9 +138,7 @@ const JsonFlattenUnflatten = () => {
 
       {output && (
         <NCard className="mt-4 p-4">
-          <label className="mb-1.5 block text-sm font-medium">
-            {mode === "flatten" ? "Flattened JSON" : "Nested JSON"}
-          </label>
+          <label className="mb-1.5 block text-sm font-medium">{mode === 'flatten' ? 'Flattened JSON' : 'Nested JSON'}</label>
           <pre className="max-h-[400px] overflow-auto whitespace-pre-wrap rounded-lg bg-default/30 p-3 font-mono text-sm text-foreground">
             {output}
           </pre>

@@ -1,31 +1,31 @@
-"use client";
+'use client';
 
-import { useState, useMemo, useCallback } from "react";
-import { ClipboardCopy, Trash2 } from "lucide-react";
-import { NButton, NTextarea, NCard, NInput, showToast } from "@nayan-ui/react";
+import { useState, useMemo, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2 } from '@/design/Icons';
+import { NButton, NTextarea, NCard, NInput, showToast } from '@/components/ui';
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
 function isPlainObject(v: Json): v is { [k: string]: Json } {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
 function toPascalCase(raw: string): string {
-  const cleaned = raw.replace(/[^a-zA-Z0-9]+/g, " ").trim();
-  if (!cleaned) return "Item";
+  const cleaned = raw.replace(/[^a-zA-Z0-9]+/g, ' ').trim();
+  if (!cleaned) return 'Item';
   const pascal = cleaned
-    .split(" ")
+    .split(' ')
     .filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join("");
+    .join('');
   return /^[0-9]/.test(pascal) ? `_${pascal}` : pascal;
 }
 
 function primitiveType(v: Json): string {
-  if (v === null) return "null";
+  if (v === null) return 'null';
   const t = typeof v;
-  if (t === "string" || t === "number" || t === "boolean") return t;
-  return "unknown";
+  if (t === 'string' || t === 'number' || t === 'boolean') return t;
+  return 'unknown';
 }
 
 interface GenCtx {
@@ -35,7 +35,7 @@ interface GenCtx {
 }
 
 function uniqueName(ctx: GenCtx, base: string): string {
-  let name = base || "Item";
+  let name = base || 'Item';
   let i = 2;
   while (ctx.usedNames.has(name)) {
     name = `${base}${i++}`;
@@ -48,7 +48,7 @@ function uniqueName(ctx: GenCtx, base: string): string {
 // values (several samples happen when merging an array of objects, or when
 // the same key appears in multiple merged parent objects).
 function typeOfSamples(ctx: GenCtx, values: Json[], nameHint: string): string {
-  if (values.length === 0) return "unknown";
+  if (values.length === 0) return 'unknown';
 
   if (values.every(isPlainObject)) {
     return buildInterface(ctx, values as Record<string, Json>[], nameHint);
@@ -56,9 +56,9 @@ function typeOfSamples(ctx: GenCtx, values: Json[], nameHint: string): string {
 
   if (values.every((v) => Array.isArray(v))) {
     const elements = (values as Json[][]).flat();
-    if (elements.length === 0) return "unknown[]";
+    if (elements.length === 0) return 'unknown[]';
     const elementType = typeOfSamples(ctx, elements, nameHint);
-    return elementType.includes("|") ? `(${elementType})[]` : `${elementType}[]`;
+    return elementType.includes('|') ? `(${elementType})[]` : `${elementType}[]`;
   }
 
   // Mixed kinds for the same slot (e.g. sometimes a number, sometimes an
@@ -66,20 +66,20 @@ function typeOfSamples(ctx: GenCtx, values: Json[], nameHint: string): string {
   const parts = new Set<string>();
   for (const v of values) {
     if (Array.isArray(v)) {
-      parts.add(v.length === 0 ? "unknown[]" : `${typeOfSamples(ctx, v, nameHint)}[]`);
+      parts.add(v.length === 0 ? 'unknown[]' : `${typeOfSamples(ctx, v, nameHint)}[]`);
     } else if (isPlainObject(v)) {
       parts.add(buildInterface(ctx, [v], nameHint));
     } else {
       parts.add(primitiveType(v));
     }
   }
-  return parts.size === 1 ? [...parts][0] : [...parts].join(" | ");
+  return parts.size === 1 ? [...parts][0] : [...parts].join(' | ');
 }
 
 function buildInterface(ctx: GenCtx, samples: Record<string, Json>[], nameHint: string): string {
   const keys = new Set<string>();
   for (const s of samples) for (const k of Object.keys(s)) keys.add(k);
-  if (keys.size === 0) return "Record<string, unknown>";
+  if (keys.size === 0) return 'Record<string, unknown>';
 
   const name = uniqueName(ctx, toPascalCase(nameHint));
   const lines: string[] = [];
@@ -95,17 +95,17 @@ function buildInterface(ctx: GenCtx, samples: Record<string, Json>[], nameHint: 
     const optional = presentCount < samples.length;
     const fieldType = typeOfSamples(ctx, fieldSamples, key);
     const safeKey = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : JSON.stringify(key);
-    lines.push(`  ${safeKey}${optional ? "?" : ""}: ${fieldType};`);
+    lines.push(`  ${safeKey}${optional ? '?' : ''}: ${fieldType};`);
   }
 
   ctx.order.push(name);
-  ctx.bodies.set(name, `interface ${name} {\n${lines.join("\n")}\n}`);
+  ctx.bodies.set(name, `interface ${name} {\n${lines.join('\n')}\n}`);
   return name;
 }
 
 function jsonToTypeScript(root: Json, rootName: string): string {
   const ctx: GenCtx = { usedNames: new Set(), order: [], bodies: new Map() };
-  const pascalRoot = toPascalCase(rootName || "RootObject");
+  const pascalRoot = toPascalCase(rootName || 'RootObject');
 
   let rootIsNamedInterface = false;
   let rootType: string;
@@ -120,10 +120,10 @@ function jsonToTypeScript(root: Json, rootName: string): string {
     // instead of colliding with `type <pascalRoot> = ...` below.
     ctx.usedNames.add(pascalRoot);
     if (root.length === 0) {
-      rootType = "unknown[]";
+      rootType = 'unknown[]';
     } else {
       const elementType = typeOfSamples(ctx, root, pascalRoot);
-      rootType = elementType.includes("|") ? `(${elementType})[]` : `${elementType}[]`;
+      rootType = elementType.includes('|') ? `(${elementType})[]` : `${elementType}[]`;
     }
   } else {
     rootType = primitiveType(root);
@@ -131,29 +131,29 @@ function jsonToTypeScript(root: Json, rootName: string): string {
 
   const interfaceBlocks = ctx.order.map((n) => ctx.bodies.get(n)!);
   if (rootIsNamedInterface) {
-    return interfaceBlocks.join("\n\n");
+    return interfaceBlocks.join('\n\n');
   }
-  return [...interfaceBlocks, `type ${pascalRoot} = ${rootType};`].join("\n\n");
+  return [...interfaceBlocks, `type ${pascalRoot} = ${rootType};`].join('\n\n');
 }
 
 const JsonToTypescript = () => {
-  const [input, setInput] = useState("");
-  const [rootName, setRootName] = useState("RootObject");
+  const [input, setInput] = useState('');
+  const [rootName, setRootName] = useState('RootObject');
 
   const { output, error } = useMemo(() => {
-    if (!input.trim()) return { output: "", error: "" };
+    if (!input.trim()) return { output: '', error: '' };
     try {
       const parsed = JSON.parse(input);
-      return { output: jsonToTypeScript(parsed, rootName), error: "" };
+      return { output: jsonToTypeScript(parsed, rootName), error: '' };
     } catch (e: any) {
-      return { output: "", error: e.message || "Invalid JSON" };
+      return { output: '', error: e.message || 'Invalid JSON' };
     }
   }, [input, rootName]);
 
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   return (
@@ -165,18 +165,13 @@ const JsonToTypescript = () => {
             Copy TypeScript
           </NButton>
         )}
-        <NButton isOutline onClick={() => setInput("")}>
+        <NButton isOutline onClick={() => setInput('')}>
           <Trash2 className="mr-2 h-4 w-4" />
           Clear
         </NButton>
       </div>
 
-      <NInput
-        label="Root interface name"
-        className="mb-4 max-w-60"
-        value={rootName}
-        onChange={(e) => setRootName(e.target.value || "RootObject")}
-      />
+      <NInput label="Root interface name" className="mb-4 max-w-60" value={rootName} onChange={(e) => setRootName(e.target.value || 'RootObject')} />
 
       <NTextarea
         label="JSON Input"

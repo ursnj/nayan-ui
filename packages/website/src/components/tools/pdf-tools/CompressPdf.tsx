@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useRef, useState } from "react";
-import { Download, FileDown, Trash2, Upload } from "lucide-react";
-import { NButton, NCard, NBadge, showToast } from "@nayan-ui/react";
-import { toolFetch } from "@/lib/ToolFetch";
+import { useCallback, useRef, useState } from 'react';
+import { Download, FileDown, Trash2, Upload } from '@/design/Icons';
+import { NButton, NCard, NBadge, showToast } from '@/components/ui';
+import { toolFetch } from '@/lib/ToolFetch';
 
 const formatSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
@@ -32,17 +32,17 @@ const CompressPdf = () => {
     setProcessing(true);
     try {
       const form = new FormData();
-      form.append("file", file);
-      const res = await toolFetch("/api/pdf-tools/compress", { method: "POST", body: form });
+      form.append('file', file);
+      const res = await toolFetch('/api/pdf-tools/compress', { method: 'POST', body: form });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Compression failed" }));
+        const data = await res.json().catch(() => ({ error: 'Compression failed' }));
         throw new Error(data.error);
       }
       const blob = await res.blob();
       setResult(blob);
       setCompressedSize(blob.size);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Compression failed");
+      showToast(err instanceof Error ? err.message : 'Compression failed');
     } finally {
       setProcessing(false);
     }
@@ -51,9 +51,9 @@ const CompressPdf = () => {
   const download = useCallback(() => {
     if (!result) return;
     const url = URL.createObjectURL(result);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `compressed-${file?.name || "document.pdf"}`;
+    a.download = `compressed-${file?.name || 'document.pdf'}`;
     a.click();
     URL.revokeObjectURL(url);
   }, [result, file]);
@@ -62,7 +62,7 @@ const CompressPdf = () => {
     <div>
       {!file ? (
         <NCard
-          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? "border-accent" : ""}`}
+          className={`mb-6 flex cursor-pointer flex-col items-center gap-3 border-dashed p-10 transition-colors ${dragging ? 'border-accent' : ''}`}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
@@ -73,10 +73,10 @@ const CompressPdf = () => {
             e.preventDefault();
             setDragging(false);
             const f = e.dataTransfer.files?.[0];
-            if (f && (f.type === "application/pdf" || f.name.endsWith(".pdf"))) handleFile(f);
+            if (f && (f.type === 'application/pdf' || f.name.endsWith('.pdf'))) handleFile(f);
           }}
         >
-          <Upload className={`h-8 w-8 ${dragging ? "text-accent" : "text-muted"}`} />
+          <Upload className={`h-8 w-8 ${dragging ? 'text-accent' : 'text-muted'}`} />
           <p className="text-sm text-muted">Drop a PDF file here or click to upload</p>
           <input
             ref={inputRef}

@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useState, useCallback } from "react";
-import { ClipboardCopy, Trash2, RefreshCw } from "lucide-react";
-import { NButton, NCard, NInput, showToast } from "@nayan-ui/react";
+import { useState, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2, RotateCw as RefreshCw } from '@/design/Icons';
+import { NButton, NCard, NInput, showToast } from '@/components/ui';
 
 const UuidGenerator = () => {
   const [uuids, setUuids] = useState<string[]>([]);
@@ -17,11 +17,11 @@ const UuidGenerator = () => {
 
   const copy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, []);
 
   const copyAll = useCallback(() => {
-    navigator.clipboard.writeText(uuids.join("\n"));
+    navigator.clipboard.writeText(uuids.join('\n'));
     showToast(`Copied ${uuids.length} UUIDs to clipboard`);
   }, [uuids]);
 
@@ -51,19 +51,13 @@ const UuidGenerator = () => {
         max={100}
         className="mb-4 max-w-32"
         value={String(count)}
-        onChange={(e) =>
-          setCount(Math.min(100, Math.max(1, Math.floor(Number(e.target.value)) || 1)))
-        }
+        onChange={(e) => setCount(Math.min(100, Math.max(1, Math.floor(Number(e.target.value)) || 1)))}
       />
 
       {uuids.length > 0 && (
         <NCard className="divide-y divide-default">
           {uuids.map((uuid) => (
-            <div
-              key={uuid}
-              className="flex cursor-pointer items-center justify-between px-4 py-2.5 hover:bg-default/30"
-              onClick={() => copy(uuid)}
-            >
+            <div key={uuid} className="flex cursor-pointer items-center justify-between px-4 py-2.5 hover:bg-default/30" onClick={() => copy(uuid)}>
               <code className="select-all font-mono text-sm text-foreground">{uuid}</code>
               <ClipboardCopy className="ml-3 h-3.5 w-3.5 shrink-0 text-muted" />
             </div>

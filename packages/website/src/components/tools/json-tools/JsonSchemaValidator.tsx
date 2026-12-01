@@ -1,25 +1,22 @@
-"use client";
+'use client';
 
-import { useState, useMemo } from "react";
-import { Trash2 } from "lucide-react";
-import { NButton, NTextarea, NCard } from "@nayan-ui/react";
+import { useState, useMemo } from 'react';
+import { Trash2 } from '@/design/Icons';
+import { NButton, NTextarea, NCard } from '@/components/ui';
 
 interface ValidationError {
   path: string;
   message: string;
 }
 
-function validateSchema(data: any, schema: any, path = "$"): ValidationError[] {
+function validateSchema(data: any, schema: any, path = '$'): ValidationError[] {
   const errors: ValidationError[] = [];
 
   if (schema.type) {
     const types = Array.isArray(schema.type) ? schema.type : [schema.type];
-    const actualType = Array.isArray(data) ? "array" : data === null ? "null" : typeof data;
-    if (
-      !types.includes(actualType) &&
-      !(actualType === "number" && types.includes("integer") && Number.isInteger(data))
-    ) {
-      errors.push({ path, message: `Expected ${types.join("|")} but got ${actualType}` });
+    const actualType = Array.isArray(data) ? 'array' : data === null ? 'null' : typeof data;
+    if (!types.includes(actualType) && !(actualType === 'number' && types.includes('integer') && Number.isInteger(data))) {
+      errors.push({ path, message: `Expected ${types.join('|')} but got ${actualType}` });
       return errors;
     }
   }
@@ -28,7 +25,7 @@ function validateSchema(data: any, schema: any, path = "$"): ValidationError[] {
     errors.push({ path, message: `Value must be one of: ${JSON.stringify(schema.enum)}` });
   }
 
-  if (typeof data === "string") {
+  if (typeof data === 'string') {
     if (schema.minLength !== undefined && data.length < schema.minLength) {
       errors.push({ path, message: `String length must be >= ${schema.minLength}` });
     }
@@ -37,38 +34,30 @@ function validateSchema(data: any, schema: any, path = "$"): ValidationError[] {
     }
     if (schema.pattern) {
       try {
-        if (!new RegExp(schema.pattern).test(data))
-          errors.push({ path, message: `Must match pattern: ${schema.pattern}` });
+        if (!new RegExp(schema.pattern).test(data)) errors.push({ path, message: `Must match pattern: ${schema.pattern}` });
       } catch {
         /* skip */
       }
     }
   }
 
-  if (typeof data === "number") {
-    if (schema.minimum !== undefined && data < schema.minimum)
-      errors.push({ path, message: `Must be >= ${schema.minimum}` });
-    if (schema.maximum !== undefined && data > schema.maximum)
-      errors.push({ path, message: `Must be <= ${schema.maximum}` });
+  if (typeof data === 'number') {
+    if (schema.minimum !== undefined && data < schema.minimum) errors.push({ path, message: `Must be >= ${schema.minimum}` });
+    if (schema.maximum !== undefined && data > schema.maximum) errors.push({ path, message: `Must be <= ${schema.maximum}` });
   }
 
   if (Array.isArray(data)) {
-    if (schema.minItems !== undefined && data.length < schema.minItems)
-      errors.push({ path, message: `Array must have >= ${schema.minItems} items` });
-    if (schema.maxItems !== undefined && data.length > schema.maxItems)
-      errors.push({ path, message: `Array must have <= ${schema.maxItems} items` });
+    if (schema.minItems !== undefined && data.length < schema.minItems) errors.push({ path, message: `Array must have >= ${schema.minItems} items` });
+    if (schema.maxItems !== undefined && data.length > schema.maxItems) errors.push({ path, message: `Array must have <= ${schema.maxItems} items` });
     if (schema.items) {
-      data.forEach((item, i) =>
-        errors.push(...validateSchema(item, schema.items, `${path}[${i}]`)),
-      );
+      data.forEach((item, i) => errors.push(...validateSchema(item, schema.items, `${path}[${i}]`)));
     }
   }
 
-  if (data && typeof data === "object" && !Array.isArray(data)) {
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
     if (schema.required) {
       for (const key of schema.required) {
-        if (!(key in data))
-          errors.push({ path: `${path}.${key}`, message: "Required property missing" });
+        if (!(key in data)) errors.push({ path: `${path}.${key}`, message: 'Required property missing' });
       }
     }
     if (schema.properties) {
@@ -82,8 +71,8 @@ function validateSchema(data: any, schema: any, path = "$"): ValidationError[] {
 }
 
 const JsonSchemaValidator = () => {
-  const [jsonInput, setJsonInput] = useState("");
-  const [schemaInput, setSchemaInput] = useState("");
+  const [jsonInput, setJsonInput] = useState('');
+  const [schemaInput, setSchemaInput] = useState('');
 
   const result = useMemo(() => {
     if (!jsonInput.trim() || !schemaInput.trim()) return null;
@@ -93,12 +82,12 @@ const JsonSchemaValidator = () => {
       try {
         schema = JSON.parse(schemaInput);
       } catch {
-        return { errors: [], parseError: "Invalid JSON Schema syntax" };
+        return { errors: [], parseError: 'Invalid JSON Schema syntax' };
       }
       const errors = validateSchema(data, schema);
-      return { errors, parseError: "" };
+      return { errors, parseError: '' };
     } catch {
-      return { errors: [], parseError: "Invalid JSON data syntax" };
+      return { errors: [], parseError: 'Invalid JSON data syntax' };
     }
   }, [jsonInput, schemaInput]);
 
@@ -108,8 +97,8 @@ const JsonSchemaValidator = () => {
         <NButton
           isOutline
           onClick={() => {
-            setJsonInput("");
-            setSchemaInput("");
+            setJsonInput('');
+            setSchemaInput('');
           }}
         >
           <Trash2 className="mr-2 h-4 w-4" />
@@ -143,7 +132,7 @@ const JsonSchemaValidator = () => {
           ) : (
             <>
               <label className="mb-2 block text-sm font-medium text-danger">
-                ✗ {result.errors.length} validation error{result.errors.length !== 1 ? "s" : ""}
+                ✗ {result.errors.length} validation error{result.errors.length !== 1 ? 's' : ''}
               </label>
               <div className="space-y-1">
                 {result.errors.map((err, i) => (

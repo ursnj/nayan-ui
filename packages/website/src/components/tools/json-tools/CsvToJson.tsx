@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
-import { useState, useMemo, useCallback } from "react";
-import { ClipboardCopy, Trash2 } from "lucide-react";
-import { NButton, NTextarea, NCard, NInput, showToast } from "@nayan-ui/react";
+import { useState, useMemo, useCallback } from 'react';
+import { Copy as ClipboardCopy, Trash2 } from '@/design/Icons';
+import { NButton, NTextarea, NCard, NInput, showToast } from '@/components/ui';
 
 function csvToJson(csv: string, delimiter: string): any[] {
-  const lines = csv.split("\n").filter((l) => l.trim());
+  const lines = csv.split('\n').filter((l) => l.trim());
   if (lines.length < 2) return [];
   const headers = parseCsvLine(lines[0], delimiter);
   return lines.slice(1).map((line) => {
     const values = parseCsvLine(line, delimiter);
     const obj: Record<string, string> = {};
     headers.forEach((h, i) => {
-      obj[h.trim()] = (values[i] || "").trim();
+      obj[h.trim()] = (values[i] || '').trim();
     });
     return obj;
   });
@@ -20,7 +20,7 @@ function csvToJson(csv: string, delimiter: string): any[] {
 
 function parseCsvLine(line: string, delimiter: string): string[] {
   const result: string[] = [];
-  let current = "";
+  let current = '';
   let inQuotes = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
@@ -34,7 +34,7 @@ function parseCsvLine(line: string, delimiter: string): string[] {
       if (ch === '"') inQuotes = true;
       else if (ch === delimiter) {
         result.push(current);
-        current = "";
+        current = '';
       } else current += ch;
     }
   }
@@ -43,28 +43,28 @@ function parseCsvLine(line: string, delimiter: string): string[] {
 }
 
 const CsvToJson = () => {
-  const [input, setInput] = useState("");
-  const [delimiter, setDelimiter] = useState(",");
+  const [input, setInput] = useState('');
+  const [delimiter, setDelimiter] = useState(',');
 
   const { output, error } = useMemo(() => {
-    if (!input.trim()) return { output: "", error: "" };
+    if (!input.trim()) return { output: '', error: '' };
     try {
       const json = csvToJson(input, delimiter);
       if (json.length === 0)
         return {
-          output: "",
-          error: "No data rows found. Ensure the CSV has a header row and at least one data row.",
+          output: '',
+          error: 'No data rows found. Ensure the CSV has a header row and at least one data row.'
         };
-      return { output: JSON.stringify(json, null, 2), error: "" };
+      return { output: JSON.stringify(json, null, 2), error: '' };
     } catch {
-      return { output: "", error: "Failed to parse CSV" };
+      return { output: '', error: 'Failed to parse CSV' };
     }
   }, [input, delimiter]);
 
   const copy = useCallback(() => {
     if (!output) return;
     navigator.clipboard.writeText(output);
-    showToast("Copied to clipboard");
+    showToast('Copied to clipboard');
   }, [output]);
 
   return (
@@ -76,19 +76,13 @@ const CsvToJson = () => {
             Copy JSON
           </NButton>
         )}
-        <NButton isOutline onClick={() => setInput("")}>
+        <NButton isOutline onClick={() => setInput('')}>
           <Trash2 className="mr-2 h-4 w-4" />
           Clear
         </NButton>
       </div>
 
-      <NInput
-        label="Delimiter"
-        className="mb-4 max-w-24"
-        maxLength={1}
-        value={delimiter}
-        onChange={(e) => setDelimiter(e.target.value || ",")}
-      />
+      <NInput label="Delimiter" className="mb-4 max-w-24" maxLength={1} value={delimiter} onChange={(e) => setDelimiter(e.target.value || ',')} />
 
       <NTextarea
         label="CSV Input"
