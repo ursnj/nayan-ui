@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Bundle;
@@ -17,14 +18,17 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.SeekBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -35,13 +39,14 @@ public final class EngineImageCropActivity extends Activity {
   private static final String[] FILTERS = {"Original", "Black and white", "Sepia", "Vivid"};
   private static native float[] nativeColorMatrix(int preset, float brightness);
   private static WeakReference<EngineImageCropActivity> current = new WeakReference<>(null);
-  private final ArrayList<Button> buttons = new ArrayList<>();
+  private final ArrayList<View> buttons = new ArrayList<>();
   private Bitmap bitmap;
   private File source;
   private JSONObject options;
   private CropView preview;
-  private Spinner filter;
+  private ImageButton filter;
   private SeekBar brightness;
+  private int preset;
   private boolean busy;
   private String owner;
 
@@ -70,31 +75,43 @@ public final class EngineImageCropActivity extends Activity {
 
     getWindow().setStatusBarColor(Color.BLACK);
     getWindow().setNavigationBarColor(Color.BLACK);
+    WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     LinearLayout layout = new LinearLayout(this);
     layout.setOrientation(LinearLayout.VERTICAL);
     layout.setBackgroundColor(Color.BLACK);
+    int margin = dp(16);
+    layout.setPadding(margin, 0, margin, dp(8));
+    ViewCompat.setOnApplyWindowInsetsListener(layout, (view, windowInsets) -> {
+      var safe = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+      view.setPadding(safe.left + margin, safe.top, safe.right + margin, safe.bottom + dp(8));
+      return windowInsets;
+    });
     TextView title = new TextView(this);
-    title.setText("Edit image · drag to position and pinch to zoom");
+    title.setText("Drag to position · Pinch to resize");
     title.setTextColor(Color.WHITE);
-    title.setPadding(20, 24, 20, 16);
+    title.setGravity(Gravity.CENTER);
+    title.setPadding(0, margin, 0, dp(8));
     layout.addView(title);
     preview = new CropView();
     layout.addView(preview, new LinearLayout.LayoutParams(-1, 0, 1));
 
-    LinearLayout tools = new LinearLayout(this);
-    Button rotate = addButton(tools, "Rotate right", preview::rotate);
-    Button flip = addButton(tools, "Flip", preview::flip);
-    flip.setContentDescription("Flip horizontally");
-    Button reset = addButton(tools, "Reset", this::resetEdits);
-    layout.addView(tools);
-    layout.addView(adjustments());
-    LinearLayout actions = new LinearLayout(this);
-    addButton(actions, "Cancel", this::cancelSelection);
-    Button save = addButton(actions, "Use image", this::saveSelection);
-    layout.addView(actions);
+    LinearLayout tools = controlRow();
+    addIconButton(tools, R.drawable.nayan_crop_rotate, "Rotate right", preview::rotate);
+    addIconButton(tools, R.drawable.nayan_crop_flip, "Flip horizontally", preview::flip);
+    filter = addIconButton(tools, R.drawable.nayan_crop_filter, "Filter", this::showFilters);
+    ViewCompat.setStateDescription(filter, FILTERS[preset]);
+    addIconButton(tools, R.drawable.nayan_crop_reset, "Reset", this::resetEdits);
+    addControlRow(layout, tools);
+    addBrightness(layout);
+    LinearLayout actions = controlRow();
+    Button cancel = addButton(actions, "Cancel", this::cancelSelection);
+    addButton(actions, "Use photo", this::saveSelection);
+    addControlRow(layout, actions);
     setContentView(layout);
+    ViewCompat.requestApplyInsets(layout);
 
-    for (Button action : new Button[]{rotate, flip, reset, save}) action.setEnabled(false);
+    setEditingEnabled(false);
+    cancel.setEnabled(true);
     EngineImagePicker.worker.execute(() -> {
       try {
         Bitmap loaded = EngineImagePicker.decode(source, options.optInt("maxDimension", 4096));
@@ -105,7 +122,7 @@ public final class EngineImageCropActivity extends Activity {
           }
           bitmap = loaded;
           preview.resetCrop();
-          for (Button button : buttons) button.setEnabled(true);
+          setEditingEnabled(true);
         });
       } catch (Exception | OutOfMemoryError error) {
         runOnUiThread(this::cancelSelection);
@@ -113,37 +130,78 @@ public final class EngineImageCropActivity extends Activity {
     });
   }
 
+  private int dp(int points) {
+    return Math.round(points * getResources().getDisplayMetrics().density);
+  }
+
+  private LinearLayout controlRow() {
+    LinearLayout row = new LinearLayout(this);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    row.setBaselineAligned(false);
+    return row;
+  }
+
+  private void addControlRow(LinearLayout editor, View row) {
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+    params.topMargin = dp(8);
+    editor.addView(row, params);
+  }
+
   private Button addButton(LinearLayout row, String title, Runnable action) {
     Button button = new Button(this);
     button.setText(title);
-    button.setOnClickListener(view -> { if (!busy) action.run(); });
-    row.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
-    buttons.add(button);
+    button.setAllCaps(false);
+    button.setPadding(dp(6), 0, dp(6), 0);
+    addToolbarButton(row, button, action);
     return button;
   }
 
-  private LinearLayout adjustments() {
-    LinearLayout row = new LinearLayout(this);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-    filter = new Spinner(this);
-    filter.setContentDescription("Filter");
-    ArrayAdapter<String> presets = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, FILTERS);
-    presets.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-    filter.setAdapter(presets);
-    filter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-      @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+  private ImageButton addIconButton(LinearLayout row, int icon, String label, Runnable action) {
+    ImageButton button = new ImageButton(this);
+    button.setImageResource(icon);
+    button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+    button.setContentDescription(label);
+    button.setPadding(dp(6), 0, dp(6), 0);
+    addToolbarButton(row, button, action);
+    return button;
+  }
+
+  private void addToolbarButton(LinearLayout row, View button, Runnable action) {
+    button.setMinimumHeight(dp(48));
+    button.setOnClickListener(view -> { if (!busy) action.run(); });
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+    if (row.getChildCount() > 0) params.setMarginStart(dp(8));
+    row.addView(button, params);
+    buttons.add(button);
+  }
+
+  private void showFilters() {
+    PopupMenu menu = new PopupMenu(this, filter);
+    for (int index = 0; index < FILTERS.length; index++) {
+      menu.getMenu().add(0, index, index, FILTERS[index]);
+    }
+    menu.getMenu().setGroupCheckable(0, true, true);
+    menu.getMenu().getItem(preset).setChecked(true);
+    menu.setOnMenuItemClickListener(item -> {
+      if (!busy) {
+        preset = item.getItemId();
+        ViewCompat.setStateDescription(filter, FILTERS[preset]);
         updateColorPreview();
       }
-
-      @Override public void onNothingSelected(AdapterView<?> parent) {}
+      return true;
     });
-    row.addView(filter, new LinearLayout.LayoutParams(0, -2, 1));
-    TextView label = new TextView(this);
-    label.setText("Brightness");
-    label.setTextColor(Color.WHITE);
-    row.addView(label);
+    menu.show();
+  }
+
+  private void addBrightness(LinearLayout editor) {
+    LinearLayout row = controlRow();
+    ImageView icon = new ImageView(this);
+    icon.setImageResource(R.drawable.nayan_crop_brightness);
+    icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    row.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
     brightness = new SeekBar(this);
     brightness.setContentDescription("Brightness");
+    brightness.setMinimumHeight(dp(44));
     brightness.setMax(100);
     brightness.setProgress(50);
     brightness.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -151,21 +209,24 @@ public final class EngineImageCropActivity extends Activity {
       @Override public void onStartTrackingTouch(SeekBar bar) {}
       @Override public void onStopTrackingTouch(SeekBar bar) {}
     });
-    row.addView(brightness, new LinearLayout.LayoutParams(0, -2, 1));
-    return row;
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+    params.setMarginStart(dp(12));
+    row.addView(brightness, params);
+    addControlRow(editor, row);
   }
 
   private void resetEdits() {
-    filter.setSelection(0);
+    preset = 0;
+    ViewCompat.setStateDescription(filter, FILTERS[preset]);
     brightness.setProgress(50);
+    updateColorPreview();
     preview.resetEdits();
   }
 
   private ColorMatrixColorFilter colorFilter() {
-    int selected = Math.max(0, filter.getSelectedItemPosition());
     float gain = .5f + brightness.getProgress() / 100f;
-    if (selected == 0 && gain == 1) return null;
-    float[] rgb = nativeColorMatrix(selected, gain);
+    if (preset == 0 && gain == 1) return null;
+    float[] rgb = nativeColorMatrix(preset, gain);
     return new ColorMatrixColorFilter(new float[]{
       rgb[0], rgb[1], rgb[2], 0, 0,
       rgb[3], rgb[4], rgb[5], 0, 0,
@@ -181,8 +242,7 @@ public final class EngineImageCropActivity extends Activity {
   }
 
   private void setEditingEnabled(boolean enabled) {
-    for (Button button : buttons) button.setEnabled(enabled);
-    filter.setEnabled(enabled);
+    for (View button : buttons) button.setEnabled(enabled);
     brightness.setEnabled(enabled);
   }
 
@@ -259,6 +319,7 @@ public final class EngineImageCropActivity extends Activity {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint imagePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final RectF frame = new RectF();
+    private final Path cropCorners = new Path();
     private final Matrix previewTransform = new Matrix();
     private final ScaleGestureDetector zoom;
     private final GestureDetector drag;
@@ -268,7 +329,7 @@ public final class EngineImageCropActivity extends Activity {
 
     CropView() {
       super(EngineImageCropActivity.this);
-      setContentDescription("Crop preview. Drag to reposition and pinch to zoom.");
+      setContentDescription("Crop preview. Drag to position and pinch to resize.");
       zoom = new ScaleGestureDetector(getContext(), new ScaleGestureDetector.SimpleOnScaleGestureListener() {
         @Override public boolean onScale(ScaleGestureDetector detector) {
           if (bitmap == null || frame.isEmpty()) return false;
@@ -299,14 +360,31 @@ public final class EngineImageCropActivity extends Activity {
       if (bitmap == null || getWidth() == 0 || getHeight() == 0) return;
       var aspect = options.optJSONArray("aspect");
       double ratio = aspect == null ? 1 : aspect.optDouble(0, 1) / aspect.optDouble(1, 1);
-      float width = (float)Math.min(Math.max(1, getWidth() - 40), Math.max(1, getHeight() - 40) * ratio);
+      float width = (float)Math.min(getWidth(), Math.max(1, getHeight() - dp(16)) * ratio);
       float height = (float)(width / ratio);
       frame.set((getWidth() - width) / 2, (getHeight() - height) / 2, (getWidth() + width) / 2, (getHeight() + height) / 2);
+      updateCropCorners();
       base = Math.max(frame.width() / imageWidth(), frame.height() / imageHeight());
       scale = base;
       x = frame.centerX() - imageWidth() * scale / 2;
       y = frame.centerY() - imageHeight() * scale / 2;
       updateTransform();
+    }
+
+    private void updateCropCorners() {
+      cropCorners.rewind();
+      float shortSide = Math.min(frame.width(), frame.height());
+      float length = Math.min(dp(18), shortSide / 4);
+      float inset = Math.min(dp(2), shortSide / 4);
+      for (int corner = 0; corner < 4; corner++) {
+        boolean right = (corner & 1) != 0;
+        boolean bottom = (corner & 2) != 0;
+        float left = right ? frame.right - inset : frame.left + inset;
+        float top = bottom ? frame.bottom - inset : frame.top + inset;
+        cropCorners.moveTo(left + (right ? -length : length), top);
+        cropCorners.lineTo(left, top);
+        cropCorners.lineTo(left, top + (bottom ? -length : length));
+      }
     }
 
     void rotate() {
@@ -359,10 +437,15 @@ public final class EngineImageCropActivity extends Activity {
       canvas.drawRect(0, frame.bottom, getWidth(), getHeight(), paint);
       canvas.drawRect(0, frame.top, frame.left, frame.bottom, paint);
       canvas.drawRect(frame.right, frame.top, getWidth(), frame.bottom, paint);
-      paint.setColor(Color.WHITE);
       paint.setStyle(Paint.Style.STROKE);
-      paint.setStrokeWidth(2);
-      canvas.drawRect(frame, paint);
+      paint.setStrokeCap(Paint.Cap.ROUND);
+      paint.setStrokeJoin(Paint.Join.ROUND);
+      paint.setColor(Color.BLACK);
+      paint.setStrokeWidth(dp(5));
+      canvas.drawPath(cropCorners, paint);
+      paint.setColor(Color.WHITE);
+      paint.setStrokeWidth(dp(3));
+      canvas.drawPath(cropCorners, paint);
       paint.setStyle(Paint.Style.FILL);
     }
 

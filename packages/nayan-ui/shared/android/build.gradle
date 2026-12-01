@@ -40,6 +40,7 @@ android {
       java.srcDir("../../native/${feature}/android/${included ? 'enabled' : 'disabled'}/java")
     }
     if (enabled("tts")) java.srcDir("../../native/tts/android/java")
+    if (imagePicker) res.srcDir("../../native/image-picker/android/enabled/res")
     res.srcDir("../../native/sharing/android/res")
   }
   if (imagePicker) {

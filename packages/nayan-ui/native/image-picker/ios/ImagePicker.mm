@@ -5,6 +5,7 @@
 #import <CoreImage/CoreImage.h>
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import <QuartzCore/QuartzCore.h>
 
 namespace {
 UIViewController *presenter(){UIWindow *window=nil;for(UIWindow *candidate in nayan::appServiceScene().windows)if(candidate.isKeyWindow){window=candidate;break;}UIViewController *view=window.rootViewController;while(view.presentedViewController&&!view.presentedViewController.isBeingDismissed)view=view.presentedViewController;return view;}
@@ -52,35 +53,65 @@ UIImage *renderPhoto(CIImage *image, CGRect bounds) {
 @end
 @implementation NayanImageCropController {
   UIScrollView *_scroll;
+  UILabel *_cropHint;
+  CAShapeLayer *_cropCorners;
   UIView *_photoContent;
   UIImageView *_photo;
-  UIStackView *_tools;
+  UIStackView *_controls;
   UIStackView *_actions;
-  UISegmentedControl *_filter;
-  UIStackView *_brightnessRow;
+  UIButton *_filter;
   UISlider *_brightness;
   BOOL _previewPending;
+  NSInteger _preset;
   NSInteger _turns;
   BOOL _flipped;
 }
 
-- (UIButton *)button:(NSString *)title action:(SEL)action {
-  UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-  [button setTitle:title forState:UIControlStateNormal];
-  [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-  [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+- (UIButton *)button:(NSString *)title icon:(NSString *)icon primary:(BOOL)primary action:(SEL)action {
+  UIButtonConfiguration *configuration = primary ? [UIButtonConfiguration filledButtonConfiguration] : [UIButtonConfiguration grayButtonConfiguration];
+  configuration.baseForegroundColor = UIColor.whiteColor;
+  configuration.cornerStyle = UIButtonConfigurationCornerStyleMedium;
+  if (icon) {
+    configuration.image = [UIImage systemImageNamed:icon withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20]];
+  } else {
+    configuration.title = title;
+  }
+  UIButton *button = [UIButton buttonWithConfiguration:configuration primaryAction:nil];
+  button.accessibilityLabel = title;
+  if (action) [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
   return button;
 }
 
 - (UIStackView *)buttonRow:(NSArray<UIButton *> *)buttons {
   UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:buttons];
   row.distribution = UIStackViewDistributionFillEqually;
-  [self.view addSubview:row];
+  row.spacing = 8;
+  [row.heightAnchor constraintGreaterThanOrEqualToConstant:48].active = YES;
   return row;
+}
+
+- (void)updateFilterMenu {
+  NSArray<NSString *> *presets = @[@"Original", @"Black and white", @"Sepia", @"Vivid"];
+  NSMutableArray<UIAction *> *options = [NSMutableArray new];
+  __weak NayanImageCropController *weakSelf = self;
+  for (NSInteger index = 0; index < presets.count; index++) {
+    UIAction *option = [UIAction actionWithTitle:presets[index] image:nil identifier:nil handler:^(UIAction *action) {
+      NayanImageCropController *controller = weakSelf;
+      if (!controller) return;
+      controller->_preset = index;
+      [controller updateFilterMenu];
+      [controller updateColorPreview];
+    }];
+    option.state = index == _preset ? UIMenuElementStateOn : UIMenuElementStateOff;
+    [options addObject:option];
+  }
+  _filter.accessibilityValue = presets[_preset];
+  _filter.menu = [UIMenu menuWithTitle:@"Filter" children:options];
 }
 
 - (void)viewDidLoad {
   [super viewDidLoad];
+  self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
   self.view.backgroundColor = UIColor.blackColor;
   _scroll = [UIScrollView new];
   _scroll.delegate = self;
@@ -97,34 +128,62 @@ UIImage *renderPhoto(CIImage *image, CGRect bounds) {
   [_photoContent addSubview:_photo];
   [_scroll addSubview:_photoContent];
   [self.view addSubview:_scroll];
-  UIButton *flip = [self button:@"Flip" action:@selector(flipImage)];
-  flip.accessibilityLabel = @"Flip horizontally";
-  _tools = [self buttonRow:@[[self button:@"Rotate right" action:@selector(rotateImage)], flip, [self button:@"Reset" action:@selector(resetImage)]]];
-  _actions = [self buttonRow:@[[self button:@"Cancel" action:@selector(cancel)], [self button:@"Use image" action:@selector(useImage)]]];
-  _filter = [[UISegmentedControl alloc] initWithItems:@[@"Original", @"B&W", @"Sepia", @"Vivid"]];
-  _filter.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-  _filter.accessibilityLabel = @"Filter";
-  _filter.selectedSegmentIndex = 0;
-  [_filter addTarget:self action:@selector(updateColorPreview) forControlEvents:UIControlEventValueChanged];
-  [self.view addSubview:_filter];
-  UILabel *label = [UILabel new];
-  label.text = @"Brightness";
-  label.textColor = UIColor.whiteColor;
-  [label setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+  _cropCorners = [CAShapeLayer layer];
+  _cropCorners.fillColor = nil;
+  _cropCorners.strokeColor = UIColor.whiteColor.CGColor;
+  _cropCorners.lineWidth = 3;
+  _cropCorners.lineCap = kCALineCapRound;
+  _cropCorners.lineJoin = kCALineJoinRound;
+  _cropCorners.shadowColor = UIColor.blackColor.CGColor;
+  _cropCorners.shadowOffset = CGSizeZero;
+  _cropCorners.shadowOpacity = 1;
+  _cropCorners.shadowRadius = 2;
+  [self.view.layer addSublayer:_cropCorners];
+  _cropHint = [UILabel new];
+  _cropHint.text = @"Drag to position · Pinch to resize";
+  _cropHint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+  _cropHint.textColor = UIColor.secondaryLabelColor;
+  _cropHint.textAlignment = NSTextAlignmentCenter;
+  _cropHint.numberOfLines = 0;
+  [_cropHint setAdjustsFontForContentSizeCategory:YES];
+  [self.view addSubview:_cropHint];
+  _filter = [self button:@"Filter" icon:@"slider.horizontal.3" primary:NO action:NULL];
+  _filter.showsMenuAsPrimaryAction = YES;
+  [self updateFilterMenu];
+  UIStackView *tools = [self buttonRow:@[
+    [self button:@"Rotate right" icon:@"rotate.right" primary:NO action:@selector(rotateImage)],
+    [self button:@"Flip horizontally" icon:@"arrow.left.and.right" primary:NO action:@selector(flipImage)],
+    _filter,
+    [self button:@"Reset" icon:@"arrow.counterclockwise" primary:NO action:@selector(resetImage)]
+  ]];
+  _actions = [self buttonRow:@[
+    [self button:@"Cancel" icon:nil primary:NO action:@selector(cancel)],
+    [self button:@"Use photo" icon:nil primary:YES action:@selector(useImage)]
+  ]];
+  UIImageView *brightnessIcon = [[UIImageView alloc] initWithImage:
+      [UIImage systemImageNamed:@"sun.max" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:20]]];
+  brightnessIcon.tintColor = UIColor.whiteColor;
+  brightnessIcon.isAccessibilityElement = NO;
+  [brightnessIcon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
   _brightness = [UISlider new];
   _brightness.accessibilityLabel = @"Brightness";
   _brightness.minimumValue = .5;
   _brightness.maximumValue = 1.5;
   _brightness.value = 1;
   [_brightness addTarget:self action:@selector(updateColorPreview) forControlEvents:UIControlEventValueChanged];
-  _brightnessRow = [[UIStackView alloc] initWithArrangedSubviews:@[label, _brightness]];
-  _brightnessRow.spacing = 12;
-  _brightnessRow.alignment = UIStackViewAlignmentCenter;
-  [self.view addSubview:_brightnessRow];
+  UIStackView *brightnessRow = [[UIStackView alloc] initWithArrangedSubviews:@[brightnessIcon, _brightness]];
+  brightnessRow.spacing = 12;
+  brightnessRow.alignment = UIStackViewAlignmentCenter;
+  [brightnessRow.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
+  _controls = [[UIStackView alloc] initWithArrangedSubviews:@[tools, brightnessRow]];
+  _controls.axis = UILayoutConstraintAxisVertical;
+  _controls.spacing = 8;
+  [self.view addSubview:_controls];
+  [self.view addSubview:_actions];
 }
 
 - (void)updateColorPreview {
-  NSInteger preset = _filter.selectedSegmentIndex;
+  NSInteger preset = _preset;
   CGFloat brightness = _brightness.value;
   if (preset == 0 && brightness == 1) {
     _photo.image = self.image;
@@ -140,7 +199,7 @@ UIImage *renderPhoto(CIImage *image, CGRect bounds) {
     UIImage *preview = renderPhoto(applyPhotoColor(image, preset, brightness), image.extent);
     dispatch_async(dispatch_get_main_queue(), ^{
       self->_previewPending = NO;
-      if (preset == self->_filter.selectedSegmentIndex && brightness == self->_brightness.value) {
+      if (preset == self->_preset && brightness == self->_brightness.value) {
         self->_photo.image = preview ?: source;
       } else {
         [self updateColorPreview];
@@ -184,21 +243,48 @@ UIImage *renderPhoto(CIImage *image, CGRect bounds) {
 
 - (void)viewDidLayoutSubviews {
   [super viewDidLayoutSubviews];
-  CGSize size = self.view.bounds.size;
-  CGFloat top = self.view.safeAreaInsets.top + 16;
-  CGFloat bottom = self.view.safeAreaInsets.bottom + 184;
-  CGFloat availableHeight = MAX(1, size.height - top - bottom);
+  constexpr CGFloat margin = 16;
+  constexpr CGFloat footerHeight = 48;
+  CGRect safe = self.view.safeAreaLayoutGuide.layoutFrame;
+  CGFloat footerY = CGRectGetMaxY(safe) - 8 - footerHeight;
+  CGFloat controlsWidth = MAX(1, CGRectGetWidth(safe) - 2 * margin);
+  CGFloat hintHeight = ceil([_cropHint sizeThatFits:CGSizeMake(controlsWidth, CGFLOAT_MAX)].height);
+  CGFloat controlsHeight = ceil([_controls systemLayoutSizeFittingSize:CGSizeMake(controlsWidth, UILayoutFittingCompressedSize.height)
+                                       withHorizontalFittingPriority:UILayoutPriorityRequired
+                                             verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height);
+  CGFloat availableHeight = MAX(1, footerY - CGRectGetMinY(safe) - controlsHeight - 3 * margin - hintHeight - 8);
   NSArray *aspect = self.options[@"aspect"];
   CGFloat ratio = aspect ? [aspect[0] doubleValue] / [aspect[1] doubleValue] : 1;
-  CGFloat width = MIN(MAX(1, size.width - 32), availableHeight * ratio);
+  CGFloat width = MIN(controlsWidth, availableHeight * ratio);
   CGFloat height = width / ratio;
+  CGFloat centerX = CGRectGetMidX(safe);
+  CGFloat top = CGRectGetMinY(safe) + margin + (availableHeight - height) / 2;
   CGSize previous = _scroll.bounds.size;
-  _scroll.frame = CGRectMake((size.width - width) / 2, top + (availableHeight - height) / 2, width, height);
-  _tools.frame = CGRectMake(16, size.height - bottom, size.width - 32, 48);
-  _filter.frame = CGRectMake(16, size.height - bottom + 48, size.width - 32, 36);
-  _brightnessRow.frame = CGRectMake(16, size.height - bottom + 84, size.width - 32, 44);
-  _actions.frame = CGRectMake(16, size.height - bottom + 128, size.width - 32, 48);
-  if (!CGSizeEqualToSize(previous, _scroll.bounds.size)) [self resetCrop];
+  _cropHint.frame = CGRectMake(centerX - controlsWidth / 2, top, controlsWidth, hintHeight);
+  _scroll.frame = CGRectMake(centerX - width / 2, CGRectGetMaxY(_cropHint.frame) + 8, width, height);
+  _cropCorners.frame = _scroll.frame;
+  _controls.frame = CGRectMake(centerX - controlsWidth / 2, CGRectGetMaxY(_scroll.frame) + margin, controlsWidth, controlsHeight);
+  _actions.frame = CGRectMake(centerX - controlsWidth / 2, footerY, controlsWidth, footerHeight);
+  if (!CGSizeEqualToSize(previous, _scroll.bounds.size)) {
+    [self updateCropCorners];
+    [self resetCrop];
+  }
+}
+
+- (void)updateCropCorners {
+  CGSize size = _scroll.bounds.size;
+  CGFloat length = MIN(18, MIN(size.width, size.height) / 4);
+  UIBezierPath *path = [UIBezierPath bezierPath];
+  for (NSUInteger corner = 0; corner < 4; corner++) {
+    BOOL right = (corner & 1) != 0;
+    BOOL bottom = (corner & 2) != 0;
+    CGFloat x = right ? size.width - 2 : 2;
+    CGFloat y = bottom ? size.height - 2 : 2;
+    [path moveToPoint:CGPointMake(x + (right ? -length : length), y)];
+    [path addLineToPoint:CGPointMake(x, y)];
+    [path addLineToPoint:CGPointMake(x, y + (bottom ? -length : length))];
+  }
+  _cropCorners.path = path.CGPath;
 }
 
 - (UIView *)viewForZoomingInScrollView:(UIScrollView *)scroll { return _photoContent; }
@@ -219,7 +305,8 @@ UIImage *renderPhoto(CIImage *image, CGRect bounds) {
 - (void)resetImage {
   _turns = 0;
   _flipped = NO;
-  _filter.selectedSegmentIndex = 0;
+  _preset = 0;
+  [self updateFilterMenu];
   _brightness.value = 1;
   [self updateColorPreview];
   [self resetCrop];
@@ -239,7 +326,7 @@ UIImage *renderPhoto(CIImage *image, CGRect bounds) {
   if (CGRectIsEmpty(crop)) return;
   self.view.userInteractionEnabled = NO;
   CGAffineTransform transform = [self photoTransform];
-  NSInteger preset = _filter.selectedSegmentIndex;
+  NSInteger preset = _preset;
   CGFloat brightness = _brightness.value;
   UIImage *source = self.image;
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -281,7 +368,30 @@ UIImage *renderPhoto(CIImage *image, CGRect bounds) {
 @end
 static NayanImageJob *activeImage;
 @implementation NayanImageJob
-- (void)finish:(NSString*)error canceled:(BOOL)canceled{if(!NSThread.isMainThread){dispatch_async(dispatch_get_main_queue(),^{[self finish:error canceled:canceled];});return;}if(self.done)return;self.done=YES;[self.progress cancel];if(self.controller.presentingViewController)[self.controller dismissViewControllerAnimated:YES completion:nil];if(error||canceled)for(NSDictionary *asset in self.assets)[NSFileManager.defaultManager removeItemAtURL:[NSURL URLWithString:asset[@"uri"]] error:nil];NSDictionary *value=@{@"canceled":@(canceled),@"assets":canceled?NSNull.null:(self.assets?:@[])};NSData *json=[NSJSONSerialization dataWithJSONObject:value options:0 error:nil];auto callback=std::move(completed);if(activeImage==self)activeImage=nil;self.controller=nil;if(callback)callback(json?std::string((const char*)json.bytes,json.length):"null",error?string(error):std::string{});}
+- (void)finish:(NSString *)error canceled:(BOOL)canceled {
+  if (!NSThread.isMainThread) {
+    dispatch_async(dispatch_get_main_queue(), ^{ [self finish:error canceled:canceled]; });
+    return;
+  }
+  if (self.done) return;
+  self.done = YES;
+  [self.progress cancel];
+  if (self.controller.presentingViewController) [self.controller dismissViewControllerAnimated:YES completion:nil];
+  self.controller = nil;
+  if (error || canceled) {
+    for (NSDictionary *asset in self.assets) {
+      [NSFileManager.defaultManager removeItemAtURL:[NSURL URLWithString:asset[@"uri"]] error:nil];
+    }
+  }
+  NSDictionary *value = @{@"canceled": @(canceled), @"assets": canceled ? NSNull.null : (self.assets ?: @[])};
+  NSData *json = [NSJSONSerialization dataWithJSONObject:value options:0 error:nil];
+  auto callback = std::move(completed);
+  std::string result = json ? std::string(static_cast<const char *>(json.bytes), json.length) : "null";
+  std::string failure = error ? string(error) : std::string{};
+  // On synchronous failures activeImage may be the job's sole owner.
+  if (activeImage == self) activeImage = nil;
+  if (callback) callback(std::move(result), std::move(failure));
+}
 - (void)begin{UIViewController *host=presenter();if(!host||!host.view.window||host.isBeingPresented||[host isKindOfClass:UIAlertController.class]){[self finish:@"Image picker requires a foreground view controller" canceled:NO];return;}self.assets=[NSMutableArray array];NSDictionary *options=self.command[@"options"];
  if([self.command[@"action"]isEqual:@"image.camera"]){if(![UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]){[self finish:@"Camera is unavailable" canceled:NO];return;}AVAuthorizationStatus status=[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];if(status==AVAuthorizationStatusNotDetermined){if(![[NSBundle.mainBundle objectForInfoDictionaryKey:@"NSCameraUsageDescription"]length]){[self finish:@"Host must declare NSCameraUsageDescription" canceled:NO];return;}[AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted){dispatch_async(dispatch_get_main_queue(),^{if(self.done)return;if(granted)[self begin];else[self finish:@"Camera permission denied" canceled:NO];});}];return;}if(status!=AVAuthorizationStatusAuthorized){[self finish:@"Camera permission denied" canceled:NO];return;}UIImagePickerController *camera=[UIImagePickerController new];camera.sourceType=UIImagePickerControllerSourceTypeCamera;camera.mediaTypes=@[UTTypeImage.identifier];camera.delegate=self;self.controller=camera;}
  else{PHPickerConfiguration *configuration=[[PHPickerConfiguration alloc]init];configuration.filter=PHPickerFilter.imagesFilter;configuration.selectionLimit=[options[@"multiple"]boolValue]?[options[@"selectionLimit"]integerValue]:1;configuration.selection=PHPickerConfigurationSelectionOrdered;PHPickerViewController *picker=[[PHPickerViewController alloc]initWithConfiguration:configuration];picker.delegate=self;self.controller=picker;}
