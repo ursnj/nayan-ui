@@ -17,6 +17,7 @@ export const DEFAULT_ASPECT = 16 / 9;
 export interface ClipPreview {
   poster: string | null;
   aspect: number;
+  durationUs: number;
 }
 
 interface ClipViewProps {
@@ -59,8 +60,9 @@ export const ClipView = memo(
         aria-pressed={selected}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
-          onSelect(clip, event.shiftKey || event.metaKey || event.ctrlKey);
-          if (!locked) onMoveStart(clip, event);
+          const additive = event.shiftKey || event.metaKey || event.ctrlKey;
+          if (!selected || additive) onSelect(clip, additive);
+          if (!locked && (!selected || !additive)) onMoveStart(clip, event);
         }}
         onContextMenu={(event) => onContextMenu(clip, event)}
         onKeyDown={(event) => {
@@ -220,7 +222,7 @@ const ClipBody = ({
       </NView>
     );
   }
-  if (clip.kind === "audio") return <Waveform clip={clip} width={width} />;
+  if (clip.kind === "audio") return <Waveform clip={clip} width={width} height={height} assetDurationUs={preview?.durationUs} />;
   return <Filmstrip clip={clip} width={width} height={height} preview={preview} />;
 };
 
@@ -239,26 +241,24 @@ const Filmstrip = ({
   const poster = preview?.poster ?? null;
   const { frames, tileWidth, tileCount } = useFilmstrip(clip, width, height, aspect);
 
+  // Render one repeated background per decoded frame, regardless of the clip's zoomed width.
+  const strip = frames.length > 0 ? frames : [poster];
   return (
     <NView tag="div" className="flex h-full w-full overflow-hidden bg-surface-tertiary">
-      {Array.from({ length: tileCount }, (_, index) => {
-        // More tiles than frames past the decode budget: repeat the nearest.
-        const decoded =
-          frames.length > 0
-            ? frames[Math.min(frames.length - 1, Math.floor((index * frames.length) / tileCount))]
-            : "";
-        const tile = decoded || poster;
+      {strip.map((_, index) => {
+        const startTile = Math.ceil(index * tileCount / strip.length);
+        const endTile = Math.ceil((index + 1) * tileCount / strip.length);
+        const frame = strip[clip.reversed ? strip.length - 1 - index : index] || poster;
         return (
-          <NView tag="div"
+          <NView
+            tag="div"
             key={index}
             style={{
-              width: tileWidth,
-              backgroundImage: tile ? `url(${tile})` : undefined,
-              backgroundSize: "auto 100%",
-              backgroundPosition: "center",
-              backgroundRepeat: "no-repeat",
+              width: (endTile - startTile) * tileWidth,
+              backgroundImage: frame ? `url(${frame})` : undefined,
+              backgroundSize: `${tileWidth}px 100%`,
             }}
-            className="h-full shrink-0"
+            className="h-full shrink-0 bg-repeat-x"
           />
         );
       })}
@@ -268,7 +268,12 @@ const Filmstrip = ({
 
 const MAX_WAVEFORM_PX = 2048;
 
-const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
+const Waveform = ({ clip, width, height, assetDurationUs }: {
+  clip: MediaClip;
+  width: number;
+  height: number;
+  assetDurationUs?: number;
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const peaks = useWaveform(clip.assetId, true);
 
@@ -280,7 +285,7 @@ const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const cssWidth = Math.min(MAX_WAVEFORM_PX, Math.max(1, Math.round(width)));
-    const cssHeight = canvas.clientHeight || 48;
+    const cssHeight = height;
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -290,14 +295,15 @@ const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
     // Map the clip's source range onto the asset-wide peak array.
     const sourceStart = clip.inUs;
     const sourceEnd = clip.inUs + clip.durationUs * clip.speed;
-    const totalUs = Math.max(1, sourceEnd);
+    const totalUs = Math.max(1, assetDurationUs ?? sourceEnd);
 
     const middle = cssHeight / 2;
     const barWidth = 2;
     context.fillStyle = `${clip.color}dd`;
 
     for (let x = 0; x < cssWidth; x += barWidth) {
-      const ratio = x / cssWidth;
+      const position = (x + 0.5) / cssWidth;
+      const ratio = clip.reversed ? 1 - position : position;
       const sourceUs = sourceStart + (sourceEnd - sourceStart) * ratio;
       const index = Math.min(
         peaks.length - 1,
@@ -306,7 +312,7 @@ const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
       const amplitude = peaks[index] * (cssHeight * 0.42);
       context.fillRect(x, middle - amplitude, barWidth - 0.5, amplitude * 2 || 1);
     }
-  }, [peaks, width, clip.inUs, clip.durationUs, clip.speed, clip.color]);
+  }, [peaks, width, height, assetDurationUs, clip.inUs, clip.durationUs, clip.speed, clip.reversed, clip.color]);
 
   return (
     <NView tag="canvas" ref={canvasRef} className="h-full w-full" style={{ background: `${clip.color}22` }} />
@@ -330,13 +336,14 @@ const FadeOverlay = ({
   return (
     <svg
       className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox={`0 0 ${width} 100`}
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      {fadeInPx > 0 && <polygon points={`0,0 ${fadeInPx},0 0,100%`} fill="rgba(0,0,0,0.6)" />}
+      {fadeInPx > 0 && <polygon points={`0,0 ${fadeInPx},0 0,100`} fill="rgba(0,0,0,0.6)" />}
       {fadeOutPx > 0 && (
         <polygon
-          points={`${width},0 ${width - fadeOutPx},0 ${width},100%`}
+          points={`${width},0 ${width - fadeOutPx},0 ${width},100`}
           fill="rgba(0,0,0,0.6)"
         />
       )}

@@ -151,7 +151,11 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
       const controller = new AbortController();
       probeRef.current = controller;
       setMeasuring(true);
-      const began = performance.now();
+      const budget = setTimeout(() => {
+        if (controller.signal.aborted) return;
+        autoProbeOff.current = true;
+        controller.abort();
+      }, PROBE_BUDGET_MS);
 
       void (async () => {
         try {
@@ -164,17 +168,15 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
             controller.signal,
           );
           if (controller.signal.aborted) return;
-          if (performance.now() - began > PROBE_BUDGET_MS) autoProbeOff.current = true;
           if (bytes !== null) setMeasured({ key: measureKey, bytes });
         } catch {
           // A size estimate is optional. The bitrate estimate remains available.
         } finally {
+          clearTimeout(budget);
           if (probeRef.current === controller) {
             probeRef.current = null;
             setMeasuring(false);
           }
-          // The probe drove decoders of its own; put a clean frame back.
-          player.refresh();
         }
       })();
     }, PROBE_DEBOUNCE_MS);

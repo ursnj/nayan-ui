@@ -1,17 +1,17 @@
-import { getAudioBuffer } from "../media/library";
+import { getAudioBuffer, hasAudioSource } from "../media/library";
 import { US, clipEndUs, isAudibleKind, isMediaClip } from "../types";
 import type { Clip, MediaClip, Track } from "../types";
 
 /** Clips that produce sound at or after `fromUs`, honouring mutes and solos. */
-export const audibleClips = (clips: Clip[], tracks: Track[], fromUs: number): MediaClip[] => {
+export const audibleClips = (clips: Clip[], tracks: Track[], fromUs: number, toUs = Infinity): MediaClip[] => {
   const trackById = new Map(tracks.map((track) => [track.id, track]));
 
   return clips.filter((clip): clip is MediaClip => {
     if (!isMediaClip(clip) || !isAudibleKind(clip)) return false;
     if (clip.muted || clip.volume <= 0) return false;
     const track = trackById.get(clip.trackId);
-    if (!track || track.muted) return false;
-    return clipEndUs(clip) > fromUs;
+    if (!track || track.muted || track.volume <= 0) return false;
+    return clipEndUs(clip) > fromUs && clip.startUs < toUs;
   });
 };
 
@@ -23,17 +23,18 @@ export const scheduleClipAudio = (
   fromUs: number,
   originTime: number,
   trackVolume = 1,
+  untilUs = Infinity,
 ): AudioBufferSourceNode | null => {
   const entryUs = Math.max(fromUs, clip.startUs);
   const endUs = clipEndUs(clip);
-  const remainingUs = endUs - entryUs;
+  const remainingUs = Math.min(endUs, untilUs) - entryUs;
   if (remainingUs <= 0) return null;
 
   const sourceStart = clip.inUs / US;
   const sourceEnd = Math.min(buffer.duration, (clip.inUs + clip.durationUs * clip.speed) / US);
   const clipOffset = (entryUs - clip.startUs) * clip.speed / US;
   const offsetSeconds = (clip.reversed ? buffer.duration - sourceEnd : sourceStart) + clipOffset;
-  const sourceSeconds = sourceEnd - sourceStart - clipOffset;
+  const sourceSeconds = Math.min(sourceEnd - sourceStart - clipOffset, remainingUs * clip.speed / US);
   if (sourceSeconds <= 0) return null;
 
   const source = context.createBufferSource();
@@ -47,41 +48,29 @@ export const scheduleClipAudio = (
   const parameter = gain.gain;
   const baseVolume = clip.volume * trackVolume;
 
-  if (clip.fadeInUs > 0)
-    rampSegment(
-      parameter,
-      atTime(clip.startUs),
-      0,
-      atTime(clip.startUs + clip.fadeInUs),
-      baseVolume,
-    );
-  else parameter.setValueAtTime(baseVolume, Math.max(0, atTime(clip.startUs)));
-
-  if (clip.fadeOutUs > 0)
-    rampSegment(parameter, atTime(endUs - clip.fadeOutUs), baseVolume, atTime(endUs), 0);
-
-  source.start(Math.max(context.currentTime, atTime(entryUs)), offsetSeconds, sourceSeconds);
-  return source;
-};
-
-const rampSegment = (
-  parameter: AudioParam,
-  fromTime: number,
-  fromValue: number,
-  toTime: number,
-  toValue: number,
-) => {
-  if (toTime <= 0) {
-    parameter.setValueAtTime(toValue, 0);
-    return;
-  }
-  if (fromTime >= 0) {
-    parameter.setValueAtTime(fromValue, fromTime);
+  const entryTime = Math.max(context.currentTime, atTime(entryUs));
+  const envelope = (timeUs: number) => {
+    const fadeIn = clip.fadeInUs > 0 ? (timeUs - clip.startUs) / clip.fadeInUs : 1;
+    const fadeOut = clip.fadeOutUs > 0 ? (endUs - timeUs) / clip.fadeOutUs : 1;
+    return baseVolume * Math.max(0, Math.min(1, fadeIn, fadeOut));
+  };
+  parameter.setValueAtTime(envelope(entryUs), entryTime);
+  const fadeInEnd = clip.startUs + clip.fadeInUs;
+  const fadeOutStart = endUs - clip.fadeOutUs;
+  const points = [];
+  if (clip.fadeInUs > 0 && clip.fadeOutUs > 0 && fadeInEnd > fadeOutStart) {
+    points.push(clip.startUs + clip.durationUs * clip.fadeInUs / (clip.fadeInUs + clip.fadeOutUs));
   } else {
-    const progress = -fromTime / (toTime - fromTime);
-    parameter.setValueAtTime(fromValue + (toValue - fromValue) * progress, 0);
+    if (clip.fadeInUs > 0) points.push(fadeInEnd);
+    if (clip.fadeOutUs > 0) points.push(fadeOutStart);
   }
-  parameter.linearRampToValueAtTime(toValue, toTime);
+  if (clip.fadeOutUs > 0) points.push(endUs);
+  for (const timeUs of points) {
+    if (atTime(timeUs) > entryTime) parameter.linearRampToValueAtTime(envelope(timeUs), atTime(timeUs));
+  }
+
+  source.start(entryTime, offsetSeconds, sourceSeconds);
+  return source;
 };
 
 const reversedCache = new WeakMap<AudioBuffer, AudioBuffer>();
@@ -134,14 +123,16 @@ export class AudioEngine {
     if (this.master) this.master.gain.value = this.volume;
   }
 
-  async start(clips: Clip[], tracks: Track[], fromUs: number): Promise<number | null> {
+  async start(clips: Clip[], tracks: Track[], fromUs: number, toUs: number): Promise<number | null> {
     this.stopSources();
     const generation = ++this.generation;
+    const audible = audibleClips(clips, tracks, fromUs, toUs).filter((clip) => hasAudioSource(clip.assetId));
+    if (!audible.length) return null;
     const context = await this.ensureContext();
     if (generation !== this.generation) return null;
 
     const decoded = await Promise.all(
-      audibleClips(clips, tracks, fromUs).map(async (clip) => ({
+      audible.map(async (clip) => ({
         clip,
         buffer: await getAudioBuffer(clip.assetId),
       })),
@@ -163,9 +154,11 @@ export class AudioEngine {
         fromUs,
         originTime,
         trackVolumes.get(clip.trackId) ?? 1,
+        toUs,
       );
       if (!source) continue;
       source.addEventListener("ended", () => {
+        source.disconnect();
         this.active = this.active.filter((node) => node !== source);
       });
       this.active.push(source);

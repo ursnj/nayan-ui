@@ -23,12 +23,12 @@ import { HEADER_WIDTH, MAX_ROW_HEIGHT, MIN_ROW_HEIGHT } from "./constants";
 
 interface TrackHeaderProps {
   track: Track;
-  canRemove: boolean;
+  removeDisabledReason?: string;
   onUpdate: (patch: Partial<Track>) => void;
   onRemove: () => void;
 }
 
-export const TrackHeader = ({ track, canRemove, onUpdate, onRemove }: TrackHeaderProps) => {
+export const TrackHeader = ({ track, removeDisabledReason, onUpdate, onRemove }: TrackHeaderProps) => {
   const reorderTrack = useEditor((state) => state.reorderTrack);
   const Icon = track.kind === "video" ? Film : Music;
   const held = useHeldInteraction();
@@ -95,9 +95,9 @@ export const TrackHeader = ({ track, canRemove, onUpdate, onRemove }: TrackHeade
             <ChevronDown className="h-3.5 w-3.5" />
           </IconButton>
           <IconButton
-            label={canRemove ? "Delete track" : "The last track of a kind cannot be deleted"}
+            label={removeDisabledReason ?? "Delete track"}
             onClick={onRemove}
-            disabled={!canRemove}
+            disabled={Boolean(removeDisabledReason)}
             danger
             className="h-5 w-5"
           >

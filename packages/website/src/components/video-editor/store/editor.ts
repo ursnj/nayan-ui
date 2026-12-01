@@ -344,8 +344,16 @@ export const useEditor = create<EditorState>((set, get) => {
     addAsset: (asset) => commit((state) => ({ assets: [...state.assets, asset] })),
 
     updateAsset: (assetId, patch) => {
-      const update = (assets: MediaAsset[]) =>
-        assets.map((asset) => asset.id === assetId ? { ...asset, ...patch } : asset);
+      const updates = new Map<MediaAsset[], MediaAsset[]>();
+      const update = (assets: MediaAsset[]) => {
+        const existing = updates.get(assets);
+        if (existing) return existing;
+        const next = assets.some((asset) => asset.id === assetId)
+          ? assets.map((asset) => asset.id === assetId ? { ...asset, ...patch } : asset)
+          : assets;
+        updates.set(assets, next);
+        return next;
+      };
       set((state) => ({
         assets: update(state.assets),
         past: state.past.map((snapshot) => ({ ...snapshot, assets: update(snapshot.assets) })),
@@ -465,7 +473,7 @@ export const useEditor = create<EditorState>((set, get) => {
 
         for (const move of moves) {
           const clip = clipById.get(move.clipId);
-          if (!clip || isClipLocked(clip, state.tracks)) return null;
+          if (!clip || clip.locked || trackById.get(clip.trackId)?.locked) return null;
           const target = trackById.get(move.trackId);
           if (!target || target.locked) return null;
           const wanted: TrackKind = clip.kind === "audio" ? "audio" : "video";
@@ -649,20 +657,30 @@ export const useEditor = create<EditorState>((set, get) => {
 
     deleteSelection: (ripple) =>
       set((state) => {
-        const ids = expandGroups(state.clips, state.selectedClipIds);
-        const doomed = state.clips.filter((clip) => ids.includes(clip.id) && !isClipLocked(clip, state.tracks));
+        const ids = new Set(expandGroups(state.clips, state.selectedClipIds));
+        const doomed = state.clips.filter((clip) => ids.has(clip.id) && !isClipLocked(clip, state.tracks));
         if (doomed.length === 0) return {};
 
         const doomedIds = new Set(doomed.map((clip) => clip.id));
         let clips = state.clips.filter((clip) => !doomedIds.has(clip.id));
 
         if (ripple ?? state.rippleEnabled) {
-          // Close the gap on each affected track by pulling later clips back.
+          // Union overlapping deleted intervals so their shared time is only removed once.
+          const intervals = new Map<string, { start: number; end: number }[]>();
+          for (const gone of doomed.sort((a, b) => a.startUs - b.startUs)) {
+            const track = intervals.get(gone.trackId) ?? [];
+            const tail = track.at(-1);
+            if (tail && tail.end >= gone.startUs) tail.end = Math.max(tail.end, clipEndUs(gone));
+            else track.push({ start: gone.startUs, end: clipEndUs(gone) });
+            intervals.set(gone.trackId, track);
+          }
           clips = clips.map((clip) => {
             if (isClipLocked(clip, state.tracks)) return clip;
-            const shift = doomed.reduce((total, gone) =>
-              clip.trackId === gone.trackId && clip.startUs >= clipEndUs(gone)
-                ? total + gone.durationUs : total, 0);
+            let shift = 0;
+            for (const { start, end } of intervals.get(clip.trackId) ?? []) {
+              if (end > clip.startUs) break;
+              shift += end - start;
+            }
             return shift ? { ...clip, startUs: Math.max(0, clip.startUs - shift) } : clip;
           });
         }
@@ -797,7 +815,12 @@ export const useEditor = create<EditorState>((set, get) => {
       }),
 
     setSelection: (clipIds) =>
-      set((state) => ({ selectedClipIds: expandGroups(state.clips, clipIds) })),
+      set((state) => {
+        const selectedClipIds = expandGroups(state.clips, clipIds);
+        if (selectedClipIds.length === state.selectedClipIds.length &&
+          selectedClipIds.every((id, index) => id === state.selectedClipIds[index])) return state;
+        return { selectedClipIds };
+      }),
 
     selectAll: () => set((state) => ({ selectedClipIds: state.clips.map((clip) => clip.id) })),
 
@@ -833,23 +856,21 @@ export const useEditor = create<EditorState>((set, get) => {
         return { tracks: state.tracks.map((entry) => entry === track ? { ...entry, ...patch } : entry) };
       }),
 
-    removeTrack: (trackId) => {
-      const doomed = get().clips.filter((clip) => clip.trackId === trackId);
+    removeTrack: (trackId) =>
       commit((state) => {
         const track = state.tracks.find((entry) => entry.id === trackId);
-        if (!track) return null;
-        // Never leave the timeline without a track of each kind.
+        if (!track || track.locked) return null;
         if (state.tracks.filter((entry) => entry.kind === track.kind).length <= 1) return null;
+        const doomed = state.clips.filter((clip) => clip.trackId === trackId);
+        if (doomed.some((clip) => clip.locked)) return null;
+        const ids = new Set(doomed.map((clip) => clip.id));
+        for (const id of ids) void releaseReader(id);
         return {
           tracks: state.tracks.filter((entry) => entry.id !== trackId),
-          clips: state.clips.filter((clip) => clip.trackId !== trackId),
-          selectedClipIds: state.selectedClipIds.filter(
-            (id) => !doomed.some((clip) => clip.id === id),
-          ),
+          clips: state.clips.filter((clip) => !ids.has(clip.id)),
+          selectedClipIds: state.selectedClipIds.filter((id) => !ids.has(id)),
         };
-      });
-      void Promise.all(doomed.map((clip) => releaseReader(clip.id)));
-    },
+      }),
 
     reorderTrack: (trackId, direction) =>
       commit((state) => {
@@ -947,15 +968,21 @@ export const useEditor = create<EditorState>((set, get) => {
   };
 });
 
-// Keep removed media available while an undo or redo entry still refers to it.
-const referencedAssets = (state: EditorState) => new Set(
-  [state, ...state.past, ...state.future].flatMap((snapshot) => snapshot.assets.map((asset) => asset.id)),
-);
+// Scan each distinct asset library once. Clip-only edits can reuse every retained library.
+const retainedLibraries = (state: EditorState) => new Set([
+  state.assets,
+  ...state.past.map((snapshot) => snapshot.assets),
+  ...state.future.map((snapshot) => snapshot.assets),
+]);
 useEditor.subscribe((state, previous) => {
   if (state.assets === previous.assets && state.past === previous.past && state.future === previous.future) return;
-  const retained = referencedAssets(state);
-  for (const id of referencedAssets(previous)) {
-    if (!retained.has(id)) void releaseAsset(id);
+  const retained = retainedLibraries(state);
+  const discarded = [...retainedLibraries(previous)].filter((assets) => !retained.has(assets));
+  if (!discarded.length) return;
+  const retainedIds = new Set<string>();
+  for (const assets of retained) for (const { id } of assets) retainedIds.add(id);
+  for (const assets of discarded) {
+    for (const { id } of assets) if (!retainedIds.has(id)) void releaseAsset(id);
   }
 });
 

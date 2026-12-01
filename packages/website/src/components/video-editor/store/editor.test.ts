@@ -84,3 +84,28 @@ test("splitting and trimming a reversed clip preserve the source range", () => {
   expect([trimmedLeft.inUs, trimmedLeft.durationUs]).toEqual([5 * US, US]);
   expect([trimmedRight.inUs, trimmedRight.durationUs]).toEqual([0, 3 * US]);
 });
+
+test("ripple delete closes overlapping intervals only once", () => {
+  const editor = readEditorState();
+  editor.addAsset(asset);
+  const first = editor.addClipFromAsset(asset.id, 0)!;
+  const second = editor.addClipFromAsset(asset.id, 6 * US)!;
+  const later = editor.addClipFromAsset(asset.id, 15 * US)!;
+  const trackId = readEditorState().clips[0].trackId;
+  editor.moveClips([{ clipId: second, startUs: 3 * US, trackId }]);
+  editor.setSelection([first, second]);
+  editor.deleteSelection(true);
+  expect(readEditorState().clips.map(({ id, startUs }) => [id, startUs])).toEqual([[later, 6 * US]]);
+});
+
+test("removing a track cannot delete a locked clip", () => {
+  const editor = readEditorState();
+  editor.addAsset(asset);
+  const id = editor.addClipFromAsset(asset.id)!;
+  const trackId = readEditorState().clips[0].trackId;
+  editor.addTrack("video");
+  editor.updateClip(id, { locked: true });
+  editor.removeTrack(trackId);
+  expect(readEditorState().clips).toHaveLength(1);
+  expect(readEditorState().tracks.map((track) => track.id)).toContain(trackId);
+});

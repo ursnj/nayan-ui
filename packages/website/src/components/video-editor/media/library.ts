@@ -15,6 +15,7 @@ import { SequentialVideoReader } from "./frameReader";
 
 interface AssetResources {
   file: File;
+  durationSeconds: number;
   input: Input | null;
   videoTrack: InputVideoTrack | null;
   audioTrack: InputAudioTrack | null;
@@ -23,6 +24,7 @@ interface AssetResources {
   audioBuffer: AudioBuffer | null;
   audioPromise: Promise<AudioBuffer | null> | null;
   peaks: Float32Array | null;
+  peaksPromise: Promise<Float32Array | null> | null;
   startPromise: Promise<number> | null;
   objectUrl: string;
 }
@@ -127,6 +129,7 @@ export const loadAsset = async (file: File): Promise<MediaAsset> => {
   if (bitmap) {
     resources.set(id, {
       file,
+      durationSeconds: 5,
       input: null,
       videoTrack: null,
       audioTrack: null,
@@ -135,6 +138,7 @@ export const loadAsset = async (file: File): Promise<MediaAsset> => {
       audioBuffer: null,
       audioPromise: null,
       peaks: null,
+      peaksPromise: null,
       startPromise: null,
       objectUrl,
     });
@@ -158,78 +162,83 @@ export const loadAsset = async (file: File): Promise<MediaAsset> => {
   }
 
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
-  if (!(await input.canRead())) {
+  try {
+    if (!(await input.canRead())) {
+      throw new UnsupportedMediaError(
+        declaredKind === "image"
+          ? `${file.name} is not a readable image, or any media format this editor knows`
+          : `${file.name} is not a supported media format`,
+      );
+    }
+
+    const videoTrack = await input.getPrimaryVideoTrack();
+    const audioTrack = await input.getPrimaryAudioTrack();
+    if (!videoTrack && !audioTrack) {
+      throw new UnsupportedMediaError(`${file.name} contains no playable tracks`);
+    }
+
+    // A "video" file whose video track can't be decoded here is still useful as audio.
+    const decodableVideo = videoTrack && (await videoTrack.canDecode()) ? videoTrack : null;
+    const decodableAudio = audioTrack && (await audioTrack.canDecode()) ? audioTrack : null;
+    if (!decodableVideo && !decodableAudio) {
+      throw new UnsupportedMediaError(`${file.name} uses a codec this browser can't decode`);
+    }
+
+    const durationSeconds = await input.computeDuration();
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+      throw new UnsupportedMediaError(`${file.name} has no usable media duration`);
+    }
+    const kind: AssetKind = decodableVideo ? "video" : "audio";
+
+    let width = 0;
+    let height = 0;
+    let fps = 0;
+    if (decodableVideo) {
+      width = await decodableVideo.getDisplayWidth();
+      height = await decodableVideo.getDisplayHeight();
+      const metrics = await decodableVideo.computeFrameRateMetrics({ targetPacketCount: 120 }).catch(() => null);
+      fps = metrics?.bestGuessFrameRate ?? 30;
+    }
+
+    resources.set(id, {
+      file,
+      durationSeconds,
+      input,
+      videoTrack: decodableVideo,
+      audioTrack: decodableAudio,
+      videoSink: decodableVideo ? new VideoSampleSink(decodableVideo) : null,
+      bitmap: null,
+      audioBuffer: null,
+      audioPromise: null,
+      peaks: null,
+      peaksPromise: null,
+      startPromise: null,
+      objectUrl,
+    });
+
+    const asset: MediaAsset = {
+      id,
+      kind,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      url: objectUrl,
+      durationUs: Math.max(0, Math.round(durationSeconds * US)),
+      width,
+      height,
+      hasVideo: !!decodableVideo,
+      hasAudio: !!decodableAudio,
+      fps,
+      thumbnail: null,
+      webCodecs: true,
+    };
+
+    return asset;
+  } catch (error) {
     input.dispose();
     URL.revokeObjectURL(objectUrl);
-    throw new UnsupportedMediaError(
-      declaredKind === "image"
-        ? `${file.name} is not a readable image, or any media format this editor knows`
-        : `${file.name} is not a supported media format`,
-    );
+    throw error;
   }
-
-  const videoTrack = await input.getPrimaryVideoTrack();
-  const audioTrack = await input.getPrimaryAudioTrack();
-  if (!videoTrack && !audioTrack) {
-    input.dispose();
-    URL.revokeObjectURL(objectUrl);
-    throw new UnsupportedMediaError(`${file.name} contains no playable tracks`);
-  }
-
-  // A "video" file whose video track can't be decoded here is still useful as audio.
-  const decodableVideo = videoTrack && (await videoTrack.canDecode()) ? videoTrack : null;
-  const decodableAudio = audioTrack && (await audioTrack.canDecode()) ? audioTrack : null;
-  if (!decodableVideo && !decodableAudio) {
-    input.dispose();
-    URL.revokeObjectURL(objectUrl);
-    throw new UnsupportedMediaError(`${file.name} uses a codec this browser can't decode`);
-  }
-
-  const durationSeconds = await input.computeDuration();
-  const kind: AssetKind = decodableVideo ? "video" : "audio";
-
-  let width = 0;
-  let height = 0;
-  let fps = 0;
-  if (decodableVideo) {
-    width = await decodableVideo.getDisplayWidth();
-    height = await decodableVideo.getDisplayHeight();
-    const metrics = await decodableVideo.computeFrameRateMetrics().catch(() => null);
-    fps = metrics?.bestGuessFrameRate ?? 30;
-  }
-
-  resources.set(id, {
-    file,
-    input,
-    videoTrack: decodableVideo,
-    audioTrack: decodableAudio,
-    videoSink: decodableVideo ? new VideoSampleSink(decodableVideo) : null,
-    bitmap: null,
-    audioBuffer: null,
-    audioPromise: null,
-    peaks: null,
-    startPromise: null,
-    objectUrl,
-  });
-
-  const asset: MediaAsset = {
-    id,
-    kind,
-    name: file.name,
-    type: file.type,
-    size: file.size,
-    url: objectUrl,
-    durationUs: Math.max(0, Math.round(durationSeconds * US)),
-    width,
-    height,
-    hasVideo: !!decodableVideo,
-    hasAudio: !!decodableAudio,
-    fps,
-    thumbnail: null,
-    webCodecs: true,
-  };
-
-  return asset;
 };
 
 const MAX_QUEUED_STRIPS = 12;
@@ -469,7 +478,7 @@ const buildFilmstrip = async (
 
   const frames = await Promise.all(encoding);
 
-  if (signal.aborted) {
+  if (signal.aborted || resources.get(assetId) !== entry) {
     revokeFrames(frames);
     return null;
   }
@@ -560,6 +569,8 @@ export const releaseAllReaders = async () => {
 export const getImageBitmap = (assetId: string): ImageBitmap | null =>
   resources.get(assetId)?.bitmap ?? null;
 
+export const hasAudioSource = (assetId: string): boolean => Boolean(resources.get(assetId)?.audioTrack);
+
 export const getAudioBuffer = async (assetId: string): Promise<AudioBuffer | null> => {
   const entry = resources.get(assetId);
   if (!entry) return null;
@@ -569,8 +580,14 @@ export const getAudioBuffer = async (assetId: string): Promise<AudioBuffer | nul
 
   entry.audioPromise = decodeFullAudio(entry.audioTrack)
     .then((buffer) => {
-      entry.audioBuffer = buffer;
-      if (buffer) entry.peaks = computePeaks(buffer, 2048);
+      if (resources.get(assetId) === entry) {
+        entry.audioBuffer = buffer;
+        if (buffer && !entry.peaks) {
+          const peaks = new Float32Array(2048);
+          addPeaks(peaks, buffer, 0, entry.durationSeconds);
+          entry.peaks = peaks;
+        }
+      }
       return buffer;
     })
     .catch(() => null)
@@ -581,9 +598,34 @@ export const getAudioBuffer = async (assetId: string): Promise<AudioBuffer | nul
   return entry.audioPromise;
 };
 
-/** Normalised min/max pairs for waveform drawing. Null until audio is decoded. */
+/** Absolute peaks across the asset timeline. Null until audio is decoded. */
 export const getPeaks = (assetId: string): Float32Array | null =>
   resources.get(assetId)?.peaks ?? null;
+
+
+// Timeline thumbnails keep only their small peak array, even for long audio files.
+let peakChain: Promise<unknown> = Promise.resolve();
+
+export const requestWaveformPeaks = (assetId: string): Promise<Float32Array | null> => {
+  const entry = resources.get(assetId);
+  if (!entry?.audioTrack) return Promise.resolve(null);
+  if (entry.peaks) return Promise.resolve(entry.peaks);
+  const track = entry.audioTrack;
+  entry.peaksPromise ??= peakChain.then(async () => {
+    if (resources.get(assetId) !== entry) return null;
+    if (entry.audioPromise) await entry.audioPromise;
+    if (entry.peaks) return entry.peaks;
+    const peaks = new Float32Array(2048);
+    for await (const { buffer, timestamp } of new AudioBufferSink(track).buffers()) {
+      if (resources.get(assetId) !== entry) return null;
+      addPeaks(peaks, buffer, timestamp, entry.durationSeconds);
+    }
+    entry.peaks = peaks;
+    return peaks;
+  }).catch(() => null).finally(() => { entry.peaksPromise = null; });
+  peakChain = entry.peaksPromise;
+  return entry.peaksPromise;
+};
 
 export const releaseAsset = async (assetId: string) => {
   const entry = resources.get(assetId);
@@ -602,60 +644,38 @@ export const releaseAsset = async (assetId: string) => {
 export const getAssetFile = (assetId: string): File | null => resources.get(assetId)?.file ?? null;
 
 const decodeFullAudio = async (track: InputAudioTrack): Promise<AudioBuffer | null> => {
-  const sink = new AudioBufferSink(track);
-  const chunks: { buffer: AudioBuffer; timestamp: number }[] = [];
-  let sampleRate = 0;
-  let channels = 0;
-  let endSeconds = 0;
-
-  for await (const wrapped of sink.buffers()) {
-    chunks.push({ buffer: wrapped.buffer, timestamp: wrapped.timestamp });
-    sampleRate = Math.max(sampleRate, wrapped.buffer.sampleRate);
-    channels = Math.max(channels, wrapped.buffer.numberOfChannels);
-    endSeconds = Math.max(endSeconds, wrapped.timestamp + wrapped.duration);
-  }
-  if (chunks.length === 0 || !sampleRate) return null;
-
-  const length = Math.max(1, Math.ceil(endSeconds * sampleRate));
-  const output = new AudioBuffer({ length, sampleRate, numberOfChannels: channels });
-
-  for (const chunk of chunks) {
-    const offset = Math.round(chunk.timestamp * sampleRate);
-    if (offset >= length) continue;
-    for (let channel = 0; channel < channels; channel++) {
-      // Mono sources feed every output channel.
-      const source = chunk.buffer.getChannelData(
-        Math.min(channel, chunk.buffer.numberOfChannels - 1),
-      );
-      const writable = Math.min(source.length, length - offset);
-      if (writable <= 0) continue;
-      output.copyToChannel(
-        writable === source.length ? source : source.subarray(0, writable),
-        channel,
-        offset,
-      );
+  const endSeconds = await track.computeDuration();
+  let output: AudioBuffer | null = null;
+  for await (const { buffer, timestamp } of new AudioBufferSink(track).buffers()) {
+    output ??= new AudioBuffer({
+      length: Math.max(1, Math.ceil(endSeconds * buffer.sampleRate)),
+      sampleRate: buffer.sampleRate,
+      numberOfChannels: buffer.numberOfChannels,
+    });
+    const offset = Math.round(timestamp * output.sampleRate);
+    const from = Math.max(0, -offset);
+    const to = Math.min(buffer.length, output.length - offset);
+    if (to <= from) continue;
+    for (let channel = 0; channel < output.numberOfChannels; channel++) {
+      const samples = buffer.getChannelData(Math.min(channel, buffer.numberOfChannels - 1));
+      output.copyToChannel(samples.subarray(from, to), channel, Math.max(0, offset));
     }
   }
-
   return output;
 };
 
-/** Down-samples channel 0 to `buckets` absolute peaks for the timeline waveform. */
-const computePeaks = (buffer: AudioBuffer, buckets: number): Float32Array => {
+const addPeaks = (peaks: Float32Array, buffer: AudioBuffer, timestamp: number, duration: number) => {
   const data = buffer.getChannelData(0);
-  const peaks = new Float32Array(buckets);
-  const step = Math.max(1, Math.floor(data.length / buckets));
-  for (let i = 0; i < buckets; i++) {
-    const start = i * step;
-    const end = Math.min(data.length, start + step);
-    let peak = 0;
-    for (let j = start; j < end; j++) {
-      const value = Math.abs(data[j]);
-      if (value > peak) peak = value;
-    }
-    peaks[i] = peak;
+  const bucketSeconds = duration / peaks.length;
+  const start = Math.max(0, Math.floor(timestamp / bucketSeconds));
+  const end = Math.min(peaks.length, Math.ceil((timestamp + buffer.duration) / bucketSeconds));
+  for (let bucket = start; bucket < end; bucket++) {
+    const from = Math.max(0, Math.ceil((bucket * bucketSeconds - timestamp) * buffer.sampleRate));
+    const to = Math.min(data.length, Math.ceil(((bucket + 1) * bucketSeconds - timestamp) * buffer.sampleRate));
+    let maximum = peaks[bucket];
+    for (let i = from; i < to; i++) maximum = Math.max(maximum, Math.abs(data[i]));
+    peaks[bucket] = maximum;
   }
-  return peaks;
 };
 
 const JPEG_QUALITY = 0.7;
@@ -699,7 +719,7 @@ const bitmapToDataUrl = async (bitmap: ImageBitmap): Promise<string | null> => {
   const context = canvas.getContext("2d");
   if (!context) return null;
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.7);
+  return canvasToDataUrl(canvas);
 };
 
 const blobToDataUrl = (blob: Blob) =>

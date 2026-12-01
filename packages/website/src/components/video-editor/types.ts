@@ -305,7 +305,7 @@ export const clipEndUs = (clip: Clip) => clip.startUs + clip.durationUs;
 export const sourceTimeUs = (clip: MediaClip, timelineUs: number): number | null => {
   if (timelineUs < clip.startUs || timelineUs >= clipEndUs(clip)) return null;
   const elapsed = timelineUs - clip.startUs;
-  const consumed = clip.reversed ? clip.durationUs - elapsed : elapsed;
+  const consumed = clip.reversed ? Math.max(0, clip.durationUs - elapsed - 1) : elapsed;
   return clip.inUs + consumed * clip.speed;
 };
 

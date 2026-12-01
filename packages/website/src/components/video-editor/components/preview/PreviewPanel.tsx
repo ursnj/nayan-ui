@@ -21,7 +21,7 @@ import {
 } from "@/design/Icons";
 import { pausePlayback, player, seekTo, stepFrames, togglePlayback } from "../../engine/playerInstance";
 import { clamp, download, formatTimecode } from "../../lib/utils";
-import { isClipLocked, primarySelectedClip, timelineDurationUs, useEditor } from "../../store/editor";
+import { isClipLocked, primarySelectedClip, readEditorState, timelineDurationUs, useEditor } from "../../store/editor";
 import { US } from "../../types";
 import { EditorTooltip, IconButton } from "../controls";
 import { TransformOverlay } from "./TransformOverlay";
@@ -60,8 +60,9 @@ export const PreviewPanel = () => {
   }, [muted, volume]);
 
   useEffect(() => {
-    player.refresh();
-  }, [clips, tracks, project]);
+    if (readEditorState().playheadUs > durationUs) seekTo(durationUs);
+    else player.refresh();
+  }, [clips, tracks, project, durationUs]);
 
   // The player owns the end-of-playback moment, so it owns looping too.
   useEffect(() => {
@@ -95,11 +96,9 @@ export const PreviewPanel = () => {
   }, []);
 
   const snapshot = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
+    void player.captureFrame().then((blob) => {
       if (blob) download(blob, `${project.name.replace(/[^\w\-. ]+/g, "_") || "frame"}.png`);
-    }, "image/png");
+    });
   }, [project.name]);
 
   const overlayVisible =

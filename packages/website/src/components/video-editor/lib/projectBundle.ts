@@ -63,15 +63,7 @@ export const readBundle = async (file: File): Promise<ReadBundleResult> => {
     throw new BundleError("That project was saved by a newer, incompatible version of the editor.");
   }
 
-  if (!data.project || !Number.isFinite(data.project.fps) || data.project.fps <= 0 ||
-    !Number.isSafeInteger(data.project.width) || data.project.width < 1 ||
-    !Number.isSafeInteger(data.project.height) || data.project.height < 1 ||
-    !Array.isArray(data.tracks) || data.tracks.some((track) => !track || typeof track.id !== "string") ||
-    (data.clips !== undefined && (!Array.isArray(data.clips) || data.clips.some((clip) => !clip || typeof clip.id !== "string"))) ||
-    (data.assetRefs !== undefined && (!Array.isArray(data.assetRefs) ||
-      data.assetRefs.some((ref) => !ref || typeof ref.id !== "string" || typeof ref.entry !== "string")))) {
-    throw new BundleError("The project inside that file is corrupted.");
-  }
+  validateProject(data);
 
   const assets: MediaAsset[] = [];
   const assetIds = new Map<string, string>();
@@ -104,3 +96,43 @@ export const readBundle = async (file: File): Promise<ReadBundleResult> => {
 
   return { project: { ...data, project, clips }, assets, missing };
 };
+
+
+function validateProject(data: ProjectFile) {
+  const corrupt = () => new BundleError("The project inside that file is corrupted.");
+  const { project, tracks, clips = [], assetRefs = [] } = data;
+  if (!project || typeof project.name !== "string" ||
+    !Number.isFinite(project.fps) || project.fps <= 0 ||
+    !Number.isSafeInteger(project.width) || project.width < 1 ||
+    !Number.isSafeInteger(project.height) || project.height < 1 ||
+    !Array.isArray(tracks) || !Array.isArray(clips) || !Array.isArray(assetRefs)) throw corrupt();
+
+  const trackIds = new Set<string>();
+  for (const track of tracks) {
+    if (!track || typeof track.id !== "string" || trackIds.has(track.id) ||
+      (track.kind !== "video" && track.kind !== "audio") ||
+      !Number.isFinite(track.height) || track.height <= 0) throw corrupt();
+    trackIds.add(track.id);
+  }
+
+  const clipIds = new Set<string>();
+  for (const clip of clips) {
+    if (!clip || typeof clip.id !== "string" || clipIds.has(clip.id) || !trackIds.has(clip.trackId) ||
+      !Number.isFinite(clip.startUs) || clip.startUs < 0 ||
+      !Number.isFinite(clip.durationUs) || clip.durationUs <= 0 ||
+      !Number.isSafeInteger(Math.round(clip.startUs + clip.durationUs))) throw corrupt();
+    if (clip.kind === "text") {
+      if (typeof clip.text !== "string") throw corrupt();
+    } else if ((clip.kind !== "video" && clip.kind !== "audio" && clip.kind !== "image") ||
+      typeof clip.assetId !== "string" || !Number.isFinite(clip.inUs) || clip.inUs < 0 ||
+      !Number.isFinite(clip.speed) || clip.speed <= 0) throw corrupt();
+    clipIds.add(clip.id);
+  }
+
+  const assetIds = new Set<string>();
+  for (const ref of assetRefs) {
+    if (!ref || typeof ref.id !== "string" || assetIds.has(ref.id) ||
+      typeof ref.entry !== "string" || typeof ref.name !== "string") throw corrupt();
+    assetIds.add(ref.id);
+  }
+}
