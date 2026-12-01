@@ -379,10 +379,10 @@ export function locate(signal: AbortSignal) {
 
 ### Auth
 
-Native provider sign-in is available in `1.0.0-beta.8`. Add `auth` to the native
-feature list and rebuild. For Google on iOS, set `googleIosClientId` in the Expo
-plugin options. On Android, register the package name and signing certificate
-with Google. For Apple on iOS, set `ios.usesAppleSignIn: true`.
+Add `auth` to the native feature list and rebuild. For Google on iOS, set
+`googleIosClientId` in the Expo plugin options. On Android, register the package
+name and signing certificate with Google. For Apple on iOS, set
+`ios.usesAppleSignIn: true`.
 
 ```ts
 import { auth } from 'nayan-ui/auth';
@@ -399,9 +399,9 @@ your backend. Dismissed prompts return `{ status: 'cancelled' }`. The backend
 verifies provider tokens and the Apple nonce before issuing app credentials.
 `auth.isNativeSignInAvailable(provider)` checks the current native build.
 
-For Google sign-in on a website, prepare a client from `nayan-ui/auth` when the
-login screen mounts. Call its `signIn()` method directly from the sign-in button.
-Forward the access token to your backend for verification and dispose the client
+For websites, prepare the Google popup with `auth.createGoogleWebSignIn()` when
+the login screen mounts. Call `signIn()` directly from the sign-in button and
+forward the access token to your backend for verification. Dispose the client
 when the screen closes.
 
 ```ts
@@ -532,7 +532,8 @@ if (haptics.supported) haptics.notify('success');
 ### Camera
 
 Open system photo capture on native or a live preview on web. Native capture uses the
-`image-picker` feature.
+`image-picker` feature. `camera.takePhoto()` returns `null` on cancellation and
+rejects if the camera is unavailable or access is denied.
 
 ```ts
 import { camera } from 'nayan-ui/camera';
@@ -552,8 +553,11 @@ export async function photoDimensions() {
 
 ### Image picker
 
-Select a photo from the system library with optional crop and size settings. Release
-temporary assets after displaying, copying or uploading them.
+Use `pickFromLibrary()` to select photos or `launchCamera()` to capture one.
+Set `allowsEditing: true` to crop, rotate, flip, apply a filter, or adjust brightness.
+The native editor shows crop corners and supports dragging and pinching to frame
+the photo. Use `aspect` to set the crop ratio and `maxDimension` to cap the output
+size. Release temporary assets after displaying, copying, or uploading them.
 
 ```ts
 import { imagePicker } from 'nayan-ui/image-picker';
