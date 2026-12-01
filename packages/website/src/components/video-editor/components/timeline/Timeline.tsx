@@ -1,7 +1,8 @@
-import { EDITOR_PANEL } from '@/design/system';
+import { EDITOR_PANEL } from '../editorControls';
 import { NView, NText } from 'nayan-ui/components';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { NButton, cn } from "@/components/ui";
+import { EditorButton } from "../editorControls";
+import { cn } from "@/design/classNames";
 import {
   Copy,
   Expand,
@@ -22,7 +23,7 @@ import {
   Ungroup,
   ZoomIn,
   ZoomOut,
-} from "@/design/Icons";
+} from "../editorIcons";
 import { seekTo } from "../../engine/playerInstance";
 import { MOD_LABEL, useCommand } from "../../lib/shortcuts";
 import { clamp } from "../../lib/utils";
@@ -891,14 +892,14 @@ const TimelineToolbar = (props: ToolbarProps) => (
     </IconButton>
 
     <NView tag="div" className="ml-auto flex items-center gap-1">
-      <NButton
+      <EditorButton
         isOutline
         onClick={props.onZoomFit}
         title={"Zoom to fit (\\)"}
         className="h-7 px-2 text-[11px]"
       >
         Fit
-      </NButton>
+      </EditorButton>
       <IconButton label="Zoom out (−)" onClick={props.onZoomOut}>
         <ZoomOut className="h-4 w-4" />
       </IconButton>

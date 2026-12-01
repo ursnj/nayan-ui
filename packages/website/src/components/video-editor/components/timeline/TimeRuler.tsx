@@ -1,6 +1,6 @@
 import { NView, NText } from 'nayan-ui/components';
 import { memo } from "react";
-import { cn } from "@/components/ui";
+import { cn } from "@/design/classNames";
 import { pickTickInterval } from "../../lib/utils";
 import { useEditor } from "../../store/editor";
 import { US } from "../../types";

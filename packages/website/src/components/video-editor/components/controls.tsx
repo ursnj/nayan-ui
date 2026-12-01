@@ -1,16 +1,15 @@
-import { NView, NText } from 'nayan-ui/components';
+import { NEmptyState, NInput, NPress, NText, NTooltip, NView } from 'nayan-ui/components';
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  NEmptyState,
-  NInput,
-  NSelect,
-  NSlider,
-  NTextarea,
-  NToggleButton,
-  cn,
-} from "@/components/ui";
-import { ChevronDown, RotateCcw } from "@/design/Icons";
+  EditorInput,
+  EditorSelect,
+  EditorSlider,
+  EditorTextarea,
+  EditorToggleButton,
+} from "./editorControls";
+import { cn } from "@/design/classNames";
+import { ChevronDown, RotateCcw } from "./editorIcons";
 import { clamp } from "../lib/utils";
 import { useEditor } from "../store/editor";
 
@@ -27,11 +26,11 @@ export const Section = ({ title, icon, onReset, children }: SectionProps) => {
   return (
     <NView tag="section" className="border-b border-border/60 last:border-b-0">
       <NView tag="div" className="flex items-center gap-1.5 px-3 py-2">
-        <NView tag="button"
+        <NPress
           type="button"
-          onClick={() => setOpen((value) => !value)}
+          onPress={() => setOpen((value) => !value)}
           aria-expanded={open}
-          className="flex flex-1 items-center gap-1.5 text-left"
+          className="flex flex-1 flex-row items-center gap-1.5 text-left"
         >
           <ChevronDown
             className={cn("h-3.5 w-3.5 text-muted transition-transform", !open && "-rotate-90")}
@@ -40,7 +39,7 @@ export const Section = ({ title, icon, onReset, children }: SectionProps) => {
           <NText tag="span" className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             {title}
           </NText>
-        </NView>
+        </NPress>
         {onReset && (
           <IconButton label={`Reset ${title.toLowerCase()}`} onClick={onReset}>
             <RotateCcw className="h-3 w-3" />
@@ -72,10 +71,10 @@ export const EmptyState = ({
     icon={icon}
     title={title}
     message={hint}
-    className="px-6 py-12"
-    iconClassName="text-muted/50"
-    titleClassName="text-xs"
-    messageClassName="text-[11px] leading-relaxed"
+    className="gap-2! border-0! bg-transparent! px-6! py-12!"
+    iconClassName="h-auto! w-auto! bg-transparent! text-muted/50"
+    titleClassName="text-xs!"
+    messageClassName="text-[11px]! leading-relaxed!"
   />
 );
 
@@ -132,7 +131,7 @@ function TooltipLabel({ anchor, message }: { anchor: HTMLElement; message: strin
   const container = anchor.closest("dialog") ?? document.fullscreenElement ?? document.body;
 
   return createPortal(
-    <NText
+    <NTooltip
       tag="span"
       aria-hidden={true}
       className="pointer-events-none fixed z-[110] max-w-[272px] rounded-md border border-border bg-overlay px-2 py-1 text-xs text-foreground shadow-md"
@@ -142,7 +141,7 @@ function TooltipLabel({ anchor, message }: { anchor: HTMLElement; message: strin
       }}
     >
       {message}
-    </NText>,
+    </NTooltip>,
     container,
   );
 }
@@ -166,12 +165,10 @@ export const IconButton = ({
   className?: string;
 }) => (
   <EditorTooltip message={label} className="shrink-0">
-    <NToggleButton
+    <EditorToggleButton
       isSelected={active}
       disabled={disabled}
-      isIconOnly
-      variant="ghost"
-      size="sm"
+      ghost
       onChange={onClick}
       aria-label={label}
       className={cn(
@@ -181,7 +178,7 @@ export const IconButton = ({
       )}
     >
       {children}
-    </NToggleButton>
+    </EditorToggleButton>
   </EditorTooltip>
 );
 
@@ -201,17 +198,15 @@ export const ToggleChip = ({
   className?: string;
 }) => (
   <EditorTooltip message={label} className={className}>
-    <NToggleButton
+    <EditorToggleButton
       isSelected={active}
       disabled={disabled}
-      variant="default"
-      size="sm"
       onChange={onClick}
       aria-label={label}
       className="w-full min-w-0 flex-row px-2 py-1 text-[11px]"
     >
       {children}
-    </NToggleButton>
+    </EditorToggleButton>
   </EditorTooltip>
 );
 
@@ -237,17 +232,16 @@ export const SegmentedControl = <T extends string>({
   >
     {options.map((option) => (
       <EditorTooltip key={option.value} message={option.title} className="min-w-0 flex-1">
-        <NToggleButton
+        <EditorToggleButton
           isSelected={value === option.value}
           disabled={disabled}
-          variant="ghost"
-          size="sm"
+          ghost
           onChange={() => onChange(option.value)}
           aria-label={option.title}
           className={cn("w-full min-w-0 flex-row px-0 py-0 [&_svg]:shrink-0", framed ? "h-6" : "h-7")}
         >
           {option.label}
-        </NToggleButton>
+        </EditorToggleButton>
       </EditorTooltip>
     ))}
   </NView>
@@ -315,7 +309,7 @@ export const SliderField = ({
           </NView>
         )}
       </NView>
-      <NSlider
+      <EditorSlider
         value={value}
         min={min}
         max={max}
@@ -348,7 +342,7 @@ export const NumberField = ({
   const [draft, setDraft] = useState<string | null>(null);
 
   return (
-    <NInput
+    <EditorInput
       type="number"
       label={label}
       min={min}
@@ -393,7 +387,7 @@ export const TextField = ({
 }) =>
   multiline ? (
     <NView tag="div" data-clarity-mask="true">
-      <NTextarea
+      <EditorTextarea
         label={label}
         value={value}
         placeholder={placeholder}
@@ -404,7 +398,7 @@ export const TextField = ({
       />
     </NView>
   ) : (
-    <NInput
+    <EditorInput
       label={label}
       value={value}
       placeholder={placeholder}
@@ -428,7 +422,7 @@ export const SelectField = <T extends string>({
   onChange: (value: T) => void;
   disabled?: boolean;
 }) => (
-  <NSelect
+  <EditorSelect
     label={label}
     value={options.find((option) => option.value === value) ?? null}
     options={options}
@@ -460,14 +454,14 @@ export const ColorField = ({
     <NView tag="div" className="mb-2">
       <NText tag="span" className="mb-1 block text-[11px] text-muted">{label}</NText>
       <NView tag="div" className="flex items-center gap-1.5">
-        <NView<'input'> tag="input"
+        <NInput
           type="color"
           value={swatch}
-          onChange={(event) => onChange(event.target.value)}
+          onValueChange={onChange}
           aria-label={label}
           className="h-[var(--field-height)] w-9 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5"
         />
-        <NInput
+        <EditorInput
           value={draft ?? value}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => {
@@ -488,9 +482,9 @@ export const ColorField = ({
         />
         {allowAlpha && (
           <EditorTooltip message="Set transparent">
-            <NView tag="button"
+            <NPress
               type="button"
-              onClick={() => onChange("transparent")}
+              onPress={() => onChange("transparent")}
               aria-label="Set transparent"
               className={cn(
                 "checkerboard [background-image:linear-gradient(45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(-45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%),_linear-gradient(-45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%)] [background-size:16px_16px] [background-position:0_0,_0_8px,_8px_-8px,_-8px_0] h-[var(--field-height)] w-8 shrink-0 rounded border transition-colors",

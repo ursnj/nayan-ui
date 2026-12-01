@@ -1,7 +1,7 @@
-import { EDITOR_PANEL } from '@/design/system';
-import { NView, NText } from 'nayan-ui/components';
+import { EDITOR_PANEL } from '../editorControls';
+import { NPress, NView, NText } from 'nayan-ui/components';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NButton, NSlider } from "@/components/ui";
+import { EditorButton, EditorSlider } from "../editorControls";
 import {
   Camera,
   ChevronLeft,
@@ -18,7 +18,7 @@ import {
   Square,
   Volume2,
   VolumeX,
-} from "@/design/Icons";
+} from "../editorIcons";
 import { pausePlayback, player, seekTo, stepFrames, togglePlayback } from "../../engine/playerInstance";
 import { clamp, download, formatTimecode } from "../../lib/utils";
 import { isClipLocked, primarySelectedClip, readEditorState, timelineDurationUs, useEditor } from "../../store/editor";
@@ -203,14 +203,14 @@ export const PreviewPanel = () => {
         </IconButton>
 
         <EditorTooltip message={isPlaying ? "Pause" : "Play"}>
-          <NButton
+          <EditorButton
             onClick={() => void togglePlayback()}
             disabled={durationUs === 0}
             aria-label={isPlaying ? "Pause" : "Play"}
             className="mx-1 h-8 w-8 rounded-full px-0 py-0 [&_svg]:shrink-0"
           >
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-          </NButton>
+          </EditorButton>
         </EditorTooltip>
 
         <IconButton label="Next frame (→)" onClick={() => stepFrames(1)}>
@@ -228,7 +228,7 @@ export const PreviewPanel = () => {
         <TimeReadout durationUs={durationUs} fps={project.fps} />
 
         <NView tag="div" className="ml-auto flex min-w-0 items-center gap-2">
-          <NSlider
+          <EditorSlider
             value={volume}
             min={0}
             max={100}
@@ -299,16 +299,16 @@ const TimeReadout = ({ durationUs, fps }: { durationUs: number; fps: number }) =
   }
 
   return (
-    <NView tag="button"
+    <NPress
       type="button"
-      onClick={() => setDraft(formatTimecode(playheadUs, true, fps))}
+      onPress={() => setDraft(formatTimecode(playheadUs, true, fps))}
       title="Click to jump to a time — mm:ss:ff, mm:ss, or plain seconds"
-      className="ml-3 shrink-0 whitespace-nowrap rounded px-1 font-mono text-xs tabular-nums text-muted transition-colors hover:bg-default"
+      className="ml-3 inline-block shrink-0 whitespace-nowrap rounded px-1 font-mono text-xs tabular-nums text-muted transition-colors hover:bg-default"
     >
       <NText tag="span" className="text-foreground">{formatTimecode(playheadUs, true, fps)}</NText>
       <NText tag="span" className="mx-1 hidden opacity-50 @[560px]:inline">/</NText>
       <NText tag="span" className="hidden @[560px]:inline">{formatTimecode(durationUs, true, fps)}</NText>
-    </NView>
+    </NPress>
   );
 };
 

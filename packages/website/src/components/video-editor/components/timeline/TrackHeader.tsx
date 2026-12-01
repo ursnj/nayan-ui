@@ -1,6 +1,7 @@
 import { NView, NText } from 'nayan-ui/components';
 import { useCallback } from "react";
-import { NInput, NSlider, cn } from "@/components/ui";
+import { EditorInput, EditorSlider } from "../editorControls";
+import { cn } from "@/design/classNames";
 import {
   ChevronDown,
   ChevronUp,
@@ -13,7 +14,7 @@ import {
   Trash2,
   Volume2,
   VolumeX,
-} from "@/design/Icons";
+} from "../editorIcons";
 import { useHeldInteraction } from "../../lib/shortcuts";
 import { clamp } from "../../lib/utils";
 import { useEditor } from "../../store/editor";
@@ -70,7 +71,7 @@ export const TrackHeader = ({ track, removeDisabledReason, onUpdate, onRemove }:
         <Icon
           className={cn("h-3.5 w-3.5 shrink-0", track.hidden ? "text-muted/50" : "text-muted")}
         />
-        <NInput
+        <EditorInput
           value={track.name}
           onChange={(event) => onUpdate({ name: event.target.value })}
           wrapperClassName="mb-0 min-w-0 flex-1"
@@ -136,7 +137,7 @@ export const TrackHeader = ({ track, removeDisabledReason, onUpdate, onRemove }:
           {track.locked ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
         </IconButton>
 
-        <NSlider
+        <EditorSlider
           value={Math.round(track.volume * 100)}
           min={0}
           max={150}

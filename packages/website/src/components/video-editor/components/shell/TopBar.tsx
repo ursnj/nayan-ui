@@ -1,8 +1,8 @@
-import { EDITOR_PANEL } from '@/design/system';
-import { NImage, NView, NText } from 'nayan-ui/components';
+import { EDITOR_PANEL } from '../editorControls';
+import { NImage, NInput, NLink, NText, NView } from 'nayan-ui/components';
 import { useCallback, useRef, useState } from "react";
-import { NButton, NConfirmAlert, NDialog, NInput, showToast } from "@/components/ui";
-import { DialogSize } from "@/components/ui";
+import { EditorButton, EditorConfirmAlert, EditorDialog, EditorInput, showToast } from "../editorControls";
+import { DialogSize } from "../editorControls";
 import {
   Download,
   FileDown,
@@ -15,7 +15,7 @@ import {
   Settings,
   Sun,
   Undo2,
-} from "@/design/Icons";
+} from "../editorIcons";
 import { seekTo } from "../../engine/playerInstance";
 import { BUNDLE_EXTENSION, BundleError, readBundle, writeBundle } from "../../lib/projectBundle";
 import { MOD_LABEL, useCommand } from "../../lib/shortcuts";
@@ -152,17 +152,17 @@ export const TopBar = ({
 
   return (
     <NView tag="header" className={`${EDITOR_PANEL} flex shrink-0 items-center gap-2 px-3 py-2`}>
-      <NView tag="a" href="/" aria-label="Nayan Video Editor home" className="flex shrink-0 items-center gap-2">
+      <NLink href="/" aria-label="Nayan Video Editor home" className="flex shrink-0 items-center gap-2">
         <NImage src="/logo.webp" alt="" width={24} height={24} className="h-6 w-6 object-contain" />
         <NText tag="span" className="hidden whitespace-nowrap text-sm font-semibold tracking-tight text-foreground xl:inline">
           Nayan Video Editor
         </NText>
-      </NView>
+      </NLink>
 
       <NText tag="span" className="mx-1 h-5 w-px shrink-0 bg-separator" />
 
       <NView tag="div" data-clarity-mask="true" className="w-56 min-w-24 shrink">
-        <NInput
+        <EditorInput
           value={project.name}
           onChange={(event) => updateProject({ name: event.target.value })}
           wrapperClassName="mb-0 w-full"
@@ -189,11 +189,11 @@ export const TopBar = ({
         >
           <FileDown className="h-4 w-4" />
         </IconButton>
-        <NView<'input'> tag="input"
+        <NInput
           ref={fileRef}
           type="file"
           accept={`.${BUNDLE_EXTENSION},application/zip`}
-          className="hidden"
+          hidden
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void openProject(file);
@@ -212,7 +212,7 @@ export const TopBar = ({
 
         <NText tag="span" className="mx-1 h-5 w-px bg-separator" />
 
-        <NButton
+        <EditorButton
           isOutline
           onClick={() => setSettingsOpen(true)}
           aria-label="Project settings"
@@ -222,7 +222,7 @@ export const TopBar = ({
           <NText tag="span" className="hidden xl:inline">
             {project.width} × {project.height} · {project.fps}fps
           </NText>
-        </NButton>
+        </EditorButton>
 
         <IconButton label="Keyboard shortcuts (?)" onClick={onShowShortcuts}>
           <Keyboard className="h-4 w-4" />
@@ -232,7 +232,7 @@ export const TopBar = ({
           {theme === "dark" ? <Sun className="h-4 w-4" /> : <MoonStar className="h-4 w-4" />}
         </IconButton>
 
-        <NButton
+        <EditorButton
           onClick={onExport}
           disabled={clipCount === 0}
           title={`Export video (${MOD_LABEL}E)`}
@@ -240,10 +240,10 @@ export const TopBar = ({
         >
           <Download className="h-4 w-4 shrink-0" />
           Export
-        </NButton>
+        </EditorButton>
       </NView>
 
-      <NConfirmAlert
+      <EditorConfirmAlert
         isOpen={confirmNew}
         title="Start a new project?"
         message="This clears the timeline and resets the project settings. Your imported media stays in the Media panel, and Undo will bring the edit back — but nothing is saved automatically, so export or save the project first if you want to keep it."
@@ -258,7 +258,7 @@ export const TopBar = ({
         onClose={() => setConfirmNew(false)}
       />
 
-      <NDialog
+      <EditorDialog
         isOpen={settingsOpen}
         title="Project settings"
         size={DialogSize.SM}
@@ -323,13 +323,13 @@ export const TopBar = ({
             <NText tag="p" className="mb-2 text-[11px] leading-relaxed text-muted">
               Panel sizes are saved in this browser. The theme button follows the Nayan UI website preference.
             </NText>
-            <NButton isOutline onClick={onResetPreferences} className="h-7 px-2 text-[11px]">
+            <EditorButton isOutline onClick={onResetPreferences} className="h-7 px-2 text-[11px]">
               <RotateCcw className="h-3.5 w-3.5 shrink-0" />
               Reset layout
-            </NButton>
+            </EditorButton>
           </NView>
         </NView>
-      </NDialog>
+      </EditorDialog>
     </NView>
   );
 };

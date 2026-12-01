@@ -1,8 +1,8 @@
-import { EDITOR_PANEL } from '@/design/system';
-import { NView, NText } from 'nayan-ui/components';
+import { EDITOR_PANEL } from '../editorControls';
+import { NPress, NView, NText } from 'nayan-ui/components';
 import { useState } from "react";
-import { cn } from "@/components/ui";
-import { Blend, FolderOpen, Image as ImageIcon, Sparkles, Type } from "@/design/Icons";
+import { cn } from "@/design/classNames";
+import { Blend, FolderOpen, Image as ImageIcon, Sparkles, Type } from "../editorIcons";
 import { BackgroundPanel, EffectsPanel, TextPanel, TransitionsPanel } from "./LibraryPanels";
 import { MediaPanel } from "./MediaPanel";
 
@@ -26,10 +26,10 @@ export const LeftRail = () => {
         className="flex w-14 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-surface-secondary py-2"
       >
         {TABS.map((tab) => (
-          <NView tag="button"
+          <NPress
             key={tab.id}
             type="button"
-            onClick={() => setActive(tab.id)}
+            onPress={() => setActive(tab.id)}
             aria-current={active === tab.id}
             className={cn(
               "relative mx-auto flex h-11 w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg transition-colors",
@@ -43,7 +43,7 @@ export const LeftRail = () => {
             )}
             {tab.icon}
             <NText tag="span" className="text-[9px] leading-none">{tab.label}</NText>
-          </NView>
+          </NPress>
         ))}
       </NView>
 

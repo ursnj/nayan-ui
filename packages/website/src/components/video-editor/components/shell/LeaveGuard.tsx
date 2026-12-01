@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NConfirmAlert } from "@/components/ui";
+import { EditorConfirmAlert } from "../editorControls";
 import { readEditorState, useEditor } from "../../store/editor";
 
 const GUARD_ENTRY = { nayanEditorLeaveGuard: true };
@@ -73,7 +73,7 @@ export const LeaveGuard = () => {
   const reloading = pending === "reload";
 
   return (
-    <NConfirmAlert
+    <EditorConfirmAlert
       isOpen={pending !== null}
       title={reloading ? "Reload the editor?" : "Leave the editor?"}
       message={

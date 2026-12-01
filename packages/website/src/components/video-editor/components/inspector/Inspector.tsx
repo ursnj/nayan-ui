@@ -1,5 +1,5 @@
-import { EDITOR_PANEL } from '@/design/system';
-import { NView, NText } from 'nayan-ui/components';
+import { EDITOR_PANEL } from '../editorControls';
+import { NPress, NBadge, NChip, NView, NText } from 'nayan-ui/components';
 import { useCallback } from "react";
 import {
   AlignCenter,
@@ -15,8 +15,8 @@ import {
   Type as TypeIcon,
   Volume2,
   Wand2,
-} from "@/design/Icons";
-import { NBadge, NChip, cn } from "@/components/ui";
+} from "../editorIcons";
+import { cn } from "@/design/classNames";
 import { formatTimecode } from "../../lib/utils";
 import { isClipLocked, primarySelectedClip, useEditor } from "../../store/editor";
 import {
@@ -134,7 +134,7 @@ export const Inspector = () => {
           Properties
         </NText>
         {selectionCount > 1 && (
-          <NBadge color="accent" variant="soft" size="sm" className="text-[10px]">
+          <NBadge className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-medium text-accent">
             {selectionCount} selected
           </NBadge>
         )}
@@ -189,7 +189,7 @@ const ClipHeader = ({ clip }: { clip: Clip }) => (
       >
         {clip.name}
       </NText>
-      <NChip size="sm" variant="secondary" className="shrink-0 capitalize text-[10px]">
+      <NChip className="shrink-0 rounded-full bg-default px-2 py-0.5 text-[10px] font-medium capitalize text-foreground">
         {clip.kind}
       </NChip>
     </NView>
@@ -356,14 +356,14 @@ const FilterSection = ({ clip, patch }: { clip: Clip; patch: Patch }) => {
         {COLOR_PRESETS.map((preset) => {
           const selected = preset.name === "None" ? active === null : active?.name === preset.name;
           return (
-            <NView tag="button"
+            <NPress
               key={preset.name}
               type="button"
-              onClick={() => applyPreset(preset)}
+              onPress={() => applyPreset(preset)}
               aria-pressed={selected}
               title={preset.name}
               className={cn(
-                "group overflow-hidden rounded-md border transition-colors",
+                "group block overflow-hidden rounded-md border text-center transition-colors",
                 selected ? "border-accent" : "border-border hover:border-separator",
               )}
             >
@@ -382,7 +382,7 @@ const FilterSection = ({ clip, patch }: { clip: Clip; patch: Patch }) => {
               >
                 {preset.name}
               </NText>
-            </NView>
+            </NPress>
           );
         })}
       </NView>
@@ -721,7 +721,7 @@ const TextSection = ({ clip, patch }: { clip: TextClip; patch: Patch }) => {
         multiline
         placeholder="Type your caption…"
         onChange={(text) =>
-          patch({ text, name: text.split("\n")[0].slice(0, 24) || "Text" } as Partial<Clip>)
+          patch({ text, name: text.split("\n", 1)[0]?.slice(0, 24) || "Text" } as Partial<Clip>)
         }
       />
       <SelectField

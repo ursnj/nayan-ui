@@ -1,8 +1,8 @@
-import { NView, NText } from 'nayan-ui/components';
+import { NAlert, NPress, NProgress, NView, NText } from 'nayan-ui/components';
 import { useEffect, useRef, useState } from "react";
-import { AlertTypes, NAlert, NButton, NDialog, NLink } from "@/components/ui";
-import { DialogSize } from "@/components/ui";
-import { Download, X } from "@/design/Icons";
+import { EditorButton, EditorDialog } from "./editorControls";
+import { DialogSize } from "./editorControls";
+import { Download, X } from "./editorIcons";
 import {
   END_CREDIT_SECONDS,
   END_CREDIT_TITLE,
@@ -35,9 +35,9 @@ interface ExportDialogProps {
 }
 
 export const ExportDialog = ({ isOpen, onClose }: ExportDialogProps) => (
-  <NDialog isOpen={isOpen} title="Export video" size={DialogSize.SM} onClose={onClose}>
+  <EditorDialog isOpen={isOpen} title="Export video" size={DialogSize.SM} onClose={onClose}>
     {isOpen ? <ExportForm onClose={onClose} /> : null}
-  </NDialog>
+  </EditorDialog>
 );
 
 const QUALITY_OPTIONS = [
@@ -333,8 +333,7 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
               {Math.round(progress.progress * 100)}%
             </NText>
           </NView>
-          <NView
-            tag="progress"
+          <NProgress
             aria-label="Export progress"
             max={100}
             value={Math.round(progress.progress * 100)}
@@ -353,46 +352,42 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
 
       {result && (
         <NAlert
-          type={AlertTypes.SUCCESS}
+          type="success"
           title={`${result.filename} · ${formatBytes(result.blob.size)}`}
           className="text-xs"
           titleClassName="truncate text-xs"
           actions={
-            <NLink
-              href="#"
-              onPress={(event) => {
-                event.preventDefault();
-                download(result.blob, result.filename);
-              }}
-              className="shrink-0 text-xs font-medium"
+            <NPress
+              onPress={() => download(result.blob, result.filename)}
+              className="shrink-0 text-xs font-medium text-accent hover:underline"
             >
               Save again
-            </NLink>
+            </NPress>
           }
         />
       )}
 
-      {error && <NAlert type={AlertTypes.ERROR} title="Export failed" message={error} />}
+      {error && <NAlert type="error" title="Export failed" message={error} />}
 
       {availableFormats.length === 0 && (
-        <NAlert type={AlertTypes.WARNING} message="This browser cannot encode the available formats at these settings." />
+        <NAlert type="warning" message="This browser cannot encode the available formats at these settings." />
       )}
 
       <NView tag="div" className="flex justify-end gap-2 pt-1">
         {running ? (
-          <NButton isOutline onClick={() => abortRef.current?.abort()}>
+          <EditorButton isOutline onClick={() => abortRef.current?.abort()}>
             <X className="mr-1.5 h-4 w-4" />
             Cancel
-          </NButton>
+          </EditorButton>
         ) : (
           <>
-            <NButton isOutline onClick={onClose}>
+            <EditorButton isOutline onClick={onClose}>
               Close
-            </NButton>
-            <NButton onClick={() => void runExport()} disabled={!canExport || spanUs <= 0}>
+            </EditorButton>
+            <EditorButton onClick={() => void runExport()} disabled={!canExport || spanUs <= 0}>
               <Download className="mr-1.5 h-4 w-4" />
               {result ? "Export again" : "Export"}
-            </NButton>
+            </EditorButton>
           </>
         )}
       </NView>

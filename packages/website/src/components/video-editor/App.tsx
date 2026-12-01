@@ -1,8 +1,7 @@
-import { NToastHost, NView } from 'nayan-ui/components';
+import { NToastHost, NView, useNTheme } from 'nayan-ui/components';
 import { useCallback, useEffect, useState } from "react";
 import { createStorage, useStorage } from "nayan-ui/storage";
-import { useTheme } from "@/components/helpers/ThemeProvider";
-import { showToast } from "@/components/ui";
+import { showToast } from "./components/editorControls";
 import { ExportDialog } from "./components/ExportDialog";
 import { Inspector } from "./components/inspector/Inspector";
 import { LeftRail } from "./components/panels/LeftRail";
@@ -49,8 +48,8 @@ function usePanelSize(key: string, fallback: number) {
   return entry;
 }
 
-function App() {
-  const { theme, toggleTheme } = useTheme();
+export default function App() {
+  const { resolvedTheme: theme, toggleTheme } = useNTheme();
 
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -161,5 +160,3 @@ function App() {
     </NView>
   );
 }
-
-export default App;

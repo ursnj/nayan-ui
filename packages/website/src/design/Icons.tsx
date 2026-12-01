@@ -238,7 +238,7 @@ function icon(outline: Outline): SiteIcon {
 }
 
 // The engine catalogue omits the GitHub brand icon. See LICENSE.github-icon.
-const GithubOutline: Outline = {
+export const GithubOutline: Outline = {
   viewBox: 24,
   strokeWidth: 2,
   paths: [

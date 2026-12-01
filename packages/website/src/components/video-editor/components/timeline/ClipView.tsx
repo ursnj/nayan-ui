@@ -1,7 +1,7 @@
 import { NView, NText } from 'nayan-ui/components';
 import { memo, useEffect, useRef } from "react";
-import { cn } from "@/components/ui";
-import { Link2, Lock, Music, Type, VolumeX } from "@/design/Icons";
+import { cn } from "@/design/classNames";
+import { Link2, Lock, Music, Type, VolumeX } from "../editorIcons";
 import { useHeldInteraction } from "../../lib/shortcuts";
 import { readEditorState } from "../../store/editor";
 import { TRANSITION_LABELS, US, isMediaClip, isTextClip } from "../../types";
@@ -334,19 +334,19 @@ const FadeOverlay = ({
   if (fadeInPx <= 0 && fadeOutPx <= 0) return null;
 
   return (
-    <svg
-      className="pointer-events-none absolute inset-0 h-full w-full"
-      viewBox={`0 0 ${width} 100`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {fadeInPx > 0 && <polygon points={`0,0 ${fadeInPx},0 0,100`} fill="rgba(0,0,0,0.6)" />}
-      {fadeOutPx > 0 && (
-        <polygon
-          points={`${width},0 ${width - fadeOutPx},0 ${width},100`}
-          fill="rgba(0,0,0,0.6)"
+    <NView tag="div" className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {fadeInPx > 0 && (
+        <NView tag="div"
+          className="absolute inset-y-0 left-0 bg-black/60"
+          style={{ width: fadeInPx, clipPath: "polygon(0 0, 100% 0, 0 100%)" }}
         />
       )}
-    </svg>
+      {fadeOutPx > 0 && (
+        <NView tag="div"
+          className="absolute inset-y-0 right-0 bg-black/60"
+          style={{ width: fadeOutPx, clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
+        />
+      )}
+    </NView>
   );
 };

@@ -1,6 +1,6 @@
 import { NView, NText } from 'nayan-ui/components';
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cn } from "@/components/ui";
+import { cn } from "@/design/classNames";
 import { clamp } from "../../lib/utils";
 
 /** Width of the divider strip, in px — `w-2` / `h-2` below. */

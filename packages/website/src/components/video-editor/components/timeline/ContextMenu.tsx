@@ -1,5 +1,5 @@
-import { NView, NText } from 'nayan-ui/components';
-import { cn } from "@/components/ui";
+import { NMenuItem, NView, NText } from 'nayan-ui/components';
+import { cn } from "@/design/classNames";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -85,11 +85,11 @@ export const ContextMenu = ({ x, y, items, onClose }: ContextMenuProps) => {
       {items.map((item, index) => (
         <NView tag="div" key={`${item.label}-${index}`}>
           {item.separatorBefore && <NView tag="div" className="my-1 h-px bg-border" />}
-          <NView tag="button"
+          <NMenuItem tag="button"
             type="button"
             role="menuitem"
             disabled={item.disabled}
-            onClick={() => {
+            onPress={() => {
               item.onSelect();
               onClose();
             }}
@@ -104,7 +104,7 @@ export const ContextMenu = ({ x, y, items, onClose }: ContextMenuProps) => {
           >
             {item.icon && <NText tag="span" className="shrink-0 opacity-70">{item.icon}</NText>}
             <NText tag="span" className="flex-1">{item.label}</NText>
-          </NView>
+          </NMenuItem>
         </NView>
       ))}
     </NView>,

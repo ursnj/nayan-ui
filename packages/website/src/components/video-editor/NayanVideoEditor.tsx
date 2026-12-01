@@ -1,16 +1,17 @@
-import { NImage, NView, NText } from 'nayan-ui/components';
+import { NImage, NLink, NView, NText, type NIconProps } from 'nayan-ui/components';
+import { NPathIcon } from 'nayan-ui/icons/outline';
+import type { ComponentType } from 'react';
 import {
-  Blend,
-  Github,
-  Layers,
-  MonitorPlay,
-  Package,
-  Palette,
-  Type,
-  Volume2,
-  Wand2,
-} from "@/design/Icons";
-import Link from "next/link";
+  BlendIcon,
+  LayersIcon,
+  MonitorPlayIcon,
+  PackageIcon,
+  PaletteIcon,
+  TypeIcon,
+  Volume2Icon,
+  Wand2Icon,
+} from 'nayan-ui/icons/named';
+import { GithubOutline } from '@/design/Icons';
 import {
   CtaPanel,
   FaqList,
@@ -31,34 +32,43 @@ import {
 } from "@/design/system";
 import { DESTINATIONS, EDITOR_URL, FACTS, FAQS, SOURCE_URL, STEPS } from "./content";
 
+function featureIcon(Icon: ComponentType<NIconProps>) {
+  return function FeatureIcon({ className }: { className?: string }) {
+    return <Icon className={className} color="currentColor" style={{ width: undefined, height: undefined }} />;
+  };
+}
+
+const MonitorPlay = featureIcon(MonitorPlayIcon);
+const Package = featureIcon(PackageIcon);
+
 const FEATURES = [
   {
-    icon: Layers,
+    icon: featureIcon(LayersIcon),
     title: "Multi-track timeline",
     body: "Stack video, music, voice-over and titles on as many tracks as you need, and move any of it without disturbing the rest.",
   },
   {
-    icon: Wand2,
+    icon: featureIcon(Wand2Icon),
     title: "Remove a green screen",
     body: "Drop out the background behind your subject and put anything you like there instead, with edges that still look believable.",
   },
   {
-    icon: Palette,
+    icon: featureIcon(PaletteIcon),
     title: "Colour presets and adjustments",
     body: "Fifteen one-click looks, from warm and sunny to cold and cinematic, each with a dial so you can take it as far as you want.",
   },
   {
-    icon: Blend,
+    icon: featureIcon(BlendIcon),
     title: "Smooth cuts between shots",
     body: "Eighteen transitions — fades, wipes, slides, zooms and a whip pan — for when a hard cut is not what the moment needs.",
   },
   {
-    icon: Type,
+    icon: featureIcon(TypeIcon),
     title: "Titles and captions",
     body: "Add readable text anywhere on the frame, pick a style, and have it appear with a little animation rather than just popping in.",
   },
   {
-    icon: Volume2,
+    icon: featureIcon(Volume2Icon),
     title: "Audio controls",
     body: "Balance your levels, fade music under speech, slow a clip down or run it backwards — and the audio never drifts out of step.",
   },
@@ -93,19 +103,19 @@ const NayanVideoEditor = () => (
       lead="Build your cut on a multi-track timeline, add captions and export up to 4K. Your footage stays on your device."
       actions={
         <>
-          <NView tag="a" href={EDITOR_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_PRIMARY}>
-            <MonitorPlay aria-hidden className="h-5 w-5 shrink-0" />
+          <NLink href={EDITOR_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_PRIMARY}>
+            <MonitorPlay className="h-5 w-5 shrink-0" />
             Open the editor
-          </NView>
-          <NView tag="a"
+          </NLink>
+          <NLink
             href={SOURCE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={BUTTON_SECONDARY}
           >
-            <Github aria-hidden className="h-5 w-5 shrink-0" />
+            <NPathIcon {...GithubOutline} size={20} color="currentColor" className="shrink-0" />
             View source
-          </NView>
+          </NLink>
         </>
       }
       pills={FACTS}
@@ -184,14 +194,14 @@ const NayanVideoEditor = () => (
       title="Open a tab and start cutting"
       lead="Nothing to install, nothing to sign up for and nothing to upload. Drop a clip in and go."
     >
-      <NView tag="a" href={EDITOR_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_PRIMARY}>
-        <MonitorPlay aria-hidden className="h-5 w-5 shrink-0" />
+      <NLink href={EDITOR_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_PRIMARY}>
+        <MonitorPlay className="h-5 w-5 shrink-0" />
         Open the editor
-      </NView>
-      <Link href="/react/installation" className={BUTTON_SECONDARY}>
-        <Package aria-hidden className="h-5 w-5 shrink-0" />
+      </NLink>
+      <NLink href="/react/installation" className={BUTTON_SECONDARY}>
+        <Package className="h-5 w-5 shrink-0" />
         Browse the component library
-      </Link>
+      </NLink>
     </CtaPanel>
   </>
 );

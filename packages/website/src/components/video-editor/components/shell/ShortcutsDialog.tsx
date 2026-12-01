@@ -1,5 +1,5 @@
-import { NView, NText } from 'nayan-ui/components';
-import { DialogSize, NDialog, NKbd } from "@/components/ui";
+import { NKbd, NView, NText } from 'nayan-ui/components';
+import { DialogSize, EditorDialog } from "../editorControls";
 import { CONTEXTUAL_KEYS, SHORTCUTS } from "../../lib/shortcuts";
 import type { KeyRow, ShortcutGroup } from "../../lib/shortcuts";
 
@@ -30,22 +30,22 @@ const buildColumns = () => {
 };
 
 export const ShortcutsDialog = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => (
-  <NDialog
+  <EditorDialog
     isOpen={isOpen}
     title="Keyboard shortcuts"
-    size={DialogSize.LG}
+    size={DialogSize.MD}
     className="max-w-5xl"
     onClose={onClose}
   >
     {isOpen ? <ShortcutTable /> : null}
-  </NDialog>
+  </EditorDialog>
 );
 
 const ShortcutTable = () => (
   <>
     <NView tag="div" className="grid grid-cols-1 gap-x-8 lg:grid-cols-3">
       {buildColumns().map((column) => (
-        <NView tag="div" key={column.sections[0].group} className="space-y-5">
+        <NView tag="div" key={column.sections[0]?.group} className="space-y-5">
           {column.sections.map(({ group, rows }) => (
             <NView tag="section" key={group}>
               <NText tag="h3" className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -61,7 +61,7 @@ const ShortcutTable = () => (
                       {row.label}
                     </NText>
                     <NText tag="dt" className="shrink-0">
-                      <NKbd className="text-[10px]">{row.keys}</NKbd>
+                      <NKbd tag="kbd" className="rounded border border-default bg-default px-1.5 py-0.5 font-mono text-[10px]">{row.keys}</NKbd>
                     </NText>
                   </NView>
                 ))}

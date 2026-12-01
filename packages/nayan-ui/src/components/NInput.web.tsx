@@ -1,11 +1,11 @@
 'use client';
 
-import type { InputHTMLAttributes, ReactElement } from 'react';
+import type { ComponentPropsWithRef, ReactElement } from 'react';
 import { component } from './component';
 import { NPlatformView } from './NPlatformView';
 import type { ComponentInputProps } from './types';
 
-type FileInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { type: 'file' };
+type FileInputProps = Omit<ComponentPropsWithRef<'input'>, 'type'> & { type: 'file' };
 export type NInputProps = (ComponentInputProps & { type?: Exclude<string, 'file'> }) | FileInputProps;
 const Input = /* @__PURE__ */ component<ComponentInputProps>('NInput');
 
