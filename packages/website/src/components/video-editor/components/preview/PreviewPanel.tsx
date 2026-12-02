@@ -1,7 +1,7 @@
-import { EDITOR_PANEL } from '@/design/system';
-import { NView, NText } from 'nayan-ui/components';
+import { EDITOR_PANEL } from '../editorControls';
+import { NPress, NView, NText } from 'nayan-ui/components';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NButton, NSlider, NTooltip } from "@/components/ui";
+import { EditorButton, EditorSlider } from "../editorControls";
 import {
   Camera,
   ChevronLeft,
@@ -18,12 +18,12 @@ import {
   Square,
   Volume2,
   VolumeX,
-} from "@/design/Icons";
-import { player, seekTo, stepFrames, togglePlayback } from "../../engine/playerInstance";
+} from "../editorIcons";
+import { pausePlayback, player, seekTo, stepFrames, togglePlayback } from "../../engine/playerInstance";
 import { clamp, download, formatTimecode } from "../../lib/utils";
-import { primarySelectedClip, timelineDurationUs, useEditor } from "../../store/editor";
+import { isClipLocked, primarySelectedClip, readEditorState, timelineDurationUs, useEditor } from "../../store/editor";
 import { US } from "../../types";
-import { IconButton } from "../controls";
+import { EditorTooltip, IconButton } from "../controls";
 import { TransformOverlay } from "./TransformOverlay";
 
 export const PreviewPanel = () => {
@@ -49,7 +49,10 @@ export const PreviewPanel = () => {
 
   useEffect(() => {
     player.attach(canvasRef.current);
-    return () => player.attach(null);
+    return () => {
+      pausePlayback();
+      player.attach(null);
+    };
   }, []);
 
   useEffect(() => {
@@ -57,8 +60,9 @@ export const PreviewPanel = () => {
   }, [muted, volume]);
 
   useEffect(() => {
-    player.refresh();
-  }, [clips, tracks, project]);
+    if (readEditorState().playheadUs > durationUs) seekTo(durationUs);
+    else player.refresh();
+  }, [clips, tracks, project, durationUs]);
 
   // The player owns the end-of-playback moment, so it owns looping too.
   useEffect(() => {
@@ -92,19 +96,18 @@ export const PreviewPanel = () => {
   }, []);
 
   const snapshot = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    canvas.toBlob((blob) => {
+    void player.captureFrame().then((blob) => {
       if (blob) download(blob, `${project.name.replace(/[^\w\-. ]+/g, "_") || "frame"}.png`);
-    }, "image/png");
+    });
   }, [project.name]);
 
   const overlayVisible =
-    showOverlay && selected !== null && selected.kind !== "audio" && displaySize.width > 0;
+    showOverlay && selected !== null && selected.kind !== "audio" &&
+    !isClipLocked(selected, tracks) && displaySize.width > 0;
 
   return (
     <NView tag="section" className={`${EDITOR_PANEL} @container flex min-h-0 min-w-0 flex-1 flex-col`}>
-      <NView tag="div" className="flex items-center gap-1 border-b border-border bg-editor-panel px-2 py-1">
+      <NView tag="div" className="flex items-center gap-1 border-b border-border bg-surface px-2 py-1">
         <IconButton
           label="Transform handles"
           onClick={() => setShowOverlay((value) => !value)}
@@ -136,12 +139,15 @@ export const PreviewPanel = () => {
 
       <NView tag="div"
         ref={stageRef}
-        className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-editor-canvas"
+        className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-background [container-type:size]"
       >
         <NView tag="div"
           ref={frameRef}
-          className="checkerboard [background-image:linear-gradient(45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(-45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%),_linear-gradient(-45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%)] [background-size:16px_16px] [background-position:0_0,_0_8px,_8px_-8px,_-8px_0] relative max-h-full max-w-full overflow-hidden"
-          style={{ aspectRatio: `${project.width} / ${project.height}` }}
+          className="checkerboard [background-image:linear-gradient(45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(-45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%),_linear-gradient(-45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%)] [background-size:16px_16px] [background-position:0_0,_0_8px,_8px_-8px,_-8px_0] relative overflow-hidden"
+          style={{
+            width: `min(100cqw, ${100 * project.width / project.height}cqh)`,
+            aspectRatio: `${project.width} / ${project.height}`,
+          }}
         >
           <NView tag="canvas"
             ref={canvasRef}
@@ -186,7 +192,7 @@ export const PreviewPanel = () => {
         </NView>
       </NView>
 
-      <NView tag="div" className="flex items-center gap-1 border-t border-border bg-editor-panel px-3 py-1.5">
+      <NView tag="div" className="flex items-center gap-1 border-t border-border bg-surface px-3 py-1.5">
         <NText tag="span" className="hidden @[470px]:contents">
           <IconButton label="Jump to start (Home)" onClick={() => seekTo(0)}>
             <SkipBack className="h-4 w-4" />
@@ -196,16 +202,16 @@ export const PreviewPanel = () => {
           <ChevronLeft className="h-4 w-4" />
         </IconButton>
 
-        <NTooltip message={isPlaying ? "Pause" : "Play"}>
-          <NButton
+        <EditorTooltip message={isPlaying ? "Pause" : "Play"}>
+          <EditorButton
             onClick={() => void togglePlayback()}
             disabled={durationUs === 0}
             aria-label={isPlaying ? "Pause" : "Play"}
-            className="mx-1 h-8 w-8 rounded-full px-0"
+            className="mx-1 h-8 w-8 rounded-full px-0 py-0 [&_svg]:shrink-0"
           >
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-          </NButton>
-        </NTooltip>
+          </EditorButton>
+        </EditorTooltip>
 
         <IconButton label="Next frame (→)" onClick={() => stepFrames(1)}>
           <ChevronRight className="h-4 w-4" />
@@ -215,25 +221,20 @@ export const PreviewPanel = () => {
             <SkipForward className="h-4 w-4" />
           </IconButton>
         </NText>
-        <NText tag="span" className="hidden @[400px]:contents">
-          <IconButton
-            label="Loop playback"
-            onClick={() => setLoop((value) => !value)}
-            active={loop}
-          >
-            <Repeat className="h-4 w-4" />
-          </IconButton>
-        </NText>
+        <IconButton label="Loop playback" onClick={() => setLoop((value) => !value)} active={loop}>
+          <Repeat className="h-4 w-4" />
+        </IconButton>
 
         <TimeReadout durationUs={durationUs} fps={project.fps} />
 
         <NView tag="div" className="ml-auto flex min-w-0 items-center gap-2">
-          <NSlider
+          <EditorSlider
             value={volume}
             min={0}
             max={100}
             showOutput={false}
             onChange={setVolume}
+            sliderClassName="block h-4"
             className="mb-0 hidden w-16 @[370px]:block @[600px]:w-24"
             aria-label="Preview volume"
           />
@@ -298,16 +299,16 @@ const TimeReadout = ({ durationUs, fps }: { durationUs: number; fps: number }) =
   }
 
   return (
-    <NView tag="button"
+    <NPress
       type="button"
-      onClick={() => setDraft(formatTimecode(playheadUs, true, fps))}
+      onPress={() => setDraft(formatTimecode(playheadUs, true, fps))}
       title="Click to jump to a time — mm:ss:ff, mm:ss, or plain seconds"
-      className="ml-3 shrink-0 whitespace-nowrap rounded px-1 font-mono text-xs tabular-nums text-muted transition-colors hover:bg-default"
+      className="ml-3 inline-block shrink-0 whitespace-nowrap rounded px-1 font-mono text-xs tabular-nums text-muted transition-colors hover:bg-default"
     >
       <NText tag="span" className="text-foreground">{formatTimecode(playheadUs, true, fps)}</NText>
       <NText tag="span" className="mx-1 hidden opacity-50 @[560px]:inline">/</NText>
       <NText tag="span" className="hidden @[560px]:inline">{formatTimecode(durationUs, true, fps)}</NText>
-    </NView>
+    </NPress>
   );
 };
 

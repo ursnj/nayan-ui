@@ -44,9 +44,10 @@ export const renderScene = async (
   const { project } = scene;
   let complete = true;
 
-  await drawBackground(context, scene, timeUs, options);
+  const layers = visibleLayers(scene, timeUs);
+  await drawBackground(context, project, layers, timeUs, options);
 
-  for (const layer of visibleLayers(scene, timeUs)) {
+  for (const layer of layers) {
     const transition = layer.transitionIn;
     const withinTransition = transition && timeUs < layer.startUs + transition.durationUs;
 
@@ -68,7 +69,7 @@ export const renderScene = async (
         options,
         {
           ...state.outgoing,
-          sourceOverrunUs: isMediaClip(outgoing)
+          sourceOverrunUs: isMediaClip(outgoing) && !outgoing.reversed
             ? outgoing.inUs + (timeUs - outgoing.startUs) * outgoing.speed
             : undefined,
         },
@@ -95,34 +96,71 @@ export const renderScene = async (
   return complete;
 };
 
-/** Clips that should be on screen at `timeUs`, in bottom-to-top draw order. */
+type IndexedClip = { clip: Clip; order: number; maxEnd: number };
+type ClipIndex = { tracks: Map<string, IndexedClip[]>; previous: Map<string, Clip> };
+const clipIndexes = new WeakMap<Clip[], ClipIndex>();
+
+function indexClips(clips: Clip[]): ClipIndex {
+  const cached = clipIndexes.get(clips);
+  if (cached) return cached;
+  const tracks = new Map<string, IndexedClip[]>();
+  const previous = new Map<string, Clip>();
+  clips.forEach((clip, order) => {
+    const track = tracks.get(clip.trackId) ?? [];
+    track.push({ clip, order, maxEnd: 0 });
+    tracks.set(clip.trackId, track);
+  });
+  for (const entries of tracks.values()) {
+    entries.sort((a, b) => a.clip.startUs - b.clip.startUs);
+    let maxEnd = 0;
+    let firstAtStart: Clip | null = null;
+    let prior: Clip | null = null;
+    for (const entry of entries) {
+      const { clip } = entry;
+      entry.maxEnd = maxEnd = Math.max(maxEnd, clipEndUs(clip));
+      if (clip.startUs !== firstAtStart?.startUs) {
+        prior = firstAtStart;
+        firstAtStart = clip;
+      }
+      // Only an immediately preceding clip can supply the outgoing side of a cut.
+      if (prior && clipEndUs(prior) >= clip.startUs - 1000) previous.set(clip.id, prior);
+    }
+  }
+  const index = { tracks, previous };
+  clipIndexes.set(clips, index);
+  return index;
+}
+
+/** Clips on screen in bottom-to-top draw order, including overlapping clips on a track. */
 const visibleLayers = (scene: Scene, timeUs: number): Clip[] => {
+  const { tracks } = indexClips(scene.clips);
   const layers: Clip[] = [];
-  // tracks[0] is the topmost layer, so walk the list backwards to draw it last.
   for (let index = scene.tracks.length - 1; index >= 0; index--) {
     const track = scene.tracks[index];
     if (track.kind !== "video" || track.hidden) continue;
-    for (const clip of scene.clips) {
-      if (clip.trackId !== track.id) continue;
-      if (timeUs < clip.startUs || timeUs >= clipEndUs(clip)) continue;
-      layers.push(clip);
+    const entries = tracks.get(track.id);
+    if (!entries) continue;
+
+    let lower = 0;
+    let upper = entries.length;
+    while (lower < upper) {
+      const middle = (lower + upper) >>> 1;
+      if (entries[middle].clip.startUs <= timeUs) lower = middle + 1;
+      else upper = middle;
     }
+
+    const active: IndexedClip[] = [];
+    for (let i = lower - 1; i >= 0 && entries[i].maxEnd > timeUs; i--) {
+      if (clipEndUs(entries[i].clip) > timeUs) active.push(entries[i]);
+    }
+    active.sort((a, b) => a.order - b.order);
+    for (const { clip } of active) layers.push(clip);
   }
   return layers;
 };
 
-/** The clip immediately before `clip` on the same track, if they touch. */
-const previousClipOnTrack = (scene: Scene, clip: Clip): Clip | null => {
-  let best: Clip | null = null;
-  for (const candidate of scene.clips) {
-    if (candidate.id === clip.id || candidate.trackId !== clip.trackId) continue;
-    if (candidate.startUs >= clip.startUs) continue;
-    if (!best || candidate.startUs > best.startUs) best = candidate;
-  }
-  // Only treat it as the outgoing side if it actually reaches the cut.
-  if (best && clipEndUs(best) >= clip.startUs - 1000) return best;
-  return null;
-};
+const previousClipOnTrack = (scene: Scene, clip: Clip): Clip | null =>
+  indexClips(scene.clips).previous.get(clip.id) ?? null;
 
 /** Fade envelope, shared with the audio engine so sound and picture match. */
 const envelopeAt = (clip: Clip, timeUs: number): number => {
@@ -274,7 +312,7 @@ const resolveVideoSource = async (
   const sourceUs = overrunUs ?? sourceTimeUs(clip, timeUs);
   if (sourceUs === null) return null;
 
-  const sample = await reader.sampleAt(sourceUs / US);
+  const sample = await reader.sampleAt(sourceUs / US, clip.reversed);
   if (!sample) return null;
 
   const sourceWidth = sample.displayWidth;
@@ -442,11 +480,11 @@ const BACKDROP_DIRECT_RADIUS = 2;
 
 const drawBackground = async (
   context: Context2D,
-  scene: Scene,
+  project: ProjectSettings,
+  layers: Clip[],
   timeUs: number,
   options: RenderOptions,
 ) => {
-  const { project } = scene;
   const background = project.background;
 
   context.save();
@@ -465,7 +503,7 @@ const drawBackground = async (
     const source =
       background.kind === "image"
         ? resolveBackgroundImage(background)
-        : await resolveBackdropClip(scene, timeUs, options);
+        : await resolveBackdropClip(layers, timeUs, options);
     if (source) drawBackdrop(context, source, background, project, options);
   }
 
@@ -513,11 +551,10 @@ const resolveBackgroundImage = (background: Background): ResolvedSource | null =
 
 /** The frontmost picture on screen — what a blurred backdrop is made from. */
 const resolveBackdropClip = async (
-  scene: Scene,
+  layers: Clip[],
   timeUs: number,
   options: RenderOptions,
 ): Promise<ResolvedSource | null> => {
-  const layers = visibleLayers(scene, timeUs);
   for (let index = layers.length - 1; index >= 0; index--) {
     const clip = layers[index];
     if (!isMediaClip(clip) || clip.kind === "audio") continue;

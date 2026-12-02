@@ -1,8 +1,8 @@
-import { NView, NText } from 'nayan-ui/components';
+import { NAlert, NPress, NProgress, NView, NText } from 'nayan-ui/components';
 import { useEffect, useRef, useState } from "react";
-import { AlertTypes, NAlert, NButton, NDialog, NLink, NProgress, showToast } from "@/components/ui";
-import { DialogSize } from "@/components/ui";
-import { Download, X } from "@/design/Icons";
+import { EditorButton, EditorDialog } from "./editorControls";
+import { DialogSize } from "./editorControls";
+import { Download, X } from "./editorIcons";
 import {
   END_CREDIT_SECONDS,
   END_CREDIT_TITLE,
@@ -35,9 +35,9 @@ interface ExportDialogProps {
 }
 
 export const ExportDialog = ({ isOpen, onClose }: ExportDialogProps) => (
-  <NDialog isOpen={isOpen} title="Export video" size={DialogSize.SM} onClose={onClose}>
+  <EditorDialog isOpen={isOpen} title="Export video" size={DialogSize.SM} onClose={onClose}>
     {isOpen ? <ExportForm onClose={onClose} /> : null}
-  </NDialog>
+  </EditorDialog>
 );
 
 const QUALITY_OPTIONS = [
@@ -60,6 +60,7 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
   const [includeAudio, setIncludeAudio] = useState(true);
   const [endCredit, setEndCredit] = useState(true);
   const [useRange, setUseRange] = useState(inPointUs !== null || outPointUs !== null);
+  const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
   const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -81,7 +82,9 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
     [],
   );
 
-  const format = findFormat(formatId);
+  const availableFormats = EXPORT_FORMATS.filter((option) => supported[option.id] !== false);
+  const format = availableFormats.find((option) => option.id === formatId) ?? availableFormats[0] ?? findFormat(formatId);
+  const canExport = supported[format.id] === true;
   const audioOnly = format.kind === "audio";
 
   const { fps } = project;
@@ -109,8 +112,8 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const rangeStart = useRange ? (inPointUs ?? 0) : 0;
-  const rangeEnd = useRange ? (outPointUs ?? durationUs) : durationUs;
+  const rangeStart = useRange ? Math.min(inPointUs ?? 0, durationUs) : 0;
+  const rangeEnd = useRange ? Math.min(outPointUs ?? durationUs, durationUs) : durationUs;
   const spanUs = Math.max(0, rangeEnd - rangeStart);
   // Bitrate x duration is a ceiling, not a prediction: WebCodecs encodes VBR and usually comes in well under.
   const VBR_TYPICAL_SHARE = 0.2;
@@ -138,17 +141,21 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
     rangeUs: useRange ? { startUs: rangeStart, endUs: rangeEnd } : null,
   };
 
-  const measureKey = JSON.stringify({ settings, formatId, spanUs });
+  const measureKey = JSON.stringify({ settings, formatId: format.id, spanUs });
   const measuredBytes = measured?.key === measureKey ? measured.bytes : null;
 
   useEffect(() => {
-    if (!showRange || running || autoProbeOff.current) return;
+    if (!canExport || !showRange || running || result || autoProbeOff.current) return;
 
     const timer = setTimeout(() => {
       const controller = new AbortController();
       probeRef.current = controller;
       setMeasuring(true);
-      const began = performance.now();
+      const budget = setTimeout(() => {
+        if (controller.signal.aborted) return;
+        autoProbeOff.current = true;
+        controller.abort();
+      }, PROBE_BUDGET_MS);
 
       void (async () => {
         try {
@@ -157,19 +164,19 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
             { project: state.project, tracks: state.tracks, clips: state.clips },
             settings,
             timelineDurationUs(state.clips),
-            formatId,
+            format.id,
             controller.signal,
           );
           if (controller.signal.aborted) return;
-          if (performance.now() - began > PROBE_BUDGET_MS) autoProbeOff.current = true;
           if (bytes !== null) setMeasured({ key: measureKey, bytes });
+        } catch {
+          // A size estimate is optional. The bitrate estimate remains available.
         } finally {
+          clearTimeout(budget);
           if (probeRef.current === controller) {
             probeRef.current = null;
             setMeasuring(false);
           }
-          // The probe drove decoders of its own; put a clean frame back.
-          player.refresh();
         }
       })();
     }, PROBE_DEBOUNCE_MS);
@@ -180,17 +187,18 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
     };
     // `settings` is rebuilt every render; `measureKey` is its stable digest.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measureKey, showRange, running]);
+  }, [measureKey, showRange, running, canExport, result]);
 
   const runExport = async () => {
     const state = readEditorState();
-    if (spanUs <= 0) return;
+    if (!canExport || spanUs <= 0 || abortRef.current) return;
 
     pausePlayback();
 
     const controller = new AbortController();
     abortRef.current = controller;
     setResult(null);
+    setError(null);
     setProgress({ stage: "preparing", progress: 0, message: "Starting…" });
     // A probe would fight the export for the same decoders and encoders.
     probeRef.current?.abort();
@@ -202,7 +210,7 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
         timelineDurationUs(state.clips),
         setProgress,
         controller.signal,
-        formatId,
+        format.id,
       );
       const filename = `${state.project.name.replace(/[^\w\-. ]+/g, "_") || "export"}.${format.extension}`;
       setResult({ blob, filename });
@@ -210,7 +218,7 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
       download(blob, filename);
     } catch (error) {
       if (!(error instanceof ExportCanceledError)) {
-        showToast(error instanceof Error ? error.message : "Export failed", "Export failed");
+        setError(error instanceof Error ? error.message : "The export could not be completed.");
       }
       setProgress(null);
     } finally {
@@ -222,17 +230,18 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <NView tag="div" className="space-y-3">
-      <NView tag="div" className="grid grid-cols-2 gap-2">
+      <NView tag="div" className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
         <SelectField
           label="Quality"
           value={quality}
           options={QUALITY_OPTIONS}
+          disabled={running || audioOnly}
           onChange={setQuality}
         />
         <SelectField
           label="Format"
-          value={formatId}
-          options={EXPORT_FORMATS.filter((option) => supported[option.id] !== false).map(
+          value={format.id}
+          options={availableFormats.map(
             (option) => ({
               value: option.id,
               label: `${option.label} — ${option.detail}`,
@@ -247,6 +256,7 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
         {!audioOnly && (
           <ToggleChip
             active={includeAudio}
+            disabled={running}
             onClick={() => setIncludeAudio((value) => !value)}
             label="Include the audio mix"
             className="flex-1"
@@ -257,6 +267,7 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
         {!audioOnly && (
           <ToggleChip
             active={endCredit}
+            disabled={running}
             onClick={() => setEndCredit((value) => !value)}
             label={`Append a ${END_CREDIT_SECONDS}s ${END_CREDIT_TITLE} card after the last frame`}
             className="flex-1"
@@ -266,6 +277,7 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
         )}
         <ToggleChip
           active={useRange}
+          disabled={running}
           onClick={() => setUseRange((value) => !value)}
           label="Export only the marked in/out range"
           className="flex-1"
@@ -321,7 +333,12 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
               {Math.round(progress.progress * 100)}%
             </NText>
           </NView>
-          <NProgress value={progress.progress * 100} label="Export progress" showLabel />
+          <NProgress
+            aria-label="Export progress"
+            max={100}
+            value={Math.round(progress.progress * 100)}
+            className="block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-surface-tertiary [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-surface-tertiary [&::-webkit-progress-value]:bg-accent"
+          />
           {progress.fps !== undefined && (
             <NText tag="p" className="mt-1 text-[10px] tabular-nums text-muted">
               {progress.fps.toFixed(1)} fps
@@ -335,37 +352,42 @@ const ExportForm = ({ onClose }: { onClose: () => void }) => {
 
       {result && (
         <NAlert
-          type={AlertTypes.SUCCESS}
+          type="success"
           title={`${result.filename} · ${formatBytes(result.blob.size)}`}
           className="text-xs"
           titleClassName="truncate text-xs"
           actions={
-            <NLink
-              href="#"
+            <NPress
               onPress={() => download(result.blob, result.filename)}
-              className="shrink-0 text-xs font-medium"
+              className="shrink-0 text-xs font-medium text-accent hover:underline"
             >
               Save again
-            </NLink>
+            </NPress>
           }
         />
       )}
 
+      {error && <NAlert type="error" title="Export failed" message={error} />}
+
+      {availableFormats.length === 0 && (
+        <NAlert type="warning" message="This browser cannot encode the available formats at these settings." />
+      )}
+
       <NView tag="div" className="flex justify-end gap-2 pt-1">
         {running ? (
-          <NButton isOutline onClick={() => abortRef.current?.abort()}>
+          <EditorButton isOutline onClick={() => abortRef.current?.abort()}>
             <X className="mr-1.5 h-4 w-4" />
             Cancel
-          </NButton>
+          </EditorButton>
         ) : (
           <>
-            <NButton isOutline onClick={onClose}>
+            <EditorButton isOutline onClick={onClose}>
               Close
-            </NButton>
-            <NButton onClick={() => void runExport()} disabled={spanUs <= 0}>
+            </EditorButton>
+            <EditorButton onClick={() => void runExport()} disabled={!canExport || spanUs <= 0}>
               <Download className="mr-1.5 h-4 w-4" />
               {result ? "Export again" : "Export"}
-            </NButton>
+            </EditorButton>
           </>
         )}
       </NView>

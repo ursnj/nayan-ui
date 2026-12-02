@@ -1,7 +1,7 @@
 import { NView, NText } from 'nayan-ui/components';
 import { memo, useEffect, useRef } from "react";
-import { cn } from "@/components/ui";
-import { Link2, Lock, Music, Type, VolumeX } from "@/design/Icons";
+import { cn } from "@/design/classNames";
+import { Link2, Lock, Music, Type, VolumeX } from "../editorIcons";
 import { useHeldInteraction } from "../../lib/shortcuts";
 import { readEditorState } from "../../store/editor";
 import { TRANSITION_LABELS, US, isMediaClip, isTextClip } from "../../types";
@@ -17,6 +17,7 @@ export const DEFAULT_ASPECT = 16 / 9;
 export interface ClipPreview {
   poster: string | null;
   aspect: number;
+  durationUs: number;
 }
 
 interface ClipViewProps {
@@ -29,7 +30,7 @@ interface ClipViewProps {
   onSelect: (clip: Clip, additive: boolean) => void;
   onMoveStart: (clip: Clip, event: React.PointerEvent) => void;
   onTrimStart: (clip: Clip, event: React.PointerEvent, edge: TrimEdge) => void;
-  onContextMenu: (clip: Clip, event: React.MouseEvent) => void;
+  onContextMenu: (clip: Clip, event: React.MouseEvent | React.KeyboardEvent) => void;
 }
 
 // Memoised per clip: the parent's callbacks must stay stable, or a drag re-renders every clip on the timeline.
@@ -59,11 +60,16 @@ export const ClipView = memo(
         aria-pressed={selected}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
-          onSelect(clip, event.shiftKey || event.metaKey || event.ctrlKey);
-          if (!locked) onMoveStart(clip, event);
+          const additive = event.shiftKey || event.metaKey || event.ctrlKey;
+          if (!selected || additive) onSelect(clip, additive);
+          if (!locked && (!selected || !additive)) onMoveStart(clip, event);
         }}
         onContextMenu={(event) => onContextMenu(clip, event)}
         onKeyDown={(event) => {
+          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+            onContextMenu(clip, event);
+            return;
+          }
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             onSelect(clip, event.shiftKey);
@@ -102,7 +108,7 @@ export const ClipView = memo(
         className={cn(
           "group absolute top-1 select-none overflow-hidden rounded-md border text-left transition-shadow",
           locked ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing",
-          selected ? "z-20 border-accent ring-2 ring-accent/70 elevate [box-shadow:var(--elevation)]" : "z-10 hover:[box-shadow:var(--elevation)]",
+          selected ? "z-20 border-accent ring-2 ring-accent/70 shadow-sm shadow-accent/10" : "z-10 hover:shadow-sm hover:shadow-accent/10",
         )}
       >
         <NView tag="div" style={{ height: rowHeight - 8 }} className="relative w-full">
@@ -216,7 +222,7 @@ const ClipBody = ({
       </NView>
     );
   }
-  if (clip.kind === "audio") return <Waveform clip={clip} width={width} />;
+  if (clip.kind === "audio") return <Waveform clip={clip} width={width} height={height} assetDurationUs={preview?.durationUs} />;
   return <Filmstrip clip={clip} width={width} height={height} preview={preview} />;
 };
 
@@ -235,26 +241,24 @@ const Filmstrip = ({
   const poster = preview?.poster ?? null;
   const { frames, tileWidth, tileCount } = useFilmstrip(clip, width, height, aspect);
 
+  // Render one repeated background per decoded frame, regardless of the clip's zoomed width.
+  const strip = frames.length > 0 ? frames : [poster];
   return (
     <NView tag="div" className="flex h-full w-full overflow-hidden bg-surface-tertiary">
-      {Array.from({ length: tileCount }, (_, index) => {
-        // More tiles than frames past the decode budget: repeat the nearest.
-        const decoded =
-          frames.length > 0
-            ? frames[Math.min(frames.length - 1, Math.floor((index * frames.length) / tileCount))]
-            : "";
-        const tile = decoded || poster;
+      {strip.map((_, index) => {
+        const startTile = Math.ceil(index * tileCount / strip.length);
+        const endTile = Math.ceil((index + 1) * tileCount / strip.length);
+        const frame = strip[clip.reversed ? strip.length - 1 - index : index] || poster;
         return (
-          <NView tag="div"
+          <NView
+            tag="div"
             key={index}
             style={{
-              width: tileWidth,
-              backgroundImage: tile ? `url(${tile})` : undefined,
-              backgroundSize: "auto 100%",
-              backgroundPosition: "center",
-              backgroundRepeat: "no-repeat",
+              width: (endTile - startTile) * tileWidth,
+              backgroundImage: frame ? `url(${frame})` : undefined,
+              backgroundSize: `${tileWidth}px 100%`,
             }}
-            className="h-full shrink-0"
+            className="h-full shrink-0 bg-repeat-x"
           />
         );
       })}
@@ -264,7 +268,12 @@ const Filmstrip = ({
 
 const MAX_WAVEFORM_PX = 2048;
 
-const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
+const Waveform = ({ clip, width, height, assetDurationUs }: {
+  clip: MediaClip;
+  width: number;
+  height: number;
+  assetDurationUs?: number;
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const peaks = useWaveform(clip.assetId, true);
 
@@ -276,7 +285,7 @@ const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const cssWidth = Math.min(MAX_WAVEFORM_PX, Math.max(1, Math.round(width)));
-    const cssHeight = canvas.clientHeight || 48;
+    const cssHeight = height;
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -286,14 +295,15 @@ const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
     // Map the clip's source range onto the asset-wide peak array.
     const sourceStart = clip.inUs;
     const sourceEnd = clip.inUs + clip.durationUs * clip.speed;
-    const totalUs = Math.max(1, sourceEnd);
+    const totalUs = Math.max(1, assetDurationUs ?? sourceEnd);
 
     const middle = cssHeight / 2;
     const barWidth = 2;
     context.fillStyle = `${clip.color}dd`;
 
     for (let x = 0; x < cssWidth; x += barWidth) {
-      const ratio = x / cssWidth;
+      const position = (x + 0.5) / cssWidth;
+      const ratio = clip.reversed ? 1 - position : position;
       const sourceUs = sourceStart + (sourceEnd - sourceStart) * ratio;
       const index = Math.min(
         peaks.length - 1,
@@ -302,7 +312,7 @@ const Waveform = ({ clip, width }: { clip: MediaClip; width: number }) => {
       const amplitude = peaks[index] * (cssHeight * 0.42);
       context.fillRect(x, middle - amplitude, barWidth - 0.5, amplitude * 2 || 1);
     }
-  }, [peaks, width, clip.inUs, clip.durationUs, clip.speed, clip.color]);
+  }, [peaks, width, height, assetDurationUs, clip.inUs, clip.durationUs, clip.speed, clip.reversed, clip.color]);
 
   return (
     <NView tag="canvas" ref={canvasRef} className="h-full w-full" style={{ background: `${clip.color}22` }} />
@@ -324,18 +334,19 @@ const FadeOverlay = ({
   if (fadeInPx <= 0 && fadeOutPx <= 0) return null;
 
   return (
-    <svg
-      className="pointer-events-none absolute inset-0 h-full w-full"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {fadeInPx > 0 && <polygon points={`0,0 ${fadeInPx},0 0,100%`} fill="rgba(0,0,0,0.6)" />}
-      {fadeOutPx > 0 && (
-        <polygon
-          points={`${width},0 ${width - fadeOutPx},0 ${width},100%`}
-          fill="rgba(0,0,0,0.6)"
+    <NView tag="div" className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {fadeInPx > 0 && (
+        <NView tag="div"
+          className="absolute inset-y-0 left-0 bg-black/60"
+          style={{ width: fadeInPx, clipPath: "polygon(0 0, 100% 0, 0 100%)" }}
         />
       )}
-    </svg>
+      {fadeOutPx > 0 && (
+        <NView tag="div"
+          className="absolute inset-y-0 right-0 bg-black/60"
+          style={{ width: fadeOutPx, clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
+        />
+      )}
+    </NView>
   );
 };

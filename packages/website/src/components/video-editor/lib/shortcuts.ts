@@ -40,6 +40,8 @@ export const SHORTCUTS: KeyRow[] = [
   { group: "Editing", keys: "S", label: "Split at playhead" },
   { group: "Editing", keys: `${MOD_LABEL}G`, label: "Group" },
   { group: "Editing", keys: `${MOD_LABEL}⇧G`, label: "Ungroup" },
+  { group: "Timeline", keys: "Shift+S", label: "Toggle snapping" },
+  { group: "Timeline", keys: "R", label: "Toggle ripple editing" },
   { group: "Timeline", keys: "+ / -", label: "Zoom in / out" },
   { group: "Timeline", keys: "\\", label: "Zoom to fit" },
   { group: "Project", keys: `${MOD_LABEL}S`, label: "Save project" },
@@ -105,12 +107,12 @@ const isEditableTarget = (target: EventTarget | null): boolean => {
   if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") {
     return true;
   }
-  return target.isContentEditable;
+  return target.isContentEditable || target.closest('[role="menu"]') !== null;
 };
 
 /** True while a dialog (export, shortcuts, settings, …) is open, so it keeps its own keys. */
 const isDialogOpen = (): boolean =>
-  typeof document !== "undefined" && document.querySelector('[role="dialog"]') !== null;
+  typeof document !== "undefined" && document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]') !== null;
 
 /** The playhead's nearest clip boundary in `direction`, or null if there isn't one. */
 const jumpToEdit = (direction: -1 | 1): void => {
@@ -138,8 +140,9 @@ const jumpToEdit = (direction: -1 | 1): void => {
 };
 
 /** Registers the single global keydown listener that drives every shortcut in `SHORTCUTS`. */
-export const useShortcuts = (): void => {
+export const useShortcuts = (enabled: boolean): void => {
   useEffect(() => {
+    if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       // A focused control (text field, slider, a clip claiming its own arrow
       // keys) already handled this, or asked to be left alone.
@@ -150,9 +153,11 @@ export const useShortcuts = (): void => {
       const lower = key.length === 1 ? key.toLowerCase() : key;
 
       // Playback
-      if (key === " ") {
+      if (event.altKey || event.isComposing) return;
+      if (key === " " && !mod) {
+        if (event.target instanceof Element && event.target.closest("button, a[href]")) return;
         event.preventDefault();
-        void togglePlayback();
+        if (!event.repeat) void togglePlayback();
         return;
       }
       if (key === "ArrowLeft" && !mod) {
@@ -175,12 +180,12 @@ export const useShortcuts = (): void => {
         jumpToEdit(1);
         return;
       }
-      if (key === "Home") {
+      if (key === "Home" && !mod) {
         event.preventDefault();
         seekTo(0);
         return;
       }
-      if (key === "End") {
+      if (key === "End" && !mod) {
         event.preventDefault();
         seekTo(timelineDurationUs(readEditorState().clips));
         return;
@@ -267,7 +272,10 @@ export const useShortcuts = (): void => {
       }
       if (!mod && lower === "s") {
         event.preventDefault();
-        readEditorState().splitAt(readEditorState().playheadUs);
+        if (event.repeat) return;
+        const state = readEditorState();
+        if (event.shiftKey) state.toggleSnap();
+        else state.splitAt(state.playheadUs);
         return;
       }
       if (mod && !event.shiftKey && lower === "g") {
@@ -282,13 +290,18 @@ export const useShortcuts = (): void => {
       }
 
       // Timeline
-      if (key === "+" || key === "=") {
+      if (!mod && lower === "r") {
+        event.preventDefault();
+        if (!event.repeat) readEditorState().toggleRipple();
+        return;
+      }
+      if (!mod && (key === "+" || key === "=")) {
         event.preventDefault();
         const state = readEditorState();
         state.setZoom(state.pxPerSec * 1.25);
         return;
       }
-      if (key === "-" || key === "_") {
+      if (!mod && (key === "-" || key === "_")) {
         event.preventDefault();
         const state = readEditorState();
         state.setZoom(state.pxPerSec / 1.25);
@@ -303,5 +316,5 @@ export const useShortcuts = (): void => {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [enabled]);
 };

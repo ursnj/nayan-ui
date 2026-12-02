@@ -15,7 +15,7 @@ import {
 } from "mediabunny";
 import type { AudioCodec, OutputFormat, VideoCodec } from "mediabunny";
 import { getAudioBuffer, releaseExportReaders } from "../media/library";
-import { US } from "../types";
+import { US, clipEndUs } from "../types";
 import type { ExportSettings } from "../types";
 import { audibleClips, scheduleClipAudio } from "./audioEngine";
 import { releaseExportSurfaces, renderScene } from "./compositor";
@@ -149,7 +149,8 @@ export const isFormatSupported = async (
 
 const MIX_SAMPLE_RATE = 48_000;
 const MIX_CHANNELS = 2;
-const AUDIO_SLICE_SECONDS = 1;
+const AUDIO_MIX_SECONDS = 8;
+const PROGRESS_INTERVAL_MS = 100;
 
 /** How long the end credit holds, when it is included. */
 export const END_CREDIT_SECONDS = 2;
@@ -347,6 +348,7 @@ const runProbe = async (
   formatId: string,
   signal?: AbortSignal,
 ): Promise<number | null> => {
+  if (signal?.aborted) return null;
   const format = findFormat(formatId);
   if (format.kind === "audio") return null;
 
@@ -360,7 +362,7 @@ const runProbe = async (
       quality: videoQuality,
     },
   );
-  if (!videoCodec) return null;
+  if (!videoCodec || signal?.aborted) return null;
 
   const startUs = settings.rangeUs?.startUs ?? 0;
   const endUs = settings.rangeUs?.endUs ?? durationUs;
@@ -415,6 +417,10 @@ const runProbe = async (
   } catch {
     return null;
   } finally {
+    if (output.state === "started" || output.state === "pending")
+      await output.cancel().catch(() => undefined);
+    canvas.width = 0;
+    canvas.height = 0;
     await releaseExportReaders();
     releaseExportSurfaces();
     exportProcessor.dispose();
@@ -481,16 +487,16 @@ const runExport = async (
       );
   }
 
-  let mixedAudio: AudioBuffer | null = null;
+  let audioClips: Awaited<ReturnType<typeof prepareAudioMix>> = [];
   if (settings.includeAudio || videoOnlyAudioless) {
     onProgress({ stage: "audio", progress: 0.02, message: "Mixing audio…" });
-    mixedAudio = await mixAudio(scene, startUs, spanUs + creditSeconds * US);
+    audioClips = await prepareAudioMix(scene, startUs, endUs, signal);
     throwIfCanceled();
   }
-  if (videoOnlyAudioless && !mixedAudio)
+  if (videoOnlyAudioless && !audioClips.length)
     throw new Error("Nothing to export — the timeline has no audible clips.");
 
-  const audioCodec = mixedAudio
+  const audioCodec = audioClips.length
     ? await getFirstEncodableAudioCodec(
         candidates(AUDIO_PREFERENCE, container.getSupportedAudioCodecs()),
         {
@@ -500,23 +506,23 @@ const runExport = async (
         },
       )
     : null;
-  if (mixedAudio && !audioCodec && videoOnlyAudioless) {
+  if (audioClips.length && !audioCodec) {
     throw new Error(`This browser cannot encode audio for ${format.label}.`);
   }
 
   const output = new Output({ format: container, target: new BufferTarget() });
 
-  const canvas = new OffscreenCanvas(settings.width, settings.height);
-  const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("Could not create the export canvas.");
+  const canvas = videoCodec ? new OffscreenCanvas(settings.width, settings.height) : null;
+  const context = canvas?.getContext("2d", { alpha: false });
+  if (videoCodec && !context) throw new Error("Could not create the export canvas.");
 
-  const videoSource = videoCodec
+  const videoSource = videoCodec && canvas
     ? new CanvasSource(canvas, { codec: videoCodec, quality: videoQuality, keyFrameInterval: 2 })
     : null;
   if (videoSource) output.addVideoTrack(videoSource, { frameRate: settings.fps });
 
   const audioSource =
-    mixedAudio && audioCodec
+    audioCodec
       ? new AudioBufferSource({
           codec: audioCodec,
           quality: new Quality({ bitrate: settings.audioBitrate }),
@@ -538,22 +544,31 @@ const runExport = async (
     await output.start();
     throwIfCanceled();
 
-    if (audioSource && mixedAudio) {
+    if (audioSource) {
       onProgress({ stage: "audio", progress: 0.05, message: "Encoding audio…" });
-      for (const slice of sliceAudioBuffer(mixedAudio, AUDIO_SLICE_SECONDS)) {
+      const audioFrames = Math.max(1, Math.ceil((durationSeconds + creditSeconds) * MIX_SAMPLE_RATE));
+      const step = AUDIO_MIX_SECONDS * MIX_SAMPLE_RATE;
+      for (let offset = 0; offset < audioFrames; offset += step) {
         throwIfCanceled();
-        await audioSource.add(slice);
+        const fromUs = startUs + offset * US / MIX_SAMPLE_RATE;
+        const length = Math.min(step, audioFrames - offset);
+        const buffer = await mixAudioWindow(audioClips, fromUs, Math.min(endUs, fromUs + length * US / MIX_SAMPLE_RATE), length);
+        throwIfCanceled();
+        await audioSource.add(buffer);
+        const progress = Math.min(audioFrames, offset + length) / audioFrames;
+        onProgress({ stage: "audio", progress: 0.05 + progress * (videoSource ? 0.05 : 0.9), message: "Encoding audio…" });
       }
       audioSource.close();
     }
 
-    if (videoSource) {
+    if (videoSource && context && canvas) {
       const timelineFrames = Math.max(1, Math.ceil(durationSeconds * settings.fps));
       const creditFrames = Math.round(creditSeconds * settings.fps);
       const frameCount = timelineFrames + creditFrames;
       const creditLogo = creditFrames > 0 ? await loadCreditLogo() : null;
       let creditBackdrop: OffscreenCanvas | null = null;
       const began = performance.now();
+      let lastProgress = began - PROGRESS_INTERVAL_MS;
 
       for (let frame = 0; frame < frameCount; frame++) {
         throwIfCanceled();
@@ -596,7 +611,10 @@ const runExport = async (
         }
 
         const done = frame + 1;
-        const elapsed = (performance.now() - began) / 1000;
+        const now = performance.now();
+        if (done < frameCount && now - lastProgress < PROGRESS_INTERVAL_MS) continue;
+        lastProgress = now;
+        const elapsed = (now - began) / 1000;
         const rate = elapsed > 0.5 ? done / elapsed : undefined;
         onProgress({
           stage: "video",
@@ -612,6 +630,7 @@ const runExport = async (
 
     onProgress({ stage: "finalizing", progress: 0.96, message: "Writing file…" });
     await output.finalize();
+    throwIfCanceled();
 
     const buffer = output.target.buffer;
     if (!buffer) throw new Error("The muxer produced no output.");
@@ -623,7 +642,11 @@ const runExport = async (
       await output.cancel().catch(() => undefined);
     throw error;
   } finally {
-    void releaseExportReaders();
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    await releaseExportReaders();
     releaseExportSurfaces();
     exportProcessor.dispose();
   }
@@ -639,68 +662,45 @@ export const exportProject = (
 ): Promise<Blob> =>
   exclusive(() => runExport(scene, settings, durationUs, onProgress, signal, formatId));
 
-const mixAudio = async (
-  scene: Scene,
-  startUs: number,
-  spanUs: number,
-): Promise<AudioBuffer | null> => {
-  const clips = audibleClips(scene.clips, scene.tracks, startUs);
-  if (clips.length === 0) return null;
-
-  const buffers = await Promise.all(
-    clips.map((clip) => getAudioBuffer(clip.assetId).then((buffer) => ({ clip, buffer }))),
-  );
-  const usable = buffers.filter(
-    (entry): entry is { clip: (typeof clips)[number]; buffer: AudioBuffer } =>
-      entry.buffer !== null,
-  );
-  if (usable.length === 0) return null;
-
-  const durationSeconds = spanUs / US;
-  const offline = new OfflineAudioContext({
-    numberOfChannels: MIX_CHANNELS,
-    length: Math.max(1, Math.ceil(durationSeconds * MIX_SAMPLE_RATE)),
-    sampleRate: MIX_SAMPLE_RATE,
-  });
-
+const prepareAudioMix = async (scene: Scene, startUs: number, endUs: number, signal?: AbortSignal) => {
+  const clips = audibleClips(scene.clips, scene.tracks, startUs, endUs);
   const trackVolumes = new Map(scene.tracks.map((track) => [track.id, track.volume]));
-  for (const { clip, buffer } of usable) {
-    scheduleClipAudio(
-      offline,
-      offline.destination,
+  const pending = Promise.all(
+    clips.map(async (clip) => ({
       clip,
-      buffer,
-      startUs,
-      0,
-      trackVolumes.get(clip.trackId) ?? 1,
-    );
+      buffer: await getAudioBuffer(clip.assetId),
+      volume: trackVolumes.get(clip.trackId) ?? 1,
+    })),
+  );
+  // Decoding source audio is shared with playback. A canceled export can stop waiting for it.
+  const canceled = Promise.withResolvers<never>();
+  const abort = () => canceled.reject(new ExportCanceledError());
+  signal?.addEventListener("abort", abort);
+  try {
+    if (signal?.aborted) abort();
+    const entries = await Promise.race([pending, canceled.promise]);
+    return entries.filter((entry): entry is typeof entry & { buffer: AudioBuffer } => entry.buffer !== null);
+  } finally {
+    signal?.removeEventListener("abort", abort);
   }
-
-  return offline.startRendering();
 };
 
-/** Splits a buffer into consecutive chunks; `AudioBufferSource` butts them together. */
-const sliceAudioBuffer = (buffer: AudioBuffer, seconds: number): AudioBuffer[] => {
-  const sliceLength = Math.max(1, Math.floor(seconds * buffer.sampleRate));
-  const slices: AudioBuffer[] = [];
-
-  for (let offset = 0; offset < buffer.length; offset += sliceLength) {
-    const length = Math.min(sliceLength, buffer.length - offset);
-    const slice = new AudioBuffer({
-      length,
-      sampleRate: buffer.sampleRate,
-      numberOfChannels: buffer.numberOfChannels,
-    });
-    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-      slice.copyToChannel(
-        buffer.getChannelData(channel).subarray(offset, offset + length),
-        channel,
-      );
-    }
-    slices.push(slice);
+const mixAudioWindow = async (
+  entries: Awaited<ReturnType<typeof prepareAudioMix>>,
+  startUs: number,
+  endUs: number,
+  length: number,
+): Promise<AudioBuffer> => {
+  const offline = new OfflineAudioContext({
+    numberOfChannels: MIX_CHANNELS,
+    length,
+    sampleRate: MIX_SAMPLE_RATE,
+  });
+  for (const { clip, buffer, volume } of entries) {
+    if (clip.startUs >= endUs || clipEndUs(clip) <= startUs) continue;
+    scheduleClipAudio(offline, offline.destination, clip, buffer, startUs, 0, volume, endUs);
   }
-
-  return slices;
+  return offline.startRendering();
 };
 
 /** Sensible bitrate for a resolution/frame-rate pair, in bits per second. */

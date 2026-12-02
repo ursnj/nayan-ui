@@ -1,7 +1,8 @@
-import { EDITOR_PANEL } from '@/design/system';
+import { EDITOR_PANEL } from '../editorControls';
 import { NView, NText } from 'nayan-ui/components';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { NButton, cn } from "@/components/ui";
+import { EditorButton } from "../editorControls";
+import { cn } from "@/design/classNames";
 import {
   Copy,
   Expand,
@@ -12,7 +13,7 @@ import {
   Link2,
   Lock,
   Magnet,
-  MousePointer2,
+  SquareMousePointer,
   Music,
   Plus,
   Ratio,
@@ -22,11 +23,11 @@ import {
   Ungroup,
   ZoomIn,
   ZoomOut,
-} from "@/design/Icons";
-import { player, seekTo } from "../../engine/playerInstance";
+} from "../editorIcons";
+import { seekTo } from "../../engine/playerInstance";
 import { MOD_LABEL, useCommand } from "../../lib/shortcuts";
 import { clamp } from "../../lib/utils";
-import { canSplitAt, readEditorState, timelineDurationUs, useEditor } from "../../store/editor";
+import { canSplitAt, isClipLocked, readEditorState, timelineDurationUs, useEditor } from "../../store/editor";
 import { MEDIA_FIT_LABELS, US, clipEndUs, isMediaClip } from "../../types";
 import type { Clip, MediaFit, Track } from "../../types";
 import { IconButton, SegmentedControl } from "../controls";
@@ -51,10 +52,11 @@ type DragState =
       kind: "move";
       clipId: string;
       grabOffsetUs: number;
-      originStarts: Map<string, { startUs: number; trackIndex: number }>;
+      origins: { clip: Clip; trackIndex: number }[];
+      earliestStartUs: number;
       originTrackIndex: number;
     }
-  | { kind: "trim"; clipId: string; edge: TrimEdge };
+  | { kind: "trim"; clipId: string; edge: TrimEdge; grabOffsetUs: number };
 
 const ASSET_MIME = "application/x-nayan-asset";
 
@@ -73,6 +75,8 @@ const HEAD_HEIGHT = RULER_HEIGHT;
 export const Timeline = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
+  const stopDragRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopDragRef.current?.(), []);
   const snapGuideRef = useRef<HTMLDivElement>(null);
   const [marquee, setMarquee] = useState<{
     left: number;
@@ -85,6 +89,7 @@ export const Timeline = () => {
 
   const tracks = useEditor((state) => state.tracks);
   const clips = useEditor((state) => state.clips);
+  const selectAll = useEditor((state) => state.selectAll);
   const assets = useEditor((state) => state.assets);
   const pxPerSec = useEditor((state) => state.pxPerSec);
   const snapEnabled = useEditor((state) => state.snapEnabled);
@@ -137,6 +142,7 @@ export const Timeline = () => {
           asset.id,
           {
             poster: asset.thumbnail,
+            durationUs: asset.durationUs,
             aspect:
               asset.width > 0 && asset.height > 0 ? asset.width / asset.height : DEFAULT_ASPECT,
           },
@@ -264,14 +270,13 @@ export const Timeline = () => {
         // Select every clip whose box intersects the rubber band.
         const startUs = ((left - HEADER_WIDTH) / state.pxPerSec) * US;
         const endUs = ((left + width - HEADER_WIDTH) / state.pxPerSec) * US;
-        const hits = state.clips.filter((clip) => {
-          const index = state.tracks.findIndex((track) => track.id === clip.trackId);
-          if (index < 0) return false;
+        const hitTracks = new Set(state.tracks.filter((track, index) => {
           const rowTop = (rowOffsets[index] ?? 0) + HEAD_HEIGHT;
-          const rowBottom = rowTop + state.tracks[index].height;
-          if (rowBottom < top || rowTop > top + height) return false;
-          return clip.startUs < endUs && clipEndUs(clip) > startUs;
-        });
+          return rowTop + track.height >= top && rowTop <= top + height;
+        }).map((track) => track.id));
+        const hits = state.clips.filter((clip) =>
+          hitTracks.has(clip.trackId) && clip.startUs < endUs && clipEndUs(clip) > startUs,
+        );
         setSelection(hits.map((clip) => clip.id));
         return;
       }
@@ -280,47 +285,40 @@ export const Timeline = () => {
       if (!clip) return;
 
       if (drag.kind === "trim") {
-        const snap = snapTime(timeAt(event.clientX), new Set([clip.id]));
+        const snap = snapTime(timeAt(event.clientX) - drag.grabOffsetUs, new Set([clip.id]));
         state.setClipEdge(clip.id, drag.edge, snap.timeUs);
         showSnapGuide(snap.snapped ? snap.timeUs : null);
         return;
       }
 
-      const proposedStart = Math.max(0, timeAt(event.clientX) - drag.grabOffsetUs);
-      const moving = new Set(drag.originStarts.keys());
+      const origin = drag.origins.find((entry) => entry.clip.id === drag.clipId)?.clip;
+      if (!origin) return;
+      const lowerBound = origin.startUs - drag.earliestStartUs;
+      const proposedStart = Math.max(lowerBound, timeAt(event.clientX) - drag.grabOffsetUs);
+      const moving = new Set(drag.origins.map((entry) => entry.clip.id));
       const startSnap = snapTime(proposedStart, moving);
       const endSnap = snapTime(proposedStart + clip.durationUs, moving);
-      // Whichever edge lands closer to a guide wins.
       const endAsStart = endSnap.timeUs - clip.durationUs;
-      const useStart =
-        Math.abs(startSnap.timeUs - proposedStart) <= Math.abs(endAsStart - proposedStart);
-      const leadStart = useStart ? startSnap.timeUs : endAsStart;
-      const caught = useStart ? startSnap : endSnap;
-      showSnapGuide(caught.snapped ? caught.timeUs : null);
+      const startAllowed = startSnap.snapped && startSnap.timeUs >= lowerBound;
+      const endAllowed = endSnap.snapped && endAsStart >= lowerBound;
+      const useStart = startAllowed && (!endAllowed ||
+        Math.abs(startSnap.timeUs - proposedStart) <= Math.abs(endAsStart - proposedStart));
+      const leadStart = useStart ? startSnap.timeUs : endAllowed ? endAsStart : proposedStart;
+      showSnapGuide(useStart ? startSnap.timeUs : endAllowed ? endSnap.timeUs : null);
 
-      const leadOrigin = drag.originStarts.get(clip.id);
-      if (!leadOrigin) return;
-      const deltaUs = leadStart - leadOrigin.startUs;
+      const deltaUs = leadStart - origin.startUs;
+      const trackDelta = trackIndexAt(event.clientY) - drag.originTrackIndex;
+      const canMoveTracks = drag.origins.every(({ trackIndex }) => {
+        const source = state.tracks[trackIndex];
+        const target = state.tracks[trackIndex + trackDelta];
+        return target && target.kind === source?.kind && !target.locked;
+      });
 
-      const targetIndex = trackIndexAt(event.clientY);
-      const trackDelta = targetIndex - drag.originTrackIndex;
-
-      const moves: { clipId: string; startUs: number; trackId: string }[] = [];
-      for (const [clipId, origin] of drag.originStarts) {
-        const source = state.clips.find((entry) => entry.id === clipId);
-        if (!source) continue;
-        const wanted = source.kind === "audio" ? "audio" : "video";
-        const desiredIndex = clamp(origin.trackIndex + trackDelta, 0, state.tracks.length - 1);
-        const desired = state.tracks[desiredIndex];
-        const target =
-          desired && desired.kind === wanted && !desired.locked
-            ? desired
-            : state.tracks.find((track) => track.id === source.trackId);
-        if (!target) return;
-        moves.push({ clipId, startUs: Math.max(0, origin.startUs + deltaUs), trackId: target.id });
-      }
-
-      state.moveClips(moves);
+      state.moveClips(drag.origins.map(({ clip, trackIndex }) => ({
+        clipId: clip.id,
+        startUs: clip.startUs + deltaUs,
+        trackId: canMoveTracks ? state.tracks[trackIndex + trackDelta].id : clip.trackId,
+      })));
     },
     [rowOffsets, setSelection, showSnapGuide, snapTime, timeAt, trackIndexAt],
   );
@@ -328,25 +326,53 @@ export const Timeline = () => {
   const beginDrag = useCallback(
     (drag: DragState, event: React.PointerEvent) => {
       event.preventDefault();
+      stopDragRef.current?.();
       dragRef.current = drag;
-      if (drag.kind !== "scrub" && drag.kind !== "marquee") readEditorState().beginInteraction();
+      const editing = drag.kind === "move" || drag.kind === "trim";
+      if (editing) readEditorState().beginInteraction();
 
-      const onMove = (moveEvent: PointerEvent) => handleDragMove(moveEvent);
-      const onUp = () => {
+      let pending: PointerEvent | null = null;
+      let frame = 0;
+      const flush = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (!pending) return;
+        const latest = pending;
+        pending = null;
+        handleDragMove(latest);
+      };
+      const onMove = (moveEvent: PointerEvent) => {
+        if (moveEvent.pointerId !== event.pointerId) return;
+        pending = moveEvent;
+        if (!frame) frame = requestAnimationFrame(flush);
+      };
+      const stop = () => {
+        cancelAnimationFrame(frame);
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
+        window.removeEventListener("pointercancel", onCancel);
+        window.removeEventListener("blur", stop);
+        stopDragRef.current = null;
         dragRef.current = null;
         setMarquee(null);
         showSnapGuide(null);
-        readEditorState().endInteraction();
-        player.refresh();
+        if (editing) readEditorState().endInteraction();
+      };
+      const onUp = (upEvent: PointerEvent) => {
+        if (upEvent.pointerId !== event.pointerId) return;
+        flush();
+        stop();
+      };
+      const onCancel = (cancelEvent: PointerEvent) => {
+        if (cancelEvent.pointerId === event.pointerId) stop();
       };
 
+      stopDragRef.current = stop;
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
-      handleDragMove(event);
+      window.addEventListener("pointercancel", onCancel);
+      window.addEventListener("blur", stop);
+      if (drag.kind === "scrub" || drag.kind === "marquee") handleDragMove(event);
     },
     [handleDragMove, showSnapGuide],
   );
@@ -361,24 +387,20 @@ export const Timeline = () => {
   const startMoveDrag = useCallback(
     (clip: Clip, event: React.PointerEvent) => {
       const state = readEditorState();
-      const ids = state.selectedClipIds.includes(clip.id) ? state.selectedClipIds : [clip.id];
-      const originStarts = new Map<string, { startUs: number; trackIndex: number }>();
-      for (const id of ids) {
-        const entry = state.clips.find((item) => item.id === id);
-        if (!entry) continue;
-        originStarts.set(id, {
-          startUs: entry.startUs,
-          trackIndex: state.tracks.findIndex((track) => track.id === entry.trackId),
-        });
-      }
-      const originTrackIndex = state.tracks.findIndex((track) => track.id === clip.trackId);
+      const ids = new Set(state.selectedClipIds.includes(clip.id) ? state.selectedClipIds : [clip.id]);
+      const indexes = new Map(state.tracks.map((track, index) => [track.id, index]));
+      const origins = state.clips
+        .filter((entry) => ids.has(entry.id) && !isClipLocked(entry, state.tracks))
+        .map((entry) => ({ clip: entry, trackIndex: indexes.get(entry.trackId) ?? -1 }));
+      const earliestStartUs = origins.reduce((earliest, entry) => Math.min(earliest, entry.clip.startUs), Infinity);
       beginDrag(
         {
           kind: "move",
           clipId: clip.id,
           grabOffsetUs: timeAt(event.clientX) - clip.startUs,
-          originStarts,
-          originTrackIndex,
+          origins,
+          earliestStartUs,
+          originTrackIndex: indexes.get(clip.trackId) ?? -1,
         },
         event,
       );
@@ -387,24 +409,28 @@ export const Timeline = () => {
   );
 
   const openClipMenu = useCallback(
-    (clip: Clip, event: React.MouseEvent) => {
+    (clip: Clip, event: React.MouseEvent | React.KeyboardEvent) => {
       event.preventDefault();
       if (!readEditorState().selectedClipIds.includes(clip.id)) selectClip(clip.id);
       const state = readEditorState();
+      const editable = state.clips.filter((item) => state.selectedClipIds.includes(item.id) && !isClipLocked(item, state.tracks));
+      const locked = isClipLocked(clip, state.tracks);
 
+      const rect = event.currentTarget.getBoundingClientRect();
       setMenu({
-        x: event.clientX,
-        y: event.clientY,
+        x: "clientX" in event ? event.clientX : rect.left,
+        y: "clientY" in event ? event.clientY : rect.bottom,
         items: [
           {
             label: "Split at playhead",
             icon: <Split className="h-3.5 w-3.5" />,
-            disabled: !canSplitAt(state.clips, state.selectedClipIds, state.playheadUs),
+            disabled: !canSplitAt(state),
             onSelect: () => splitAt(readEditorState().playheadUs),
           },
           {
             label: "Duplicate",
             icon: <Copy className="h-3.5 w-3.5" />,
+            disabled: editable.length === 0,
             onSelect: duplicateSelection,
           },
           { label: "Copy", onSelect: copySelection },
@@ -417,19 +443,20 @@ export const Timeline = () => {
           {
             label: "Group selection",
             icon: <Group className="h-3.5 w-3.5" />,
-            disabled: state.selectedClipIds.length < 2,
+            disabled: editable.length < 2,
             onSelect: groupSelection,
           },
           {
             label: "Ungroup",
             icon: <Ungroup className="h-3.5 w-3.5" />,
-            disabled: !clip.groupId,
+            disabled: !clip.groupId || locked,
             onSelect: ungroupSelection,
           },
           {
             label: "Detach audio",
             icon: <Link2 className="h-3.5 w-3.5" />,
-            disabled: clip.kind !== "video",
+            disabled: clip.kind !== "video" || locked ||
+              !state.assets.some((asset) => asset.id === clip.assetId && asset.hasAudio),
             onSelect: () => detachAudio(clip.id),
           },
           {
@@ -437,9 +464,10 @@ export const Timeline = () => {
             icon: <Trash2 className="h-3.5 w-3.5" />,
             danger: true,
             separatorBefore: true,
+            disabled: editable.length === 0,
             onSelect: () => deleteSelection(),
           },
-          { label: "Ripple delete", danger: true, onSelect: () => deleteSelection(true) },
+          { label: "Ripple delete", danger: true, disabled: editable.length === 0, onSelect: () => deleteSelection(true) },
         ],
       });
     },
@@ -462,16 +490,17 @@ export const Timeline = () => {
     [selectClip],
   );
   const handleTrimStart = useCallback(
-    (clip: Clip, event: React.PointerEvent, edge: TrimEdge) =>
-      beginDrag({ kind: "trim", clipId: clip.id, edge }, event),
-    [beginDrag],
+    (clip: Clip, event: React.PointerEvent, edge: TrimEdge) => {
+      const edgeUs = edge === "start" ? clip.startUs : clipEndUs(clip);
+      beginDrag({ kind: "trim", clipId: clip.id, edge, grabOffsetUs: timeAt(event.clientX) - edgeUs }, event);
+    },
+    [beginDrag, timeAt],
   );
   const handleDropAsset = useCallback(
     (assetId: string, trackId: string, clientX: number) =>
       addClipFromAsset(assetId, timeAt(clientX), trackId),
     [addClipFromAsset, timeAt],
   );
-  const handleLaneClick = useCallback(() => selectClip(null), [selectClip]);
 
   const zoomToFit = useCallback(() => {
     const element = scrollRef.current;
@@ -479,6 +508,7 @@ export const Timeline = () => {
     const total = timelineDurationUs(state.clips);
     if (!element || total <= 0) return;
     state.setZoom(((element.clientWidth - HEADER_WIDTH - 48) / total) * US);
+    element.scrollLeft = 0;
   }, []);
 
   // Track the horizontal viewport so off-screen clips can be skipped.
@@ -556,13 +586,16 @@ export const Timeline = () => {
 
   const frameState = useMemo(() => {
     const fits = new Set<MediaFit>();
+    let editable = 0;
     let fittable = 0;
     let flippable = 0;
     let flippedH = 0;
     let flippedV = 0;
 
     for (const clip of clips) {
-      if (!selectedIds.has(clip.id) || clip.kind === "audio") continue;
+      if (!selectedIds.has(clip.id) || isClipLocked(clip, tracks)) continue;
+      editable++;
+      if (clip.kind === "audio") continue;
       flippable++;
       if (clip.transform.flipH) flippedH++;
       if (clip.transform.flipV) flippedV++;
@@ -573,13 +606,14 @@ export const Timeline = () => {
     }
 
     return {
+      hasEditableSelection: editable > 0,
       fit: fits.size === 1 ? [...fits][0] : null,
       canFit: fittable > 0,
       canFlip: flippable > 0,
       flipH: flippable > 0 && flippedH === flippable,
       flipV: flippable > 0 && flippedV === flippable,
     };
-  }, [clips, selectedIds]);
+  }, [clips, selectedIds, tracks]);
 
   return (
     <NView tag="section" className={`${EDITOR_PANEL} isolate flex h-full min-h-0 flex-col`}>
@@ -588,7 +622,9 @@ export const Timeline = () => {
         rippleEnabled={rippleEnabled}
         toggleSnap={toggleSnap}
         toggleRipple={toggleRipple}
-        hasSelection={selectedClipIds.length > 0}
+        hasSelection={frameState.hasEditableSelection}
+        canSelectAll={clips.length > selectedClipIds.length}
+        onSelectAll={selectAll}
         fit={frameState.fit}
         canFit={frameState.canFit}
         onFitChange={setSelectionFit}
@@ -612,7 +648,8 @@ export const Timeline = () => {
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           // Empty space: start a rubber-band selection.
-          if (event.target !== event.currentTarget) return;
+          if (event.target !== event.currentTarget &&
+            !(event.target instanceof HTMLElement && event.target.hasAttribute("data-timeline-lane"))) return;
           const element = scrollRef.current;
           if (!element) return;
           const rect = element.getBoundingClientRect();
@@ -640,7 +677,7 @@ export const Timeline = () => {
             <NView tag="div"
               aria-hidden="true"
               style={{ width: HEADER_WIDTH, height: HEAD_HEIGHT }}
-              className="absolute left-0 top-0 border-b border-r border-border bg-editor-chrome"
+              className="absolute left-0 top-0 border-b border-r border-border bg-surface-secondary"
             />
           </NView>
 
@@ -678,7 +715,6 @@ export const Timeline = () => {
               onTrimStart={handleTrimStart}
               onClipContextMenu={openClipMenu}
               onDropAsset={handleDropAsset}
-              onLaneClick={handleLaneClick}
             />
           ))}
 
@@ -732,6 +768,8 @@ interface ToolbarProps {
   toggleSnap: () => void;
   toggleRipple: () => void;
   hasSelection: boolean;
+  canSelectAll: boolean;
+  onSelectAll: () => void;
   /** The selection's shared fit, or null when it has none or they differ. */
   fit: MediaFit | null;
   /** False when nothing in the selection draws a frame, so fit means nothing. */
@@ -755,14 +793,14 @@ interface ToolbarProps {
 
 const SplitButton = ({ onSplit }: { onSplit: () => void }) => {
   const canSplit = useEditor((state) =>
-    canSplitAt(state.clips, state.selectedClipIds, state.playheadUs),
+    canSplitAt(state),
   );
   return (
     <IconButton
       label={
         canSplit
-          ? `Split at playhead (${MOD_LABEL}B)`
-          : `Split at playhead (${MOD_LABEL}B) — nothing crosses it`
+          ? `Split at playhead (S)`
+          : `Split at playhead (S) — nothing crosses it`
       }
       onClick={onSplit}
       disabled={!canSplit}
@@ -773,15 +811,10 @@ const SplitButton = ({ onSplit }: { onSplit: () => void }) => {
 };
 
 const TimelineToolbar = (props: ToolbarProps) => (
-  <NView tag="div" className="flex shrink-0 items-center gap-1.5 border-b border-border bg-editor-panel px-2 py-1.5">
-    <SegmentedControl
-      value="select"
-      onChange={() => undefined}
-      className="w-10"
-      options={[
-        { value: "select", label: <MousePointer2 className="h-3.5 w-3.5" />, title: "Select" },
-      ]}
-    />
+  <NView tag="div" className="flex shrink-0 items-center gap-1.5 border-b border-border bg-surface px-2 py-1.5">
+    <IconButton label={`Select all (${MOD_LABEL}A)`} onClick={props.onSelectAll} disabled={!props.canSelectAll}>
+      <SquareMousePointer className="h-4 w-4" />
+    </IconButton>
 
     <NText tag="span" className="mx-0.5 h-4 w-px bg-separator" />
 
@@ -842,7 +875,7 @@ const TimelineToolbar = (props: ToolbarProps) => (
     </IconButton>
 
     <IconButton
-      label={props.snapEnabled ? "Snapping on (S)" : "Snapping off (S)"}
+      label={props.snapEnabled ? "Snapping on (Shift+S)" : "Snapping off (Shift+S)"}
       onClick={props.toggleSnap}
       active={props.snapEnabled}
     >
@@ -859,14 +892,14 @@ const TimelineToolbar = (props: ToolbarProps) => (
     </IconButton>
 
     <NView tag="div" className="ml-auto flex items-center gap-1">
-      <NButton
+      <EditorButton
         isOutline
         onClick={props.onZoomFit}
-        title="Zoom to fit (Shift Z)"
+        title={"Zoom to fit (\\)"}
         className="h-7 px-2 text-[11px]"
       >
         Fit
-      </NButton>
+      </EditorButton>
       <IconButton label="Zoom out (−)" onClick={props.onZoomOut}>
         <ZoomOut className="h-4 w-4" />
       </IconButton>
@@ -894,9 +927,8 @@ interface TrackRowProps {
   onSelectClip: (clip: Clip, additive: boolean) => void;
   onClipPointerDown: (clip: Clip, event: React.PointerEvent) => void;
   onTrimStart: (clip: Clip, event: React.PointerEvent, edge: TrimEdge) => void;
-  onClipContextMenu: (clip: Clip, event: React.MouseEvent) => void;
+  onClipContextMenu: (clip: Clip, event: React.MouseEvent | React.KeyboardEvent) => void;
   onDropAsset: (assetId: string, trackId: string, clientX: number) => void;
-  onLaneClick: () => void;
 }
 
 const TrackRow = memo(
@@ -917,7 +949,6 @@ const TrackRow = memo(
     onTrimStart,
     onClipContextMenu,
     onDropAsset,
-    onLaneClick,
   }: TrackRowProps) => {
     const trackClips = clips.filter(
       (clip) => clip.startUs < visibleRange.endUs && clipEndUs(clip) > visibleRange.startUs,
@@ -927,21 +958,21 @@ const TrackRow = memo(
       <NView tag="div" className="flex">
         <TrackHeader
           track={track}
-          canRemove={canRemove}
+          removeDisabledReason={track.locked || clips.some((clip) => clip.locked)
+            ? "Unlock the track and its clips to delete it"
+            : !canRemove ? "The last track of a kind cannot be deleted" : undefined}
           onUpdate={(patch) => onUpdateTrack(track.id, patch)}
           onRemove={() => onRemoveTrack(track.id)}
         />
         <NView tag="div"
+          data-timeline-lane
           style={{ width: contentWidth, height: track.height }}
           className={cn(
             "relative border-b border-border",
-            index % 2 === 0 ? "bg-editor-track" : "bg-editor-track-alt",
+            index % 2 === 0 ? "bg-surface-secondary" : "bg-surface-tertiary",
             track.locked && "opacity-60",
             track.hidden && "opacity-40",
           )}
-          onPointerDown={(event) => {
-            if (event.target === event.currentTarget) onLaneClick();
-          }}
           onDragOver={(event) => {
             if (!event.dataTransfer.types.includes(ASSET_MIME)) return;
             event.preventDefault();
@@ -1020,7 +1051,7 @@ const Playhead = ({
       <NView tag="div"
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-0 z-[35] bg-playhead transition-[width]",
+          "pointer-events-none absolute top-0 z-[35] bg-accent transition-[width]",
           emphasised ? "w-0.5" : "w-px",
         )}
         style={{ height, ...moving }}
@@ -1039,7 +1070,7 @@ const Playhead = ({
           >
             <NText tag="span"
               className={cn(
-                "mt-1 h-3 w-2.5 rounded-b-sm bg-playhead transition-transform",
+                "mt-1 h-3 w-2.5 rounded-b-sm bg-accent transition-transform",
                 emphasised && "scale-125",
               )}
             />

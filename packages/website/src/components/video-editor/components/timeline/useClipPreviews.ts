@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { clamp } from "../../lib/utils";
-import { getAudioBuffer, getFilmstrip, getPeaks, requestFilmstrip } from "../../media/library";
+import { getFilmstrip, getPeaks, requestFilmstrip, requestWaveformPeaks } from "../../media/library";
 import type { MediaClip } from "../../types";
 
 /** Stable identity for "no strip", so a clip body isn't handed a new array each render. */
@@ -83,15 +83,15 @@ export const useFilmstrip = (
 };
 
 export const useWaveform = (assetId: string, enabled: boolean): Float32Array | null => {
-  const [peaks, setPeaks] = useState<Float32Array | null>(() => getPeaks(assetId));
+  const [generated, setGenerated] = useState<{ assetId: string; peaks: Float32Array } | null>(null);
+  const peaks = getPeaks(assetId) ?? (generated?.assetId === assetId ? generated.peaks : null);
 
   useEffect(() => {
     if (!enabled || peaks) return;
     let cancelled = false;
-    void (async () => {
-      await getAudioBuffer(assetId);
-      if (!cancelled) setPeaks(getPeaks(assetId));
-    })();
+    void requestWaveformPeaks(assetId).then((result) => {
+      if (!cancelled && result) setGenerated({ assetId, peaks: result });
+    });
     return () => {
       cancelled = true;
     };

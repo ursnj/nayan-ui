@@ -1,7 +1,7 @@
-import { NImage, NView, NText } from 'nayan-ui/components';
+import { NButtonGroup, NImage, NInput, NLoading, NSearchField, NText, NView } from 'nayan-ui/components';
 import { useCallback, useMemo, useRef, useState } from "react";
-import { NButton, NButtonGroup, NLoading, NSearchField, showToast } from "@/components/ui";
-import { Film, Image as ImageIcon, Music, Plus, Trash2, Upload } from "@/design/Icons";
+import { EditorButton, showToast } from "../editorControls";
+import { Film, Image as ImageIcon, Music, Plus, Trash2, Upload } from "../editorIcons";
 import { formatBytes, formatDuration } from "../../lib/utils";
 import {
   MEDIA_ACCEPT,
@@ -9,7 +9,8 @@ import {
   generateThumbnail,
   loadAsset,
 } from "../../media/library";
-import { useEditor } from "../../store/editor";
+import { isClipLocked, useEditor } from "../../store/editor";
+import { isMediaClip } from "../../types";
 import type { MediaAsset } from "../../types";
 import { EmptyState, IconButton } from "../controls";
 
@@ -88,12 +89,11 @@ export const MediaPanel = () => {
     >
       <NView tag="div" className="flex items-center gap-1.5 px-3 pb-2 pt-3">
         <NSearchField
+          type="search"
           value={query}
-          onChange={setQuery}
-          onClear={() => setQuery("")}
+          onValueChange={setQuery}
           placeholder="Search media"
-          fullWidth
-          className="min-w-0 flex-1"
+          className="h-9 min-w-0 flex-1 rounded-lg border border-default bg-field-background px-3 text-sm text-field-foreground placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus"
           aria-label="Search media"
         />
         <IconButton label="Import files" onClick={() => inputRef.current?.click()}>
@@ -107,17 +107,17 @@ export const MediaPanel = () => {
           selected={filter}
           size="sm"
           onChange={setFilter}
-          buttonClassName="capitalize text-[11px]"
+          buttonClassName="px-0! py-1! capitalize"
           ariaLabel="Filter media by kind"
         />
       </NView>
 
-      <NView<'input'> tag="input"
+      <NInput
         ref={inputRef}
         type="file"
         multiple
         accept={MEDIA_ACCEPT}
-        className="hidden"
+        hidden
         onChange={(event) => {
           if (event.target.files) void importFiles(event.target.files);
           event.target.value = "";
@@ -126,7 +126,7 @@ export const MediaPanel = () => {
 
       {importing > 0 && (
         <NView tag="div" className="flex items-center gap-1 px-3 pb-2 text-[11px] text-muted">
-          <NLoading size="sm" className="p-0" />
+          <NLoading size="small" className="p-0" />
           Importing {importing} file{importing > 1 ? "s" : ""}…
         </NView>
       )}
@@ -175,6 +175,9 @@ const AssetCard = ({
   onRemove: () => void;
 }) => {
   const Icon = KIND_ICON[asset.kind];
+  const canRemove = useEditor((state) => !state.clips.some(
+    (clip) => isMediaClip(clip) && clip.assetId === asset.id && isClipLocked(clip, state.tracks),
+  ));
 
   return (
     <NView tag="li">
@@ -187,13 +190,17 @@ const AssetCard = ({
           event.dataTransfer.setData("application/x-nayan-asset", asset.id);
           event.dataTransfer.effectAllowed = "copy";
         }}
-        onDoubleClick={onAdd}
+        onDoubleClick={(event) => {
+          if (!(event.target instanceof Element) || !event.target.closest("button")) onAdd();
+        }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") onAdd();
+          if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+          event.preventDefault();
+          onAdd();
         }}
         title={asset.name}
         data-clarity-mask="true"
-        className="group relative cursor-grab overflow-hidden rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:[box-shadow:var(--elevation)] active:cursor-grabbing"
+        className="group relative cursor-grab overflow-hidden rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:shadow-sm hover:shadow-accent/10 active:cursor-grabbing"
       >
         <NView tag="div" className="checkerboard [background-image:linear-gradient(45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(-45deg,_hsl(0_0%_50%_/_0.18)_25%,_transparent_25%),_linear-gradient(45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%),_linear-gradient(-45deg,_transparent_75%,_hsl(0_0%_50%_/_0.18)_75%)] [background-size:16px_16px] [background-position:0_0,_0_8px,_8px_-8px,_-8px_0] relative aspect-video w-full overflow-hidden bg-surface-tertiary">
           {asset.thumbnail ? (
@@ -214,21 +221,23 @@ const AssetCard = ({
           </NText>
 
           <NView tag="div" className="absolute inset-0 flex items-center justify-center gap-1 bg-black/55 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-            <NButton
+            <EditorButton
               onClick={onAdd}
               aria-label={`Add ${asset.name} to timeline`}
-              className="h-8 w-8 px-0"
+              className="h-8 w-8 px-0 py-0 [&_svg]:shrink-0"
             >
               <Plus className="h-4 w-4" />
-            </NButton>
-            <NButton
+            </EditorButton>
+            <EditorButton
               isOutline
               onClick={onRemove}
+              disabled={!canRemove}
+              title={canRemove ? undefined : "This media is used by a locked clip or track"}
               aria-label={`Remove ${asset.name}`}
-              className="h-8 w-8 border-white/40 px-0 text-white"
+              className="h-8 w-8 border-white/40 px-0 py-0 text-white [&_svg]:shrink-0"
             >
               <Trash2 className="h-4 w-4" />
-            </NButton>
+            </EditorButton>
           </NView>
         </NView>
 

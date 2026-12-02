@@ -1,9 +1,10 @@
-import { NImage, NView, NText } from 'nayan-ui/components';
-import { NButton, cn, showToast } from "@/components/ui";
-import { Sparkles } from "@/design/Icons";
+import { NPress, NImage, NView, NText } from 'nayan-ui/components';
+import { EditorButton } from "../editorControls";
+import { cn } from "@/design/classNames";
+import { Sparkles } from "../editorIcons";
 import { TRANSITION_PREVIEW_GRADIENT } from "../../engine/transitions";
 import { TEXT_PRESETS } from "../../lib/factories";
-import { useEditor } from "../../store/editor";
+import { isClipLocked, primarySelectedClip, useEditor } from "../../store/editor";
 import { BACKGROUND_LABELS, COLOR_PRESETS, GRADIENT_PRESETS, TRANSITION_LABELS } from "../../types";
 import type { Background, BackgroundKind, TransitionKind } from "../../types";
 import { ColorField, EmptyState, SliderField } from "../controls";
@@ -30,21 +31,21 @@ export const BackgroundPanel = () => {
 
       <NView tag="div" className="mb-3 grid grid-cols-3 gap-1.5">
         {BACKGROUND_KINDS.map((kind) => (
-          <NView tag="button"
+          <NPress
             key={kind}
             type="button"
-            onClick={() => set({ kind })}
+            onPress={() => set({ kind })}
             aria-pressed={background.kind === kind}
             title={BACKGROUND_LABELS[kind]}
             className={cn(
-              "truncate rounded-md border px-1.5 py-1.5 text-[10px] transition-colors",
+              "block truncate rounded-md border px-1.5 py-1.5 text-center text-[10px] transition-colors",
               background.kind === kind
                 ? "border-accent bg-accent/10 text-accent"
                 : "border-border text-muted hover:border-separator hover:text-foreground",
             )}
           >
             {BACKGROUND_LABELS[kind]}
-          </NView>
+          </NPress>
         ))}
       </NView>
 
@@ -56,12 +57,12 @@ export const BackgroundPanel = () => {
         <>
           <NView tag="div" className="mb-2 grid grid-cols-4 gap-1.5">
             {GRADIENT_PRESETS.map((preset) => (
-              <NView tag="button"
+              <NPress
                 key={preset.name}
                 type="button"
                 title={preset.name}
                 aria-label={`${preset.name} gradient`}
-                onClick={() => set({ from: preset.from, to: preset.to, angle: preset.angle })}
+                onPress={() => set({ from: preset.from, to: preset.to, angle: preset.angle })}
                 className={cn(
                   "h-9 rounded-md border transition-colors",
                   background.from === preset.from && background.to === preset.to
@@ -100,14 +101,14 @@ export const BackgroundPanel = () => {
         ) : (
           <NView tag="div" className="mb-2 grid grid-cols-3 gap-1.5">
             {images.map((asset) => (
-              <NView tag="button"
+              <NPress
                 key={asset.id}
                 type="button"
                 title={asset.name}
-                onClick={() => set({ assetId: asset.id })}
+                onPress={() => set({ assetId: asset.id })}
                 aria-pressed={background.assetId === asset.id}
                 className={cn(
-                  "aspect-video overflow-hidden rounded-md border bg-surface-secondary transition-colors",
+                  "block aspect-video overflow-hidden rounded-md border bg-surface-secondary transition-colors",
                   background.assetId === asset.id
                     ? "border-accent"
                     : "border-border hover:border-separator",
@@ -124,7 +125,7 @@ export const BackgroundPanel = () => {
                     {asset.name}
                   </NText>
                 )}
-              </NView>
+              </NPress>
             ))}
           </NView>
         ))}
@@ -185,11 +186,11 @@ export const TextPanel = () => {
       </NText>
       <NView tag="div" className="grid grid-cols-2 gap-2">
         {TEXT_PRESETS.map((preset) => (
-          <NView tag="button"
+          <NPress
             key={preset.name}
             type="button"
-            onClick={() => addTextClip(preset.preset)}
-            className="group flex aspect-video flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:[box-shadow:var(--elevation)]"
+            onPress={() => addTextClip(preset.preset)}
+            className="group flex aspect-video flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-secondary transition-all hover:border-accent hover:shadow-sm hover:shadow-accent/10"
           >
             <NText tag="span"
               className="text-foreground transition-transform group-hover:scale-110"
@@ -211,7 +212,7 @@ export const TextPanel = () => {
               Aa
             </NText>
             <NText tag="span" className="text-[10px] text-muted">{preset.name}</NText>
-          </NView>
+          </NPress>
         ))}
       </NView>
     </NView>
@@ -219,30 +220,20 @@ export const TextPanel = () => {
 };
 
 export const TransitionsPanel = () => {
-  const selectedClipIds = useEditor((state) => state.selectedClipIds);
+  const target = useEditor(primarySelectedClip);
   const setTransition = useEditor((state) => state.setTransition);
-  const clips = useEditor((state) => state.clips);
-
-  const target = clips.find((clip) => clip.id === selectedClipIds[0]) ?? null;
-
-  const apply = (kind: TransitionKind) => {
-    if (!target) {
-      showToast("Select the clip the transition should open with.", "No clip selected");
-      return;
-    }
-    setTransition(target.id, kind, 500_000);
-  };
+  const canApply = useEditor((state) => Boolean(target && target.kind !== "audio" && !isClipLocked(target, state.tracks)));
 
   return (
     <NView tag="div" className="min-h-0 flex-1 overflow-y-auto p-3">
-      {target ? (
+      {target && canApply ? (
         <NText tag="p" className="mb-2 text-[11px] text-muted">
           Applies to the start of <NText tag="span" className="text-foreground">{target.name}</NText>, blending
           from the clip before it.
         </NText>
       ) : (
         <NText tag="p" className="mb-2 text-[11px] text-muted">
-          Select a clip first — a transition opens the clip you apply it to.
+          Select an unlocked video, image or text clip to add a transition.
         </NText>
       )}
 
@@ -250,13 +241,14 @@ export const TransitionsPanel = () => {
         {(Object.keys(TRANSITION_LABELS) as TransitionKind[]).map((kind) => {
           const active = target?.transitionIn?.kind === kind;
           return (
-            <NView tag="button"
+            <NPress
               key={kind}
               type="button"
-              onClick={() => apply(kind)}
+              disabled={!canApply}
+              onPress={() => target && setTransition(target.id, kind, 500_000)}
               aria-pressed={active}
               className={cn(
-                "overflow-hidden rounded-lg border transition-all hover:[box-shadow:var(--elevation)]",
+                "block overflow-hidden rounded-lg border text-center transition-all disabled:opacity-50 hover:shadow-sm hover:shadow-accent/10",
                 active ? "border-accent ring-1 ring-accent" : "border-border hover:border-accent",
               )}
             >
@@ -271,19 +263,19 @@ export const TransitionsPanel = () => {
               >
                 {TRANSITION_LABELS[kind]}
               </NText>
-            </NView>
+            </NPress>
           );
         })}
       </NView>
 
-      {target?.transitionIn && (
-        <NButton
+      {canApply && target?.transitionIn && (
+        <EditorButton
           isOutline
           onClick={() => setTransition(target.id, null)}
           className="mt-3 w-full text-[11px] text-muted hover:border-danger hover:text-danger"
         >
           Remove transition
-        </NButton>
+        </EditorButton>
       )}
     </NView>
   );
@@ -294,14 +286,17 @@ export const EffectsPanel = () => {
   const clips = useEditor((state) => state.clips);
   const updateSelectedClips = useEditor((state) => state.updateSelectedClips);
 
-  const selected = clips.filter((clip) => selectedClipIds.includes(clip.id));
+  const tracks = useEditor((state) => state.tracks);
+  const selected = clips.filter((clip) =>
+    clip.kind !== "audio" && selectedClipIds.includes(clip.id) && !isClipLocked(clip, tracks),
+  );
 
   if (selected.length === 0) {
     return (
       <EmptyState
         icon={<Sparkles className="h-8 w-8" />}
         title="No clip selected"
-        hint="Select one or more clips to apply a look."
+        hint="Select an unlocked video, image or text clip to apply a look."
       />
     );
   }
@@ -316,17 +311,17 @@ export const EffectsPanel = () => {
         {COLOR_PRESETS.map((preset) => {
           const none = preset.name === "None";
           return (
-            <NView tag="button"
+            <NPress
               key={preset.name}
               type="button"
-              onClick={() =>
+              onPress={() =>
                 updateSelectedClips({
-                  colorAdjust: { ...preset.color } as never,
-                  filter: (none ? null : { name: preset.name, intensity: 1 }) as never,
+                  colorAdjust: { ...preset.color },
+                  filter: none ? null : { name: preset.name, intensity: 1 },
                 })
               }
               title={preset.name}
-              className="group overflow-hidden rounded-lg border border-border transition-all hover:border-accent hover:[box-shadow:var(--elevation)]"
+              className="group block overflow-hidden rounded-lg border border-border text-center transition-all hover:border-accent hover:shadow-sm hover:shadow-accent/10"
             >
               <NText tag="span"
                 className="block h-12 w-full"
@@ -338,7 +333,7 @@ export const EffectsPanel = () => {
               <NText tag="span" className="block truncate px-1.5 py-1 text-[10px] text-foreground">
                 {preset.name}
               </NText>
-            </NView>
+            </NPress>
           );
         })}
       </NView>

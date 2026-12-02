@@ -1,6 +1,6 @@
 import { NView, NText } from 'nayan-ui/components';
 import { memo } from "react";
-import { cn } from "@/components/ui";
+import { cn } from "@/design/classNames";
 import { pickTickInterval } from "../../lib/utils";
 import { useEditor } from "../../store/editor";
 import { US } from "../../types";
@@ -56,7 +56,7 @@ export const TimeRuler = memo(
           role="presentation"
           onPointerDown={onScrub}
           style={{ height: RULER_HEIGHT }}
-          className="relative cursor-ew-resize overflow-hidden border-b border-border bg-editor-ruler"
+          className="relative cursor-ew-resize overflow-hidden border-b border-border bg-surface-secondary"
         >
           {hasRange && (
             <NView tag="div"

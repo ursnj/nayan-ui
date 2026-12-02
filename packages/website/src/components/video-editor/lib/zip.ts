@@ -12,14 +12,28 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, byte) => {
   return byte;
 });
 
-async function checksum(blob: Blob): Promise<number> {
+// Re-saving a project can reuse checksums for its immutable media files.
+const checksums = new WeakMap<Blob, Promise<number>>();
+
+function checksum(blob: Blob): Promise<number> {
+  const cached = checksums.get(blob);
+  if (cached) return cached;
+  const pending = computeChecksum(blob).catch((error) => {
+    checksums.delete(blob);
+    throw error;
+  });
+  checksums.set(blob, pending);
+  return pending;
+}
+
+async function computeChecksum(blob: Blob): Promise<number> {
   const reader = blob.stream().getReader();
   let crc = MAX_UINT32;
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) return (crc ^ MAX_UINT32) >>> 0;
-      for (const byte of value) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255]!;
+      for (let i = 0; i < value.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ value[i]) & 255]!;
     }
   } finally {
     reader.releaseLock();

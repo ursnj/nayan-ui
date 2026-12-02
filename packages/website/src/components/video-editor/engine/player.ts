@@ -15,6 +15,7 @@ export interface PlayerCallbacks {
   getScene: () => Scene;
   /** Timeline length; playback stops here. */
   getDurationUs: () => number;
+  getTimelineDurationUs: () => number;
   /** Where a loop restarts — the in point, or the top of the timeline. */
   getLoopStartUs: () => number;
   onTime: (timeUs: number) => void;
@@ -35,7 +36,12 @@ export class Player {
 
   private rafId = 0;
   private playing = false;
+  private renderedFrame = -1;
+  private publishedFrame = -1;
+  private renderVersion = 0;
+  private playGeneration = 0;
   private rendering = false;
+  private paintTask: Promise<void> | null = null;
   private looping = false;
   /** Timeline position when the current run started. */
   private originUs = 0;
@@ -53,6 +59,8 @@ export class Player {
   }
 
   attach(canvas: HTMLCanvasElement | null) {
+    this.renderVersion++;
+    this.cancelRetry();
     this.canvas = canvas;
     this.context = canvas?.getContext("2d", { alpha: false }) ?? null;
     // A fresh canvas has nothing on it to hold on to.
@@ -71,19 +79,24 @@ export class Player {
     if (this.playing) return;
     const duration = this.callbacks.getDurationUs();
     // Restart from the top when play is pressed at the very end.
-    const start = fromUs >= duration - 1000 ? 0 : fromUs;
+    if (duration <= 0) {
+      this.callbacks.onEnded();
+      return;
+    }
+    const loopStart = this.callbacks.getLoopStartUs();
+    const start = fromUs >= duration ? loopStart : Math.max(fromUs, loopStart);
 
     this.playing = true;
+    this.renderedFrame = -1;
+    this.publishedFrame = -1;
     this.originUs = start;
     this.currentUs = start;
 
+    const generation = ++this.playGeneration;
     const scene = this.callbacks.getScene();
-    try {
-      this.audioOrigin = await this.audio.start(scene.clips, scene.tracks, start);
-    } catch {
-      this.audioOrigin = null;
-    }
-    if (!this.playing) return;
+    const audioOrigin = await this.audio.start(scene.clips, scene.tracks, start, duration).catch(() => null);
+    if (generation !== this.playGeneration || !this.playing) return;
+    this.audioOrigin = audioOrigin;
 
     this.wallOrigin = performance.now();
     this.rafId = requestAnimationFrame(this.tick);
@@ -92,6 +105,7 @@ export class Player {
   pause() {
     if (!this.playing) return;
     this.playing = false;
+    this.playGeneration++;
     this.audio.stop();
     this.audioOrigin = null;
     cancelAnimationFrame(this.rafId);
@@ -100,6 +114,7 @@ export class Player {
 
   /** Repaints at `timeUs` without starting playback. */
   async seek(timeUs: number) {
+    this.renderVersion++;
     this.currentUs = timeUs;
     if (this.playing) {
       this.pause();
@@ -115,11 +130,19 @@ export class Player {
 
   refresh() {
     if (this.playing) return;
+    this.renderVersion++;
     if (this.rendering) {
       this.pendingRenderUs = this.currentUs;
       return;
     }
     void this.renderAt(this.currentUs);
+  }
+
+  async captureFrame(): Promise<Blob | null> {
+    if (!this.playing) await this.paintTask;
+    const canvas = this.canvas;
+    if (!canvas) return null;
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   }
 
   dispose() {
@@ -162,18 +185,32 @@ export class Player {
 
       this.currentUs = duration;
       this.callbacks.onTime(duration);
-      void this.renderAt(duration);
+      void this.seek(duration);
       this.callbacks.onEnded();
       return;
     }
 
+    const frameUs = US / Math.max(1, this.callbacks.getScene().project.fps);
+    const frame = Math.floor(timeUs / frameUs);
     this.currentUs = timeUs;
-    this.callbacks.onTime(timeUs);
-    // Drop the frame if the previous one is still decoding.
-    if (!this.rendering) void this.renderAt(timeUs);
+    if (frame !== this.publishedFrame) {
+      this.publishedFrame = frame;
+      this.callbacks.onTime(timeUs);
+    }
+    // A 30 fps project needs at most 30 compositions per second, even on a 120 Hz display.
+    if (!this.rendering && frame !== this.renderedFrame) {
+      this.renderedFrame = frame;
+      void this.renderAt(Math.max(this.originUs, frame * frameUs));
+    }
   };
 
-  private async renderAt(timeUs: number, attempt = 0) {
+  private renderAt(timeUs: number, attempt = 0) {
+    const task = this.renderFrame(timeUs, attempt);
+    this.paintTask = task;
+    return task;
+  }
+
+  private async renderFrame(timeUs: number, attempt: number) {
     const context = this.context;
     const canvas = this.canvas;
     if (!context || !canvas) return;
@@ -245,6 +282,7 @@ export class Player {
     allowRetry: boolean,
   ) {
     const scene = this.callbacks.getScene();
+    const version = this.renderVersion;
     if (canvas.width !== scene.project.width || canvas.height !== scene.project.height) {
       canvas.width = scene.project.width;
       canvas.height = scene.project.height;
@@ -253,8 +291,7 @@ export class Player {
     }
 
     // Clip ranges are half-open, so the instant at the timeline's end composites nothing: hold the last frame.
-    let end = 0;
-    for (const clip of scene.clips) end = Math.max(end, clip.startUs + clip.durationUs);
+    const end = this.callbacks.getTimelineDurationUs();
     const renderTime = end > 0 ? Math.min(timeUs, end - 1) : timeUs;
 
     const offscreen = this.ensureBuffer(scene.project.width, scene.project.height);
@@ -263,7 +300,7 @@ export class Player {
     const complete = await renderScene(offscreen, scene, renderTime, { target: "preview" });
 
     // Hold the last good frame while a decoder seeks, rather than replacing a picture with a bare background.
-    if (complete || !allowRetry || !this.presented) {
+    if (version === this.renderVersion && (complete || !allowRetry || !this.presented)) {
       context.drawImage(this.buffer as CanvasImageSource, 0, 0);
       this.presented = true;
     }

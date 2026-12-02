@@ -1,6 +1,6 @@
 # Nayan UI starter
 
-A shared landing screen runs in Vite on the web and Expo on iOS and Android. This standalone Bun workspace uses `nayan-ui@1.0.0-beta.5` from npm and declares its `react-reconciler` peer dependency once for both apps. You can copy this directory into a new project and run the same commands.
+A shared landing screen runs in Vite on the web and Expo on iOS and Android. This standalone Bun workspace uses `nayan-ui@1.0.0-beta.9` from npm. You can copy this directory into a new project and run the same commands.
 
 ## Run on the web
 

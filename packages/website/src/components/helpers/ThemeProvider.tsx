@@ -6,6 +6,15 @@ import { siteThemes } from '@/design/palettes';
 
 const STORAGE_KEY = "THEME";
 
+function themeFromStorage(value: string | null): NThemeMode {
+  try {
+    const saved: unknown = JSON.parse(value ?? "null");
+    return saved === "light" || saved === "dark" ? saved : "system";
+  } catch {
+    return "system";
+  }
+}
+
 function SiteAppearance() {
   const { resolvedTheme } = useNTheme();
 
@@ -25,17 +34,23 @@ export function useTheme() {
 }
 
 export default function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<NThemeMode>('system');
+  const [theme, setTheme] = useState<NThemeMode>("system");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-      if (saved === 'light' || saved === 'dark') setTheme(saved);
+      setTheme(themeFromStorage(localStorage.getItem(STORAGE_KEY)));
     } catch {
       // Use the browser preference when the saved value is unavailable.
     }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) {
+        setTheme(themeFromStorage(event.newValue));
+      }
+    };
+    window.addEventListener("storage", onStorage);
     setReady(true);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   function changeTheme(value: NThemeMode) {
