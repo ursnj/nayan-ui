@@ -18,6 +18,8 @@ pub use games::Frame;
 pub use games::view_projection;
 
 use super::NativeWindow;
+#[cfg(feature = "games")]
+use std::cell::LazyCell;
 use std::sync::{Arc, Mutex};
 use wgpu::*;
 
@@ -27,6 +29,9 @@ fn bytes<T: Copy>(data: &[T]) -> &[u8] {
     unsafe { std::slice::from_raw_parts(data.as_ptr().cast(), std::mem::size_of_val(data)) }
 }
 
+#[cfg(feature = "games")]
+type GameResource<T> = LazyCell<T, Box<dyn FnOnce() -> T + Send>>;
+
 pub struct Gpu {
     instance: Instance,
     adapter: Adapter,
@@ -35,7 +40,9 @@ pub struct Gpu {
     queue: Queue,
     pub backend: &'static str,
     #[cfg(feature = "games")]
-    game: games::GameGpu,
+    game: GameResource<games::GameGpu>,
+    #[cfg(feature = "games")]
+    game_shadow_layout: BindGroupLayout,
     #[cfg(feature = "games")]
     error: Arc<Mutex<Option<String>>>,
 }
@@ -142,16 +149,21 @@ impl Gpu {
     /// window to make its context, so it's left to `new`.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn headless() -> Result<Gpu, String> {
+        let gpu = Self::headless_device()?;
+        #[cfg(feature = "games")]
+        let gpu = gpu.warm_game_pipelines();
+        Ok(gpu)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn headless_device() -> Result<Gpu, String> {
         let backends = *backends().first().ok_or("no graphics backend")?;
         if backends == Backends::GL {
             return Err("GLES needs a window".into());
         }
         let mut desc = InstanceDescriptor::new_without_display_handle();
         desc.backends = backends;
-        let gpu = Gpu::open(Instance::new(desc), backends, None)?;
-        #[cfg(feature = "games")]
-        let gpu = gpu.warm_game_pipelines();
-        Ok(gpu)
+        Gpu::open(Instance::new(desc), backends, None)
     }
 
     /// An adapter and device on `backends`; with a surface, one that can present to it.
@@ -233,9 +245,22 @@ impl Gpu {
         }));
         #[cfg(not(any(feature = "games", feature = "components", feature = "drawing")))]
         let _ = queue;
+        #[cfg(feature = "games")]
+        let game_shadow_layout = games::GameGpu::shadow_layout(&device);
+        #[cfg(feature = "games")]
+        let game: GameResource<_> = {
+            let adapter = adapter.clone();
+            let device = device.clone();
+            let queue = queue.clone();
+            let shadow_layout = game_shadow_layout.clone();
+            // The UI and drawing renderers share this device without compiling 3D shaders.
+            LazyCell::new(Box::new(move || games::GameGpu::new(&adapter, &device, &queue, &shadow_layout)))
+        };
         Gpu {
             #[cfg(feature = "games")]
-            game: games::GameGpu::new(&adapter, &device, &queue),
+            game,
+            #[cfg(feature = "games")]
+            game_shadow_layout,
             instance,
             adapter,
             device,
@@ -290,7 +315,7 @@ impl Gpu {
         surface.configure(&self.device, &config);
         Target {
             #[cfg(feature = "games")]
-            game: games::GameTarget::new(self),
+            game: self.game_target(),
             surface,
             window,
             #[cfg(any(feature = "games", feature = "components", feature = "drawing"))]
@@ -301,6 +326,13 @@ impl Gpu {
             #[cfg(feature = "components")]
             ui: None,
         }
+    }
+
+    #[cfg(feature = "games")]
+    fn game_target(&self) -> GameResource<games::GameTarget> {
+        let device = self.device.clone();
+        let shadow_layout = self.game_shadow_layout.clone();
+        LazyCell::new(Box::new(move || games::GameTarget::new(&device, &shadow_layout)))
     }
 
     #[cfg(any(feature = "games", feature = "drawing"))]
@@ -337,7 +369,7 @@ pub struct Target {
     #[cfg(any(feature = "games", feature = "components", feature = "drawing"))]
     srgb: bool,
     #[cfg(feature = "games")]
-    game: games::GameTarget,
+    game: GameResource<games::GameTarget>,
     #[cfg(feature = "drawing")]
     art: Option<drawing::ArtSurface>,
     #[cfg(feature = "components")]
@@ -356,4 +388,20 @@ impl Target {
         }
         false
     }
+}
+
+#[cfg(all(test, feature = "games", feature = "components", not(target_arch = "wasm32")))]
+#[test]
+fn creating_a_component_renderer_leaves_game_resources_deferred() {
+    let Ok(gpu) = Gpu::headless_device() else { return };
+    let target = gpu.game_target();
+    let _ui = egui_wgpu::Renderer::new(&gpu.device, TextureFormat::Rgba8Unorm, Default::default());
+    assert!(LazyCell::get(&gpu.game).is_none());
+    assert!(LazyCell::get(&target).is_none());
+
+    let gpu = gpu.warm_game_pipelines();
+    LazyCell::force(&target);
+    assert!(LazyCell::get(&gpu.game).is_some());
+    assert!(LazyCell::get(&target).is_some());
+    assert_eq!(gpu.take_error(), None);
 }

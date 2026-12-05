@@ -347,7 +347,6 @@ pub(super) struct GameGpu {
     /// Added to attachments that never leave a pass (MSAA color, depth) where that saves memory and
     /// bandwidth: on tile GPUs they then live only in tile memory, never written out.
     transient: TextureUsages,
-    shadow_layout: BindGroupLayout,
     texture_layout: BindGroupLayout,
     pipeline_layout: PipelineLayout,
     skin_pipeline_layout: PipelineLayout,
@@ -380,7 +379,24 @@ enum Only {
 }
 
 impl GameGpu {
-    pub(super) fn new(adapter: &Adapter, device: &Device, queue: &Queue) -> Self {
+    pub(super) fn shadow_layout(device: &Device) -> BindGroupLayout {
+        // The shadow pass writes the shadow map, so it can't bind it.
+        device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: Some("shadow"),
+            entries: &[BindGroupLayoutEntry {
+                binding: 0,
+                visibility: ShaderStages::VERTEX,
+                ty: BindingType::Buffer {
+                    ty: BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            }],
+        })
+    }
+
+    pub(super) fn new(adapter: &Adapter, device: &Device, queue: &Queue, shadow_layout: &BindGroupLayout) -> Self {
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("scene"),
             source: ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -428,11 +444,6 @@ impl GameGpu {
                 },
             ],
         });
-        // The shadow pass writes the shadow map, so it can't bind it.
-        let shadow_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-            label: Some("shadow"),
-            entries: &[uniform(0, ShaderStages::VERTEX)],
-        });
         let texture_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: Some("material"),
             entries: &[
@@ -464,12 +475,12 @@ impl GameGpu {
         });
         let shadow_pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: Some("shadow"),
-            bind_group_layouts: &[Some(&shadow_layout)],
+            bind_group_layouts: &[Some(shadow_layout)],
             immediate_size: 0,
         });
         let shadow_skin_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: Some("skinned shadow"),
-            bind_group_layouts: &[Some(&shadow_layout), Some(&texture_layout), Some(&skin_layout)],
+            bind_group_layouts: &[Some(shadow_layout), Some(&texture_layout), Some(&skin_layout)],
             immediate_size: 0,
         });
         let static_layouts = vertex_layouts();
@@ -535,7 +546,6 @@ impl GameGpu {
             transient,
             module,
             scene_layout,
-            shadow_layout,
             texture_layout,
             pipeline_layout,
             skin_pipeline_layout,
@@ -1116,10 +1126,11 @@ impl Gpu {
         g[47] = frame.fog.max(0.0);
         g[48..51].copy_from_slice(&frame.light_color);
         g[51] = 1.0;
-        write_cached(&self.queue, &target.game.globals, &mut target.game.globals_cache, &g);
+        let scene = &mut *target.game;
+        write_cached(&self.queue, &scene.globals, &mut scene.globals_cache, &g);
 
         // The overlay: its own camera (points), full ambient light, no shadows or fog.
-        let overlay = target.game.overlay.as_ref();
+        let overlay = scene.overlay.as_ref();
         let overlay_inst = overlay.map(|o| o.instances());
         let overlay_used = overlay_inst.as_ref().map_or(0, |o| o.count);
         if let (Some(o), Some(oi)) = (overlay, &overlay_inst)
@@ -1131,9 +1142,8 @@ impl Gpu {
             g[39] = if target.srgb { 1.0 } else { 0.0 };
             g[40..44].copy_from_slice(&[o.width / 2.0, -o.height / 2.0, 1000.0, 1.0]);
             g[48..52].copy_from_slice(&[OVERLAY_LIGHT, OVERLAY_LIGHT, OVERLAY_LIGHT, 1.0]);
-            write_cached(&self.queue, &target.game.overlay_globals, &mut target.game.overlay_globals_cache, &g);
-            target
-                .game
+            write_cached(&self.queue, &scene.overlay_globals, &mut scene.overlay_globals_cache, &g);
+            scene
                 .overlay_instances
                 .as_mut()
                 .expect("prepared")
@@ -1142,8 +1152,8 @@ impl Gpu {
 
         let mesh_limit = crate::assets::model::mesh_count().min(MAX_MESHES);
         if let Some(oi) = &overlay_inst {
-            target.game.overlay_batches.update(oi.ranges, overlay_used, mesh_limit);
-            for batch in target.game.overlay_batches.opaque.iter().chain(&target.game.overlay_batches.transparent) {
+            scene.overlay_batches.update(oi.ranges, overlay_used, mesh_limit);
+            for batch in scene.overlay_batches.opaque.iter().chain(&scene.overlay_batches.transparent) {
                 self.ensure_mesh(batch.mesh, meshes);
             }
         }
@@ -1270,39 +1280,38 @@ impl Gpu {
                 (m.bounds, m.skin.is_some(), errors)
             })
         };
-        let (opaque, transparent) = (&target.game.batches.opaque, &target.game.batches.transparent);
-        target.game.culled.fill(
+        let scene = &mut *target.game;
+        let (opaque, transparent) = (&scene.batches.opaque, &scene.batches.transparent);
+        scene.culled.fill(
             [opaque, transparent],
             inst,
             used,
             &Frustum::new(view_proj),
-            target.game.target_size.1 as f32 / 2.0,
+            scene.target_size.1 as f32 / 2.0,
             &mesh_info,
             true,
         );
-        target
-            .game
+        scene
             .instances
             .as_mut()
             .expect("prepared")
-            .upload_culled(&self.queue, &target.game.culled);
+            .upload_culled(&self.queue, &scene.culled);
         let shadows = frame.shadows && (frame.live_shadows || backdrop_pass) && used > 0;
         if shadows {
-            target.game.shadow_culled.fill(
+            scene.shadow_culled.fill(
                 [opaque, &[]],
                 inst,
                 used,
                 &Frustum::new(light_view_proj),
-                target.game.shadow_size as f32 / 2.0,
+                scene.shadow_size as f32 / 2.0,
                 &mesh_info,
                 false,
             );
-            target
-                .game
+            scene
                 .shadow_instances
                 .as_mut()
                 .expect("prepared")
-                .upload_culled(&self.queue, &target.game.shadow_culled);
+                .upload_culled(&self.queue, &scene.shadow_culled);
         }
         let format = target.config.format;
         let samples = target.game.samples;
@@ -1880,22 +1889,22 @@ pub(super) struct GameTarget {
 }
 
 impl GameTarget {
-    pub(super) fn new(gpu: &Gpu) -> Self {
-        let globals = gpu.device.create_buffer(&BufferDescriptor {
+    pub(super) fn new(device: &Device, shadow_layout: &BindGroupLayout) -> Self {
+        let globals = device.create_buffer(&BufferDescriptor {
             label: Some("globals"),
             size: (GLOBALS_FLOATS * 4) as u64,
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let shadow_group = gpu.device.create_bind_group(&BindGroupDescriptor {
+        let shadow_group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("shadow"),
-            layout: &gpu.game.shadow_layout,
+            layout: shadow_layout,
             entries: &[BindGroupEntry {
                 binding: 0,
                 resource: globals.as_entire_binding(),
             }],
         });
-        let overlay_globals = gpu.device.create_buffer(&BufferDescriptor {
+        let overlay_globals = device.create_buffer(&BufferDescriptor {
             label: Some("overlay globals"),
             size: (GLOBALS_FLOATS * 4) as u64,
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
@@ -1938,6 +1947,10 @@ impl GameTarget {
 }
 
 impl Target {
+    pub(in crate::render) fn prepare_game_target(&mut self) {
+        let _ = &mut *self.game;
+    }
+
     pub(in crate::render) fn swap_overlay(&mut self, overlay: &mut Option<Overlay>) {
         std::mem::swap(&mut self.game.overlay, overlay);
     }
@@ -1980,7 +1993,7 @@ impl Target {
                         label: Some(label),
                         size: extent,
                         mip_level_count: 1,
-                        sample_count: self.game.samples,
+                        sample_count: frame.samples,
                         dimension: TextureDimension::D2,
                         format,
                         // Cleared and discarded by every pass that uses them (MSAA resolves into the frame)

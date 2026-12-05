@@ -142,6 +142,8 @@ pub fn set_overlay(id: i32, inst: Option<&Instances>, width: f32, height: f32) {
 
 /// Moves surface `id`'s newest overlay into its target (the replaced one's buffers are kept for reuse).
 fn take_overlay(id: i32, target: &mut gpu::Target) {
+    // First-use GPU allocation must finish before taking locks shared with JS publishers.
+    target.prepare_game_target();
     if let Some(slot) = overlays().get_mut(&id)
         && slot.changed
     {
