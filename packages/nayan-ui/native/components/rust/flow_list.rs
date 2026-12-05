@@ -11,20 +11,26 @@ struct Heights {
 
 impl Heights {
     fn reset(&mut self, count: usize, estimate: f32) {
-        if self.count == count && self.estimate == estimate {
-            return;
-        }
         if self.estimate != estimate {
             self.values.clear();
+            self.sums = vec![0.; count + 1];
+        } else if count > self.count {
+            let previous = self.count;
+            let total_delta = self.delta_prefix(previous);
+            self.sums.resize(count + 1, 0.);
+            for index in previous + 1..=count {
+                let start = index - (index & index.wrapping_neg());
+                if start < previous {
+                    // A newly allocated Fenwick entry can cover previously measured rows.
+                    self.sums[index] = total_delta - self.delta_prefix(start);
+                }
+            }
+        } else if count < self.count {
+            drop(self.values.split_off(&count));
+            self.sums.truncate(count + 1);
         }
         self.count = count;
         self.estimate = estimate;
-        self.values.retain(|i, _| *i < count);
-        self.sums = vec![0.; count + 1];
-        let values: Vec<_> = self.values.iter().map(|(i, h)| (*i, *h)).collect();
-        for (i, h) in values {
-            self.add(i, h - estimate);
-        }
     }
 
     fn add(&mut self, index: usize, delta: f32) {
@@ -45,13 +51,17 @@ impl Heights {
     }
 
     fn prefix(&self, index: usize) -> f32 {
-        let mut i = index.min(self.count);
-        let mut value = i as f32 * self.estimate;
+        let i = index.min(self.count);
+        (i as f32 * self.estimate + self.delta_prefix(i)).max(0.)
+    }
+
+    fn delta_prefix(&self, mut i: usize) -> f32 {
+        let mut value = 0.;
         while i > 0 {
             value += self.sums[i];
             i -= i & i.wrapping_neg();
         }
-        value.max(0.)
+        value
     }
 
     fn index(&self, offset: f32) -> usize {
@@ -114,6 +124,18 @@ fn measurement_group(p: &Value, index: usize) -> usize {
     if p["masonry"] == true { index } else { index / columns(p) }
 }
 
+fn same_layout_props(previous: &Value, next: &Value) -> bool {
+    fn layout_props(value: &Value) -> impl Iterator<Item = (&String, &Value)> {
+        value.as_object().into_iter().flatten().filter(|(key, _)| {
+            !matches!(
+                key.as_str(),
+                "itemCount" | "initialNumToRender" | "initialScrollIndex" | "overscan" | "canRefresh" | "refreshing" | "onEndReachedThreshold"
+            )
+        })
+    }
+    layout_props(previous).eq(layout_props(next))
+}
+
 fn config(p: &Value) -> String {
     json!([
         p["itemCount"],
@@ -151,7 +173,7 @@ impl FlowListState {
         }
         let previous = previous_path.pop().unwrap();
         let next = next_path.pop().unwrap();
-        if previous.props != next.props
+        if !same_layout_props(&previous.props, &next.props)
             || previous_path.len() != next_path.len()
             || previous_path.iter().zip(&next_path).any(|(old, new)| {
                 old.id != new.id || old.kind != new.kind || old.props != new.props
@@ -766,6 +788,34 @@ mod tests {
         assert_eq!(h.prefix(501), 40240.);
         h.reset(10, 80.);
         assert_eq!(h.prefix(10), 840.);
+    }
+
+    #[test]
+    fn pagination_keeps_measurements_and_extends_existing_prefix_sums() {
+        let tree = |count, refreshing| {
+            json!([{"id":"list","kind":"NList","props":{
+                "itemCount":count,"itemSize":80,"variableSize":true,"height":160,"refreshing":refreshing
+            },"children":[
+                {"id":"row-0","kind":"NListItem","props":{"index":0,"height":103}},
+                {"id":"row-3","kind":"NListItem","props":{"index":3,"height":51}}
+            ]}])
+        };
+        let mut doc = ComponentDocument::default();
+        doc.set_tree(&tree(5, false)).unwrap();
+        doc.frame(360., 260., 1.).drop_without_applying_deltas();
+        doc.set_tree(&tree(17, true)).unwrap();
+        let list = &doc.flow_lists["list"];
+        assert!(!list.tree_changed);
+        assert!(list.changed_groups.is_empty());
+        doc.frame(360., 260., 1.).drop_without_applying_deltas();
+        assert!(doc.layout_bounds("row-3").is_none());
+        let metrics = &mut doc.flow_lists.get_mut("list").unwrap().metrics;
+        assert_eq!(metrics.prefix(8), 8. * 80. - 6.);
+        assert_eq!(metrics.prefix(16), 16. * 80. - 6.);
+        metrics.reset(2, 80.);
+        metrics.reset(17, 80.);
+        assert_eq!(metrics.prefix(16), 16. * 80. + 23.);
+        assert_eq!(metrics.index(metrics.prefix(16)), 16);
     }
 
     #[test]

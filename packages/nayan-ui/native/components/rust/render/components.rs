@@ -106,6 +106,7 @@ impl Gpu {
             a: rgba[3] as f64,
         };
         let mut jobs = frame.jobs;
+        let size_in_pixels = [target.config.width, target.config.height];
         let mut panels = Vec::new();
         let mut index = 0;
         jobs.retain(|job| {
@@ -126,12 +127,14 @@ impl Gpu {
                     }
                     return false;
                 }
+            } else if !clip_has_pixels(job.clip_rect, frame.pixels_per_point, size_in_pixels) {
+                return false;
             }
             index += 1;
             true
         });
         let screen = egui_wgpu::ScreenDescriptor {
-            size_in_pixels: [target.config.width, target.config.height],
+            size_in_pixels,
             pixels_per_point: frame.pixels_per_point,
         };
         let renderer = target.ui.get_or_insert_with(|| ComponentRenderer {
@@ -243,6 +246,24 @@ impl Gpu {
         }
         Ok(true)
     }
+}
+
+fn clip_has_pixels(rect: egui::Rect, scale: f32, [width, height]: [u32; 2]) -> bool {
+    // Match egui-wgpu's scissor quantization before allocating space for the mesh.
+    let pixel = |point: f32, limit: u32| ((point * scale).round() as u32).min(limit);
+    pixel(rect.max.x, width) > pixel(rect.min.x, width) && pixel(rect.max.y, height) > pixel(rect.min.y, height)
+}
+
+#[cfg(test)]
+#[test]
+fn mesh_clip_uses_physical_scissor_bounds() {
+    let clip = |x0, x1| egui::Rect::from_min_max(egui::pos2(x0, 0.), egui::pos2(x1, 10.));
+    let pixels = |rect| clip_has_pixels(rect, 2., [200, 200]);
+    assert!(!pixels(clip(-5., -1.)));
+    assert!(!pixels(clip(100., 120.)));
+    assert!(!pixels(clip(0., 0.24)));
+    assert!(pixels(clip(0., 0.26)));
+    assert!(pixels(clip(99.5, 101.)));
 }
 
 // egui-wgpu restarts its mesh-buffer iterator for every render call. Keep all jobs in
