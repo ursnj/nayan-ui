@@ -715,7 +715,7 @@ and the Android NDK.
 ## Prebuilt games
 
 Play 56 games in your browser, including Island Survival and Chess Masters.
-Every game in the `nayan-games` package shares the same component props.
+Every game in the private `nayan-games` package shares the same component props.
 
 [Play the games](https://www.nayanui.com/games) · [Package access and licensing](https://www.nayanui.com/games/licensing)
 

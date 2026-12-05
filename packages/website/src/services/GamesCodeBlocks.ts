@@ -17,9 +17,9 @@ export const createProjectCode = `${starterSetupCode}
 bun run web        # browser
 bun run ios        # or: bun run android (development build)`;
 
-export const installNativeCode = `bunx expo install --bun nayan-games nayan-ui expo-build-properties`;
+export const installNativeCode = `bunx expo install --bun nayan-ui expo-build-properties`;
 
-export const installWebCode = `bun add nayan-games nayan-ui react react-dom`;
+export const installWebCode = `bun add nayan-ui react react-dom`;
 
 export const peerDepsCode = `"peerDependencies": {
   "nayan-ui": "^1.0.0-beta.8",

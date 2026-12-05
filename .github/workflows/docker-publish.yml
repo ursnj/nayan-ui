@@ -27,5 +27,3 @@ jobs:
           build-args: BUN_VERSION=${{ steps.runtime.outputs.bun }}
           push: true
           tags: ursnj/nayanui:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max

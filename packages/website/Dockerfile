@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.19
 ARG BUN_VERSION=canary
 
 # The website and its game bundle use the workspace engine.
@@ -22,15 +23,15 @@ COPY package.json bun.lock bunfig.toml ./
 # Copy all workspace package.json files
 COPY packages/nayan-ui/package.json ./packages/nayan-ui/package.json
 COPY packages/website/package.json ./packages/website/package.json
-# The checked-in games tarball is pinned by bun.lock.
-COPY packages/website/scripts/nayan-games.tgz ./packages/website/scripts/nayan-games.tgz
-RUN bun install --frozen-lockfile
+# Mount the archive only during install so it stays out of the image layers.
+RUN --mount=type=bind,source=packages/website/scripts/nayan-games.tgz,target=/app/packages/website/scripts/nayan-games.tgz \
+    bun install --frozen-lockfile
 
 # Rebuild the source code only when needed
 FROM oven/bun:${BUN_VERSION}-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app ./
-COPY . .
+COPY --exclude=packages/website/scripts/nayan-games.tgz . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 

@@ -29,8 +29,6 @@ import { GAMES_LIST } from "@/services/GamesData";
 import { FAQS, FEATURES, STEPS } from "./content";
 import { REPO_URL } from "@/services/seo";
 
-const NPM_URL = "https://www.npmjs.com/package/nayan-games";
-
 /**
  * Where the list was scrolled when a game was opened. A game screen locks page scrolling while it
  * plays, so the browser's own restoration can't be relied on when coming back.
@@ -117,14 +115,14 @@ const GamesMain = () => {
         breadcrumb={[{ label: "Home", href: "/" }, { label: "Nayan Games" }]}
         title="Nayan Games"
         titleAccent="Play right in your browser"
-        lead="Pick a puzzle, race through a city or play an arcade round. Each game can also run as a component in a React or React Native app."
+        lead="Pick a puzzle, race through a city or play an arcade round. With access to the private Nayan Games package, you can also add games to a React or React Native app."
         actions={
           <>
             <NView tag="a" href="#all-games" className={BUTTON_PRIMARY}>
               <Gamepad2 aria-hidden className="mr-2 h-5 w-5" />
               Play a game
             </NView>
-            <Link href="/game-engine/installation" className={BUTTON_SECONDARY}>
+            <Link href="/games/installation" className={BUTTON_SECONDARY}>
               <Package aria-hidden className="mr-2 h-5 w-5" />
               Installation
             </Link>
@@ -234,9 +232,9 @@ const GamesMain = () => {
 
       <CtaPanel
         title="Drop a game into your app"
-        lead="Install the package, render one component and get a result when the run ends."
+        lead="Have access to the private package? Follow the installation guide to render a game and handle its result."
       >
-        <Link href="/game-engine/installation" className={BUTTON_PRIMARY}>
+        <Link href="/games/installation" className={BUTTON_PRIMARY}>
           <Package aria-hidden className="mr-2 h-5 w-5" />
           Get started
         </Link>
@@ -246,12 +244,11 @@ const GamesMain = () => {
         </Link>
         <NView tag="a" href={REPO_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_SECONDARY}>
           <Github aria-hidden className="mr-2 h-5 w-5" />
-          View source
+          View engine source
         </NView>
-        <NView tag="a" href={NPM_URL} target="_blank" rel="noopener noreferrer" className={BUTTON_SECONDARY}>
-          <Package aria-hidden className="mr-2 h-5 w-5" />
-          npm
-        </NView>
+        <Link href="/games/licensing" className={BUTTON_SECONDARY}>
+          Package access and licensing
+        </Link>
       </CtaPanel>
     </>
   );

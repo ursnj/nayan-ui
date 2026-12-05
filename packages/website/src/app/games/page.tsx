@@ -16,7 +16,7 @@ import {
 export const metadata = buildPageMetadata({
   title: "Nayan Games · 50+ Games for React and React Native",
   description:
-    "Play 50+ free puzzle, arcade, action and strategy games online, and add them to React Native apps and React websites with one component each.",
+    "Play 50+ free puzzle, arcade, action and strategy games online. Package access for React and React Native is by arrangement.",
   path: "/games",
   ogType: "website",
   keywords:
@@ -36,7 +36,7 @@ const schemas = [
     "@id": `${GAMES_URL}#page`,
     name: "50+ ready-made games",
     description:
-      "Play puzzle, arcade, action and strategy games in the browser, and add them to React Native apps and React websites.",
+      "Play puzzle, arcade, action and strategy games in the browser. The private package supports React Native apps and React websites.",
     url: GAMES_URL,
     inLanguage: "en-US",
     isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },

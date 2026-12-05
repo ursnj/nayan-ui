@@ -70,11 +70,19 @@ const GamesInstallation = () => {
         </Link>{" "}
         ^1.0.0-beta.8 on iOS, Android and the web.
       </NText>
+      <NText tag="p" className={P}>
+        The Nayan Games package is distributed privately. To use these examples, get an authorized
+        copy through{" "}
+        <Link href="/games/licensing" className={LINK}>
+          package access and licensing
+        </Link>
+        .
+      </NText>
 
       <NView tag="div" className="mb-8">
         <NText tag="h2" className={H2_DOC}>Start with the Nayan UI starter</NText>
         <NText tag="p" className={P}>
-          The Nayan UI starter includes an Expo app for iOS and Android, a Vite app for the browser, and a shared landing page and theme. Run either app from the same Bun workspace, then install nayan-games to add the game library.
+          The Nayan UI starter includes an Expo app for iOS and Android, a Vite app for the browser, and a shared landing page and theme. Run either app from the same Bun workspace.
         </NText>
         <Code language="bash" code={`${starterCliCode}\nbun run web`} filename="Starter CLI" />
         <NText tag="p" className={P}>{starterCliNote}</NText>
@@ -106,7 +114,7 @@ const GamesInstallation = () => {
 
       <NView tag="div" className="mb-8">
         <NText tag="h2" className={H2_DOC}>React Native (Expo)</NText>
-        <NText tag="h3" className={H3_DOC}>Install</NText>
+        <NText tag="h3" className={H3_DOC}>Install dependencies</NText>
         <Code language="bash" code={installNativeCode} />
         <NText tag="h3" className={H3_DOC}>app.json</NText>
         <NText tag="p" className={P}>Haptics need VIBRATE; the engine needs Android API 26.</NText>
@@ -140,7 +148,7 @@ const GamesInstallation = () => {
 
       <NView tag="div" className="mb-8">
         <NText tag="h2" className={H2_DOC}>React in the browser (Next.js, Vite)</NText>
-        <NText tag="h3" className={H3_DOC}>Install</NText>
+        <NText tag="h3" className={H3_DOC}>Install dependencies</NText>
         <NText tag="p" className={P}>
           Bundlers pick the browser build (<NText tag="code">lib/web</NText>) automatically. Serve the
           engine&apos;s WASM and audio worklet files with your build; Vite copies them.

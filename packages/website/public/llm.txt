@@ -252,7 +252,8 @@ addRoundedRect, quadraticTo and toContours. Use these names in new examples and 
 - Per-game controls and rules: https://www.nayanui.com/games/<game-id> (GAME_IDS values, e.g. /games/treasure-hunt)
 - Licensing (dual: free non-commercial, paid commercial): https://www.nayanui.com/games/licensing
 
-These docs describe the bundled nayan-games 1.22.0 build, which uses nayan-ui ^1.0.0-beta.8.
+Nayan Games can be played in the browser. Access to the private package is by arrangement through the licensing page.
+These docs describe nayan-games 1.22.0, which uses nayan-ui ^1.0.0-beta.8.
 Peers: nayan-ui and React, React Native for native builds, and React DOM for web.
 Native: development build (not Expo Go), New Architecture, Android minSdkVersion 26, VIBRATE permission,
 Metro assetExts include glb and gltf. Web: client-only rendering (Next.js dynamic import with ssr:false), HTTPS or localhost.

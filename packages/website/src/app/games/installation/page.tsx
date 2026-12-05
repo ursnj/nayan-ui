@@ -12,7 +12,7 @@ import {
 export const metadata = buildPageMetadata({
   title: "Games Installation",
   description:
-    "Create a Nayan UI starter project from the CLI or repository template, then install nayan-games in React or Expo.",
+    "Set up an authorized copy of the private Nayan Games package in React or Expo.",
   path: "/games/installation",
   keywords:
     "react native games installation, expo games setup, next.js games, vite games, nayan game engine setup, nayan ui cli, create game project",
@@ -26,7 +26,7 @@ const schemas = [
   ]),
   buildTechArticleSchema({
     title: "Games Installation",
-    description: "Installation guide and setup instructions for nayan-games.",
+    description: "Setup instructions for authorized users of the private Nayan Games package.",
     url: `${SITE_URL}/games/installation`,
     about: gamesAbout,
     sections: [

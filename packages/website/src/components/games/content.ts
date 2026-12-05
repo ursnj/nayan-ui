@@ -38,7 +38,7 @@ export const FEATURES = [
 export const STEPS = [
   {
     title: "Install",
-    body: "Add nayan-games and nayan-ui to an Expo development build or a React website.",
+    body: "Install your authorized copy of nayan-games alongside nayan-ui in an Expo development build or a React website.",
   },
   {
     title: "Render a game",
@@ -57,7 +57,7 @@ export const STEPS = [
 export const FAQS = [
   {
     q: "Are the games free?",
-    a: "They are free for non-commercial use. Commercial use needs a paid licence; see Licensing.",
+    a: "You can play the browser games for free. The private package is available by arrangement, with a paid licence for commercial use.",
   },
   {
     q: "Which platforms do they run on?",
@@ -65,7 +65,7 @@ export const FAQS = [
   },
   {
     q: "How do I add one game to my app?",
-    a: "Install the package, then render the game's component with GameProps. The Installation guide shows a single-game screen and a catalog that loads any game by id.",
+    a: "Once you have access to the private package, follow the Installation guide to render one game or load games by id.",
   },
   {
     q: "Can I build my own game the same way?",

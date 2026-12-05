@@ -43,7 +43,12 @@ const GamesLicensing = () => {
   return (
     <Sidebar title={component?.title || "Licensing"}>
       <NText tag="p" className="text-muted text-sm mb-6">
-        nayan-games is dual licensed: free for non-commercial use, paid for commercial use.
+        Access to the Nayan Games package is by arrangement. Non-commercial use is free and
+        commercial use requires a paid licence. Contact{" "}
+        <Link href={`mailto:${EMAIL}?subject=Nayan%20Games%20package%20access`} className={LINK}>
+          {EMAIL}
+        </Link>{" "}
+        for package access.
       </NText>
 
       <NView tag="div" className="mb-8 space-y-4">
