@@ -2,6 +2,7 @@ package com.nayanui.engine;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.UiModeManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -36,7 +37,7 @@ public final class EngineSystemBars implements LifecycleEventListener, ExtraWind
   private static boolean enabled;
   private static int statusLight, navigationLight, statusHidden = -1, navigationHidden = -1;
   private static int windowStyle = -1, backgroundLight, backgroundDark, initialNightMode;
-  private static boolean capturedNightMode;
+  private static boolean capturedNightMode, launchNightModeEnabled;
   private static Application application;
   private static SharedPreferences preferences;
   private static Integer initialBackground;
@@ -86,7 +87,14 @@ public final class EngineSystemBars implements LifecycleEventListener, ExtraWind
       }
     }
     int configured = "dark".equals(style) ? 1 : "light".equals(style) ? 0 : -1;
-    setNightMode(preferences.contains("style") ? preferences.getInt("style", configured) : configured);
+    int savedStyle = preferences.getInt("style", configured);
+    launchNightModeEnabled = Build.VERSION.SDK_INT >= 31 && metadata != null
+        && metadata.getBoolean("com.nayanui.engine.syncLaunchNightMode", false);
+    if (launchNightModeEnabled && !preferences.getBoolean("launchNightModeSynced", false)) {
+      syncLaunchNightMode(savedStyle);
+      preferences.edit().putBoolean("launchNightModeSynced", true).apply();
+    }
+    setNightMode(savedStyle);
     app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
       @Override public void onActivityCreated(Activity activity, Bundle state) { restore(activity); }
       @Override public void onActivityResumed(Activity activity) {
@@ -98,6 +106,13 @@ public final class EngineSystemBars implements LifecycleEventListener, ExtraWind
       @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
       @Override public void onActivityDestroyed(Activity activity) {}
     });
+  }
+
+  private static void syncLaunchNightMode(int style) {
+    if (!launchNightModeEnabled || Build.VERSION.SDK_INT < 31) return;
+    UiModeManager manager = application.getSystemService(UiModeManager.class);
+    if (manager != null) manager.setApplicationNightMode(style == 1 ? UiModeManager.MODE_NIGHT_YES
+        : style == 0 ? UiModeManager.MODE_NIGHT_NO : UiModeManager.MODE_NIGHT_AUTO);
   }
 
   private static void setNightMode(int style) {
@@ -162,9 +177,12 @@ public final class EngineSystemBars implements LifecycleEventListener, ExtraWind
       backgroundLight = light;
       backgroundDark = dark;
       if (active && application != null) {
-        if (remember && preferences != null && (!preferences.contains("style") || preferences.getInt("style", -2) != style
-            || preferences.getInt("light", 0) != light || preferences.getInt("dark", 0) != dark))
-          preferences.edit().putInt("style", style).putInt("light", light).putInt("dark", dark).apply();
+        if (remember && preferences != null) {
+          boolean styleChanged = preferences.getInt("style", -2) != style;
+          if (styleChanged) syncLaunchNightMode(style);
+          if (styleChanged || preferences.getInt("light", 0) != light || preferences.getInt("dark", 0) != dark)
+            preferences.edit().putInt("style", style).putInt("light", light).putInt("dark", dark).apply();
+        }
         setNightMode(style);
       } else if (capturedNightMode) {
         AppCompatDelegate.setDefaultNightMode(initialNightMode);
