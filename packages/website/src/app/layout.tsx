@@ -171,9 +171,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               data-ad-slot="1943470071"
               data-auto-format="rspv"
               data-full-width=""
-            >
-              <div overflow=""></div>
-            </amp-ad>
+              dangerouslySetInnerHTML={{ __html: '<div overflow=""></div>' }}
+            />
           </div>
           <Footer />
         </ThemeProvider>
