@@ -147,6 +147,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         <JsonLd data={[organizationSchema, softwareApplicationSchema, websiteSchema]} />
+        <Script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js" strategy="beforeInteractive" />
       </head>
       <body className={bodyUtilities}>
         <ThemeProvider>
@@ -161,6 +162,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NView tag="main" id="main-content" className="site-main min-h-[70vh] pt-[var(--site-header-height)] focus:outline-none" tabIndex={-1}>
             {children}
           </NView>
+          <div className="w-full py-6">
+            <amp-ad
+              width="100vw"
+              height="320"
+              type="adsense"
+              data-ad-client="ca-pub-1956333138918854"
+              data-ad-slot="1943470071"
+              data-auto-format="rspv"
+              data-full-width=""
+            >
+              <div overflow=""></div>
+            </amp-ad>
+          </div>
           <Footer />
         </ThemeProvider>
         <Script id="microsoft-clarity" strategy="afterInteractive">
