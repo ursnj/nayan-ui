@@ -8,7 +8,7 @@
     "./theme": "./src/theme.ts"
   },
   "peerDependencies": {
-    "nayan-ui": "1.0.0-beta.9",
+    "nayan-ui": "1.0.0",
     "react": "*"
   }
 }
