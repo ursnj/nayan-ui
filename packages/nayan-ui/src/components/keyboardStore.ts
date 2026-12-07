@@ -1,3 +1,5 @@
+export const KEYBOARD_TOOLBAR_HEIGHT = 48;
+
 /** Focus ownership is scoped to a keyboard host; field order comes from Rust layout. */
 export interface KeyboardState {
   visible: boolean;
@@ -37,7 +39,13 @@ export class KeyboardStore {
   private publish(visible = this.state.visible, height = this.state.height) {
     const fields = this.fields();
     const index = fields.findIndex((field) => field.group === this.active?.group && field.id === this.active.id);
-    const next = { visible, height, focusedInput: this.active?.id ?? null, hasPrevious: index > 0, hasNext: index >= 0 && index < fields.length - 1 };
+    const next = {
+      visible,
+      height,
+      focusedInput: this.active?.id ?? null,
+      hasPrevious: index > 0,
+      hasNext: index >= 0 && index < fields.length - 1
+    };
     if ((Object.keys(next) as (keyof KeyboardState)[]).every((key) => this.state[key] === next[key])) return;
     this.state = next;
     for (const listener of this.listeners) listener();
@@ -68,6 +76,9 @@ export class KeyboardStore {
     this.active = { group, id };
     this.publish();
   }
+  isFocused(group: symbol, id: string) {
+    return this.active?.group === group && this.active.id === id;
+  }
   didBlur(group: symbol, id: string) {
     if (this.active?.group !== group || this.active.id !== id) return;
     this.active = null;
@@ -95,7 +106,7 @@ export class KeyboardStore {
   };
   dismiss = () => {
     this.active = null;
-    this.publish(false, 0);
+    this.publish();
     this.dismissNative();
   };
 }

@@ -15,7 +15,8 @@ export interface NPageProps extends PropsWithChildren<Pick<ComponentProps, 'clas
   surface?: Omit<ComponentsRootProps, 'children' | 'style' | 'stylesheet'>;
   /** Pause the surface while its screen is inactive. */
   active?: boolean;
-  keyboard?: boolean;
+  /** Enable native keyboard avoidance, with an optional Previous, Next and Done toolbar. */
+  keyboard?: boolean | 'toolbar';
   /** Protect the end of the page's scroll content. Defaults to true on native. */
   safeArea?: boolean;
   onError?: (error: Error) => void;

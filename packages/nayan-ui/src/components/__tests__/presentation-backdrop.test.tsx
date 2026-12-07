@@ -11,6 +11,8 @@ type Props = {
   onTouchMove?: ViewProps['onTouchMove'];
   onTouchEnd?: ViewProps['onTouchEnd'];
   onTouchCancel?: ViewProps['onTouchCancel'];
+  accessibilityLabel?: string;
+  onPress?: () => void;
   children?: ReactNode;
   style?: Record<string, unknown>;
   pointerEvents?: string;
@@ -29,6 +31,9 @@ let modal: Props;
 let scrim: Props;
 let panel: Props;
 let gripTouch: (() => void) | undefined;
+let deliverKeyboardFrame: (event: { nativeEvent: { inset: number; height: number; viewportHeight: number; duration?: number } }) => void;
+let deliverLayout: (event: { nativeEvent: { layout: { height: number } } }) => void;
+const dismissKeyboard = mock(() => {});
 const timing = mock((value: Value, options: { toValue: number; duration: number; useNativeDriver: boolean }) => ({
   start(done?: (result: { finished: boolean }) => void) {
     value.setValue(options.toValue);
@@ -51,10 +56,30 @@ mock.module('react-native', () => ({
     return <Box>{props.children}</Box>;
   },
   View: Box,
-  Pressable: Box,
-  KeyboardAvoidingView: Box,
+  Pressable: ({ children, accessibilityLabel, onPress }: Props) => (
+    <button aria-label={accessibilityLabel} onClick={onPress}>
+      {children}
+    </button>
+  ),
+  Text: Box,
+  AppState: {},
+  Dimensions: {},
+  UIManager: { getViewManagerConfig: () => ({}) },
+  requireNativeComponent: () =>
+    function NativeKeyboard({
+      children,
+      onKeyboardFrame,
+      onLayout
+    }: Props & {
+      onKeyboardFrame: typeof deliverKeyboardFrame;
+      onLayout: typeof deliverLayout;
+    }) {
+      deliverKeyboardFrame = onKeyboardFrame;
+      deliverLayout = onLayout;
+      return <Box>{children}</Box>;
+    },
   Platform: { OS: 'ios' },
-  Keyboard: { dismiss() {} },
+  Keyboard: { dismiss: dismissKeyboard },
   AccessibilityInfo: { isReduceMotionEnabled: async () => reduced },
   Animated: {
     Value,
@@ -162,6 +187,37 @@ test('dialogs retain their existing modal fade', async () => {
     expect(timing).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
+  }
+});
+
+test('sheet sizing uses the keyboard frame’s viewport and the toolbar survives dismissal until the animation ends', async () => {
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    await act(() =>
+      root.render(
+        <PresentationHost sheet keyboardToolbar height={500} width={402} border="#444" background="#222" onClose={() => {}}>
+          Content
+        </PresentationHost>
+      )
+    );
+    const done = () => container.querySelector<HTMLButtonElement>('button[aria-label="Done"]');
+    await act(() => deliverKeyboardFrame({ nativeEvent: { inset: 250, height: 284, viewportHeight: 600 } }));
+    expect(panel.style?.height).toBe(302);
+    await act(() => deliverLayout({ nativeEvent: { layout: { height: 350 } } }));
+    expect(panel.style?.height).toBe(302);
+    await act(() => deliverKeyboardFrame({ nativeEvent: { inset: 0, height: 284, viewportHeight: 350 } }));
+    expect(panel.style?.height).toBe(302);
+    await act(() => done()!.click());
+    expect(dismissKeyboard).toHaveBeenCalledTimes(1);
+    expect(done()).toBeTruthy();
+    await act(() => deliverKeyboardFrame({ nativeEvent: { inset: 0, height: 0, viewportHeight: 600, duration: 50 } }));
+    expect(done()).toBeTruthy();
+    await act(async () => Bun.sleep(60));
+    expect(done()).toBeNull();
+    expect(panel.style?.height).toBe(500);
+  } finally {
+    await act(() => root.unmount());
   }
 });
 

@@ -39,6 +39,8 @@ export interface OverlayProps {
   fitContent?: boolean;
   maxWidth?: number;
   isSwipeable?: boolean;
+  /** Show Previous, Next and Done above the software keyboard for a sheet containing a form. */
+  keyboardToolbar?: boolean;
   /** Hide the header button while retaining backdrop and swipe dismissal. */
   showCloseButton?: boolean;
   /** Hide the content's scroll indicator while preserving scroll gestures. */
@@ -65,6 +67,7 @@ function Presentation({
   sheet = false,
   maxWidth,
   isSwipeable = true,
+  keyboardToolbar = false,
   showCloseButton = true,
   showsVerticalScrollIndicator,
   blurred = false,
@@ -132,6 +135,7 @@ function Presentation({
           <ComponentThemeContext.Provider value={theme}>
             <PresentationHost
               sheet={sheet}
+              keyboardToolbar={keyboardToolbar}
               height={height}
               width={Math.min(sheet ? window.width : window.width - 32, maxWidth ?? (sheet ? 640 : 425))}
               bottomInset={0}
@@ -184,6 +188,7 @@ function Presentation({
       window.width,
       maxWidth,
       bottomPadding,
+      keyboardToolbar,
       dismissible,
       showCloseButton,
       showsVerticalScrollIndicator,

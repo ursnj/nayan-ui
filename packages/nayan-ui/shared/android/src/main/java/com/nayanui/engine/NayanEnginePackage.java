@@ -37,7 +37,8 @@ public class NayanEnginePackage implements ReactPackage {
         new EngineComponentSurfaceViewManager(),
         new EngineBlurViewManager(),
         new EngineDrawerViewManager(),
-        new EngineSafeAreaViewManager()));
+        new EngineSafeAreaViewManager(),
+        new EngineKeyboardViewManager()));
     EngineVideoViewManager.register(managers);
     return managers;
   }

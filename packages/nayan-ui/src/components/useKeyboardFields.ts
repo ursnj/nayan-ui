@@ -38,16 +38,19 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
     controller?.update(group, JSON.parse(signature) as string[]);
     if (focusedEditor.current) controller?.didFocus(group, focusedEditor.current);
   }, [controller, group, signature]);
-  const bind = useCallback((id: string, editor: Editor) => {
-    editors.current.set(id, editor);
-    if (pending.current === id) {
-      pending.current = null;
-      editor.focus();
-    }
-    return () => {
-      if (editors.current.get(id) === editor) editors.current.delete(id);
-    };
-  }, []);
+  const bind = useCallback(
+    (id: string, editor: Editor) => {
+      editors.current.set(id, editor);
+      if (pending.current === id) {
+        pending.current = null;
+        if (controller?.isFocused(group, id)) editor.focus();
+      }
+      return () => {
+        if (editors.current.get(id) === editor) editors.current.delete(id);
+      };
+    },
+    [controller, group]
+  );
   const focus = useCallback(
     (id: string) => {
       focusedEditor.current = id;
@@ -82,9 +85,21 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
   const visible = snapshot.nodes.find((node) => node.id === active);
   if (visible) retained.current = visible;
   if (!active || !ids.includes(active)) retained.current = null;
-  const nodes =
-    retained.current && !visible
-      ? [...snapshot.nodes, { ...retained.current, rect: [-10000, 0, 1, 1] as ComponentSemantic['rect'] }]
-      : snapshot.nodes;
+  let nodes = snapshot.nodes;
+  if (retained.current && !visible) {
+    const field = retained.current;
+    const [left, top, width, height] = field.rect;
+    const editor = field.editor;
+    const editorRect = editor?.rect;
+    const hiddenLeft = -10000;
+    nodes = [
+      ...nodes,
+      {
+        ...field,
+        rect: [hiddenLeft, top, width, height],
+        editor: editorRect && editor ? { ...editor, rect: [editorRect[0] + hiddenLeft - left, editorRect[1], editorRect[2], editorRect[3]] } : editor
+      }
+    ];
+  }
   return { bind, focus, blur, submit, reveal, nodes, lastInput: ids.at(-1), hasController: Boolean(controller) };
 }

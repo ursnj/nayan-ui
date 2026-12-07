@@ -1,7 +1,11 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import type { KeyboardStore } from './keyboardStore';
+import type { KeyboardToolbarHostProps } from './NKeyboard';
 
 export type KeyboardHostStyle = CSSProperties;
+export function KeyboardToolbarHost(_props: KeyboardToolbarHostProps) {
+  return null;
+}
 export interface KeyboardHostProps {
   children: ReactNode;
   toolbar: ReactNode;

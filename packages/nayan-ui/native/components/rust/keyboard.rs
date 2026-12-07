@@ -93,7 +93,12 @@ impl ComponentDocument {
         if self.input_focus.as_deref() == Some(&node.id) {
             self.input_focus = None;
             response.request_focus();
-            response.scroll_to_me(Some(egui::Align::Center));
+            let viewport = response.interact_rect.intersect(response.ctx.viewport_rect());
+            // Leave already visible fields in place. The scroll area animates only the
+            // distance needed to reveal a clipped field after the viewport changes.
+            if response.rect.top() < viewport.top() || response.rect.bottom() > viewport.bottom() {
+                response.scroll_to_me(None);
+            }
         }
     }
 }
@@ -227,6 +232,24 @@ mod tests {
         let about = doc.semantics.iter().find(|node| node.id == "about").unwrap();
         assert!(about.rect[1] >= 0. && about.rect[1] + about.rect[3] <= 300.);
     }
+    #[test]
+    fn focusing_a_field_already_in_view_keeps_the_page_position() {
+        let mut doc = ComponentDocument::default();
+        doc.command(&json!({"action":"environment","native":true})).unwrap();
+        doc.set_tree(&json!([
+            {"id":"intro","kind":"NView","props":{"height":200}},
+            {"id":"name","kind":"NInput"},
+            {"id":"footer","kind":"NView","props":{"height":680}}
+        ])).unwrap();
+        frame(&mut doc, 500.);
+        let top = doc.layout_bounds("name").unwrap()[1];
+        doc.command(&json!({"action":"focusInput","id":"name"})).unwrap();
+        for _ in 0..24 {
+            frame(&mut doc, 500.);
+        }
+        assert_eq!(doc.layout_bounds("name").unwrap()[1], top);
+    }
+
     #[test]
     fn focused_input_can_be_revealed_again_after_the_keyboard_resizes_the_viewport() {
         let mut doc = ComponentDocument::default();

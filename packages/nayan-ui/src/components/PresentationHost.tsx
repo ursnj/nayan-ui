@@ -1,19 +1,21 @@
-import { type ComponentRef, useEffect, useMemo, useRef } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
   type GestureResponderEvent,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   useWindowDimensions,
   View
 } from 'react-native';
+import { dismissKeyboard, KeyboardViewport } from './KeyboardHost';
+import { KEYBOARD_TOOLBAR_HEIGHT, KeyboardStore } from './keyboardStore';
+import { KeyboardToolbar } from './NKeyboard';
 import { NToastHost } from './NToastHost';
 import type { PresentationHostProps } from './PresentationTypes';
-import { PresentationGestureContext } from './theme/contexts';
+import { KeyboardContext, PresentationGestureContext } from './theme/contexts';
 import { ToastHostOwnershipContext } from './ThemeServices';
 
 export const usePresentationSize = useWindowDimensions;
@@ -32,6 +34,7 @@ interface SheetTouch {
 export function PresentationHost({
   children,
   sheet,
+  keyboardToolbar = false,
   height,
   width,
   border,
@@ -45,6 +48,7 @@ export function PresentationHost({
   dismissible = true,
   ready = true
 }: PresentationHostProps) {
+  const [keyboard] = useState(() => new KeyboardStore(dismissKeyboard));
   const translation = useRef(new Animated.Value(sheet ? height : 0)).current;
   const backdropOpacity = useRef(new Animated.Value(sheet ? 0 : 1)).current;
   const motionPreference = useRef<Promise<boolean> | null>(null);
@@ -217,6 +221,85 @@ export function PresentationHost({
     } else restore();
   };
 
+  const renderPanel = (panelHeight: number) => (
+    <Animated.View
+      ref={panel}
+      testID={sheet ? 'nayan-sheet' : 'nayan-dialog'}
+      onStartShouldSetResponderCapture={sheet && swipeable ? startDrag : undefined}
+      onTouchMove={sheet && swipeable ? moveDrag : undefined}
+      onTouchEnd={sheet && swipeable ? endDrag : undefined}
+      onTouchCancel={sheet && swipeable ? cancelDrag : undefined}
+      accessibilityViewIsModal
+      accessibilityElementsHidden={!ready}
+      importantForAccessibility={ready ? 'auto' : 'no-hide-descendants'}
+      pointerEvents={ready ? 'auto' : 'none'}
+      style={{
+        height: panelHeight,
+        width,
+        overflow: 'hidden',
+        backgroundColor: background,
+        borderTopLeftRadius: sheet ? 28 : 22,
+        borderTopRightRadius: sheet ? 28 : 22,
+        borderBottomLeftRadius: sheet ? 0 : 22,
+        borderBottomRightRadius: sheet ? 0 : 22,
+        borderWidth: 1,
+        borderBottomWidth: sheet ? 0 : 1,
+        borderColor: border,
+        opacity: ready ? 1 : 0,
+        transform: sheet ? [{ translateY: translation }] : undefined,
+        paddingBottom: sheet ? bottomInset : 0
+      }}
+    >
+      {showBackdrop &&
+        (backdrop ?? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: background
+            }}
+          />
+        ))}
+      {sheet && (
+        <View
+          accessible={false}
+          onTouchStart={
+            swipeable
+              ? () => {
+                  ++touch.current.token;
+                  touch.current.allowed = current.current.ready && !closing.current;
+                }
+              : undefined
+          }
+          style={{
+            height: swipeable ? 32 : 16,
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
+          {swipeable && (
+            <View
+              style={{
+                width: 36,
+                height: 5,
+                borderRadius: 3,
+                backgroundColor: handleColor,
+                opacity: 0.5
+              }}
+            />
+          )}
+        </View>
+      )}
+      <PresentationGestureContext.Provider value={gestures}>
+        <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+      </PresentationGestureContext.Provider>
+    </Animated.View>
+  );
+
   return (
     <Modal
       transparent
@@ -224,78 +307,74 @@ export function PresentationHost({
       onRequestClose={onClose}
       animationType={sheet ? 'none' : 'fade'}
       statusBarTranslucent={sheet}
-      navigationBarTranslucent={sheet}>
+      navigationBarTranslucent={sheet}
+    >
       <View style={{ flex: 1 }}>
         <Animated.View
           pointerEvents="none"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,7,24,0.48)', opacity: backdropOpacity }}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(10,7,24,0.48)',
+            opacity: backdropOpacity
+          }}
         />
-        <KeyboardAvoidingView
-          enabled={sheet && Platform.OS === 'ios'}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1, justifyContent: sheet ? 'flex-end' : 'center', alignItems: 'center' }}>
-          <Pressable
-            accessible={dismissible}
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss"
-            onPress={dismissible ? onClose : undefined}
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-          />
-          <Animated.View
-            ref={panel}
-            testID={sheet ? 'nayan-sheet' : 'nayan-dialog'}
-            onStartShouldSetResponderCapture={sheet && swipeable ? startDrag : undefined}
-            onTouchMove={sheet && swipeable ? moveDrag : undefined}
-            onTouchEnd={sheet && swipeable ? endDrag : undefined}
-            onTouchCancel={sheet && swipeable ? cancelDrag : undefined}
-            accessibilityViewIsModal
-            accessibilityElementsHidden={!ready}
-            importantForAccessibility={ready ? 'auto' : 'no-hide-descendants'}
-            pointerEvents={ready ? 'auto' : 'none'}
-            style={{
-              height,
-              width,
-              maxHeight: '100%',
-              overflow: 'hidden',
-              backgroundColor: background,
-              borderTopLeftRadius: sheet ? 28 : 22,
-              borderTopRightRadius: sheet ? 28 : 22,
-              borderBottomLeftRadius: sheet ? 0 : 22,
-              borderBottomRightRadius: sheet ? 0 : 22,
-              borderWidth: 1,
-              borderBottomWidth: sheet ? 0 : 1,
-              borderColor: border,
-              opacity: ready ? 1 : 0,
-              transform: sheet ? [{ translateY: translation }] : undefined,
-              paddingBottom: sheet ? bottomInset : 0
-            }}>
-            {showBackdrop &&
-              (backdrop ?? (
-                <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: background }} />
-              ))}
-            {sheet && (
+        <KeyboardContext.Provider value={keyboard}>
+          <KeyboardViewport
+            controller={keyboard}
+            content={({ inset, height: viewportHeight }) => (
               <View
-                accessible={false}
-                onTouchStart={
-                  swipeable
-                    ? () => {
-                        ++touch.current.token;
-                        touch.current.allowed = current.current.ready && !closing.current;
-                      }
-                    : undefined
-                }
-                style={{ height: swipeable ? 32 : 16, alignItems: 'center', justifyContent: 'center' }}>
-                {swipeable && <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: handleColor, opacity: 0.5 }} />}
+                pointerEvents="box-none"
+                style={{
+                  flex: 1,
+                  minHeight: 0,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  paddingBottom: sheet ? 0 : inset
+                }}
+              >
+                <Pressable
+                  accessible={dismissible}
+                  accessibilityRole="button"
+                  accessibilityLabel="Dismiss"
+                  onPress={dismissible ? onClose : undefined}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0
+                  }}
+                />
+                {!sheet && renderPanel(viewportHeight ? Math.min(height, Math.max(1, viewportHeight - inset)) : height)}
               </View>
             )}
-            <PresentationGestureContext.Provider value={gestures}>
-              <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
-            </PresentationGestureContext.Provider>
-          </Animated.View>
-          <ToastHostOwnershipContext.Provider value={null}>
-            <NToastHost top={48} />
-          </ToastHostOwnershipContext.Provider>
-        </KeyboardAvoidingView>
+            dock={
+              sheet
+                ? ({ inset, height: viewportHeight, keyboardVisible }) => {
+                    const showToolbar = keyboardToolbar && keyboardVisible && ready;
+                    const available = viewportHeight ? Math.max(1, viewportHeight - inset - (showToolbar ? KEYBOARD_TOOLBAR_HEIGHT : 0)) : height;
+                    return (
+                      <View pointerEvents="box-none" style={{ alignItems: 'center' }}>
+                        {renderPanel(Math.min(height, available))}
+                        {showToolbar && (
+                          <View style={{ width }}>
+                            <KeyboardToolbar label="Done" />
+                          </View>
+                        )}
+                      </View>
+                    );
+                  }
+                : undefined
+            }
+          />
+        </KeyboardContext.Provider>
+        <ToastHostOwnershipContext.Provider value={null}>
+          <NToastHost top={48} />
+        </ToastHostOwnershipContext.Provider>
       </View>
     </Modal>
   );

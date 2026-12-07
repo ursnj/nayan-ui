@@ -2,6 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 
 export interface PresentationHostProps extends PropsWithChildren {
   sheet: boolean;
+  keyboardToolbar?: boolean;
   height: number;
   /** Native chrome is outside the Rust content measurement. */
   bottomInset?: number;

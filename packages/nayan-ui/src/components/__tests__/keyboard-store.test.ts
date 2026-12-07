@@ -71,6 +71,8 @@ test('disabling or removing the active field dismisses it and transitions are bo
   expect(dismiss).toHaveBeenCalledTimes(1);
   expect(store.getSnapshot().focusedInput).toBeNull();
   store.dismiss();
+  expect(store.getSnapshot()).toMatchObject({ visible: true, height: 320 });
+  store.setKeyboard(false, 0);
   expect(store.getSnapshot()).toMatchObject({ visible: false, height: 0 });
   store.setKeyboard(true, NaN);
   expect(store.getSnapshot().height).toBe(0);

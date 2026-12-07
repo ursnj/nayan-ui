@@ -1,14 +1,18 @@
 'use client';
 
 import { type ReactNode, useContext, useState, useSyncExternalStore } from 'react';
-import { ComponentsRoot } from './ComponentsRoot';
-import { dismissKeyboard, KeyboardHost, type KeyboardHostStyle } from './KeyboardHost';
+import { dismissKeyboard, KeyboardHost, type KeyboardHostStyle, KeyboardToolbarHost } from './KeyboardHost';
 import { KeyboardStore } from './keyboardStore';
-import { NButton } from './NButton';
-import { NText } from './NText';
-import { NView } from './NView';
-import { KeyboardContext } from './theme/contexts';
+import { ComponentThemeContext, KeyboardContext } from './theme/contexts';
 import { ComponentRenderContext } from './ThemeContext';
+
+export interface KeyboardToolbarHostProps {
+  label: string;
+  colors: { background: string; border: string; accent: string; muted: string };
+  previous?: () => void;
+  next?: () => void;
+  dismiss: () => void;
+}
 
 export interface NKeyboardProps {
   children: ReactNode;
@@ -24,34 +28,34 @@ export function useNKeyboard() {
   const controller = useContext(KeyboardContext);
   if (!controller) throw new Error('useNKeyboard requires an NKeyboard ancestor');
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getServerSnapshot);
-  return { ...state, dismiss: controller.dismiss, focus: controller.focus, focusNext: controller.focusNext, focusPrevious: controller.focusPrevious };
+  return {
+    ...state,
+    dismiss: controller.dismiss,
+    focus: controller.focus,
+    focusNext: controller.focusNext,
+    focusPrevious: controller.focusPrevious
+  };
 }
-function KeyboardToolbar({ label }: { label: string }) {
+export function KeyboardToolbar({ label }: { label: string }) {
   const keyboard = useNKeyboard();
-  if (!keyboard.visible || !keyboard.focusedInput) return null;
+  const theme = useContext(ComponentThemeContext);
+  const preference = theme?.theme ?? 'system';
+  const appearance = theme?.resolvedTheme ?? (preference === 'system' ? (theme?.systemTheme ?? 'light') : preference);
+  const isDarkMode = appearance === 'dark';
+  const { overlay, separator, accent, muted } = { ...theme?.colors, ...theme?.themes?.[appearance] };
   return (
-    <ComponentsRoot background="transparent" style={{ height: 48, minHeight: 48, flex: undefined }}>
-      <NView className="bg-overlay border-separator h-12 w-full flex-row items-center gap-1 border-t px-2">
-        <NButton
-          className="h-11 w-11 rounded-lg bg-transparent p-0"
-          accessibilityLabel="Previous field"
-          disabled={!keyboard.hasPrevious}
-          onPress={keyboard.focusPrevious}>
-          <NText className="text-accent text-2xl">‹</NText>
-        </NButton>
-        <NButton
-          className="h-11 w-11 rounded-lg bg-transparent p-0"
-          accessibilityLabel="Next field"
-          disabled={!keyboard.hasNext}
-          onPress={keyboard.focusNext}>
-          <NText className="text-accent text-2xl">›</NText>
-        </NButton>
-        <NView className="flex-1" />
-        <NButton className="h-11 rounded-lg bg-transparent px-3" onPress={keyboard.dismiss}>
-          <NText className="text-accent font-medium">{label}</NText>
-        </NButton>
-      </NView>
-    </ComponentsRoot>
+    <KeyboardToolbarHost
+      label={label}
+      colors={{
+        background: overlay ?? (isDarkMode ? '#27242d' : '#f3f1f6'),
+        border: separator ?? (isDarkMode ? '#45414e' : '#d9d5e0'),
+        accent: accent ?? (isDarkMode ? '#b5a2ff' : '#6544ce'),
+        muted: muted ?? (isDarkMode ? '#a4a0af' : '#65616f')
+      }}
+      previous={keyboard.hasPrevious ? keyboard.focusPrevious : undefined}
+      next={keyboard.hasNext ? keyboard.focusNext : undefined}
+      dismiss={keyboard.dismiss}
+    />
   );
 }
 function KeyboardRoot({ children, enabled = true, toolbar = true, keyboardVerticalOffset, doneLabel = 'Done', style }: NKeyboardProps) {
@@ -65,11 +69,14 @@ function KeyboardRoot({ children, enabled = true, toolbar = true, keyboardVertic
         enabled={enabled}
         offset={keyboardVerticalOffset}
         style={style}
-        toolbar={toolbar ? <KeyboardToolbar label={doneLabel} /> : null}>
+        toolbar={toolbar ? <KeyboardToolbar label={doneLabel} /> : null}
+      >
         {children}
       </KeyboardHost>
     </KeyboardContext.Provider>
   );
 }
 /** A screen-scoped keyboard controller. Exported through the shared /ui entry. */
-export const NKeyboard = /* @__PURE__ */ Object.assign(KeyboardRoot, { dismiss: dismissKeyboard });
+export const NKeyboard = /* @__PURE__ */ Object.assign(KeyboardRoot, {
+  dismiss: dismissKeyboard
+});

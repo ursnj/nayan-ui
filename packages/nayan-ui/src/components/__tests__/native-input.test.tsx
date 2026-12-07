@@ -1,5 +1,5 @@
 import { act, forwardRef, useImperativeHandle, useRef } from 'react';
-import type { TextStyle, ViewProps } from 'react-native';
+import type { TextInputProps, TextStyle, ViewProps } from 'react-native';
 import { afterAll, expect, mock, test } from 'bun:test';
 import { installDom } from '../../__tests__/dom';
 import type { ComponentDocument } from '../ComponentDocument';
@@ -15,6 +15,8 @@ let inputProps: {
   style: TextStyle;
   caretHidden?: boolean;
   selectionColor?: string;
+  returnKeyType?: TextInputProps['returnKeyType'];
+  submitBehavior?: TextInputProps['submitBehavior'];
   onSubmitEditing?: () => void;
   onChangeText: (value: string) => void;
   onFocus: () => void;
@@ -22,7 +24,6 @@ let inputProps: {
   onSelectionChange?: () => void;
 };
 const dismissKeyboard = mock(() => {});
-const blurInput = mock(() => {});
 let backHandler: (() => boolean | null | undefined) | undefined;
 const write = mock((_props: { text: string }) => {});
 let nativeRenders = 0;
@@ -35,7 +36,6 @@ const TextInput = forwardRef((props: typeof inputProps, ref) => {
   const input = useRef<HTMLInputElement>(null);
 
   useImperativeHandle(ref, () => ({
-    blur: blurInput,
     setNativeProps: (next: { text: string }) => {
       write(next);
       input.current!.value = next.text;
@@ -144,9 +144,9 @@ test('Rust IME acknowledgements preserve the native composition buffer and exter
     expect(native.value).toBe('987');
     await act(() => inputProps.onBlur());
     expect(dispatch).not.toHaveBeenCalled();
-    blurInput.mockClear();
-    inputProps.onSubmitEditing?.();
-    expect(blurInput).toHaveBeenCalledTimes(1);
+    expect(inputProps.returnKeyType).toBe('done');
+    expect(inputProps.submitBehavior).toBe('blurAndSubmit');
+    expect(inputProps.onSubmitEditing).toBeUndefined();
   } finally {
     await act(async () => root.unmount());
   }

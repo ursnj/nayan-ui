@@ -367,6 +367,9 @@ const NativeTextField = memo(
     const nativeValue = useRef(initial);
     const editor = node.editor;
     const [left, top, width, height] = editor?.rect ?? node.rect;
+    const returnKeyType = (editor?.returnKeyType as TextInputProps['returnKeyType']) ?? (node.multiline ? 'default' : last ? 'done' : 'next');
+    const advanceFocus = returnKeyType === 'next';
+    const insertsNewline = node.multiline && returnKeyType === 'default';
     useEffect(() => (input.current ? bind(node.id, input.current) : undefined), [bind, node.id]);
 
     useEffect(() => {
@@ -428,14 +431,14 @@ const NativeTextField = memo(
             includeFontPadding: false
           }}
           underlineColorAndroid="transparent"
-          returnKeyType={(editor?.returnKeyType as TextInputProps['returnKeyType']) ?? (node.multiline ? 'default' : last ? 'done' : 'next')}
-          submitBehavior={node.multiline ? 'newline' : 'submit'}
+          returnKeyType={returnKeyType}
+          submitBehavior={insertsNewline ? 'newline' : advanceFocus ? 'submit' : 'blurAndSubmit'}
           onSubmitEditing={
-            node.multiline
-              ? undefined
-              : () => {
+            advanceFocus
+              ? () => {
                   if (!onSubmit()) input.current?.blur();
                 }
+              : undefined
           }
           onFocus={() => {
             if (!blocked && !node.disabled && !node.readOnly) onFocus(node.id);

@@ -8,8 +8,12 @@ export function PageHost({
   children,
   keyboard,
   style
-}: PropsWithChildren<{ keyboard: boolean; fillViewport?: boolean; style?: ViewStyle }>) {
+}: PropsWithChildren<{
+  keyboard: boolean | 'toolbar';
+  fillViewport?: boolean;
+  style?: ViewStyle;
+}>) {
   const scope = useContext(KeyboardContext);
   const content = <NSafeAreaProvider style={[{ flex: 1, minHeight: 0 }, style]}>{children}</NSafeAreaProvider>;
-  return keyboard && !scope ? <NKeyboard toolbar={false}>{content}</NKeyboard> : content;
+  return keyboard && !scope ? <NKeyboard toolbar={keyboard === 'toolbar'}>{content}</NKeyboard> : content;
 }

@@ -12,19 +12,18 @@ type InputProps = {
   defaultValue: string;
   onFocus(): void;
   onBlur(): void;
-  onSubmitEditing?(): void;
+  submitBehavior: string;
   pointerEvents: string;
+  style: { left: number; top: number; width: number; height: number };
 };
 const inputs = new Map<string, InputProps>();
-type KeyboardTestEvent = { endCoordinates: { height: number; screenY?: number } };
+type KeyboardTestEvent = { endCoordinates: { height: number; screenY: number; screenX: number; width: number } };
 const events = new Map<string, (event: KeyboardTestEvent) => void>();
 let platform = 'ios';
-let avoiding: { behavior?: string; enabled: boolean; keyboardVerticalOffset: number; style: { paddingBottom: number } };
 const dismiss = mock(() => {});
-const animate = mock(() => {});
 let hostHeight = 640;
-let hostLayout: (() => void) | undefined;
-const Box = forwardRef(({ children, onLayout }: { children?: ReactNode; onLayout?: () => void }, ref) => {
+let hostLayout: ((event: { nativeEvent: { layout: { height: number } } }) => void) | undefined;
+const Box = forwardRef(({ children, onLayout }: { children?: ReactNode; onLayout?: typeof hostLayout }, ref) => {
   if (onLayout) hostLayout = onLayout;
   useImperativeHandle(ref, () => ({
     measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => callback(0, 96, 360, hostHeight)
@@ -33,10 +32,10 @@ const Box = forwardRef(({ children, onLayout }: { children?: ReactNode; onLayout
 });
 mock.module('react-native', () => ({
   View: Box,
-  KeyboardAvoidingView: (props: typeof avoiding & { children?: ReactNode }) => {
-    avoiding = props;
-    return <div>{props.children}</div>;
-  },
+  Pressable: Box,
+  Text: Box,
+  UIManager: {},
+  requireNativeComponent: () => Box,
   Dimensions: { get: () => ({ height: 800 }) },
   Platform: {
     get OS() {
@@ -46,8 +45,6 @@ mock.module('react-native', () => ({
   Keyboard: {
     dismiss,
     metrics: () => undefined,
-    isVisible: () => true,
-    scheduleLayoutAnimation: animate,
     addListener: (name: string, callback: (event: KeyboardTestEvent) => void) => {
       events.set(name, callback);
       return {
@@ -86,7 +83,7 @@ mock.module('react-native', () => ({
 mock.module('../../native/surface/DocumentSurface', () => ({ DocumentSurface: () => null }));
 const dom = installDom();
 const { createRoot } = await import('react-dom/client');
-const { KeyboardHost } = await import('../KeyboardHost');
+const { KeyboardViewport } = await import('../KeyboardHost');
 const { ComponentHost } = await import('../ComponentHost');
 afterAll(() => dom.cleanup());
 
@@ -107,60 +104,52 @@ const field = (id: string): ComponentSemantic => ({
   max: 100,
   step: 1
 });
+const editor: NonNullable<ComponentSemantic['editor']> = {
+  color: '#000000',
+  placeholderColor: '#777777',
+  placeholder: '',
+  fontSize: 16,
+  fontWeight: '400',
+  lineHeight: 24,
+  padding: [10, 12, 10, 12],
+  textAlign: 'left'
+};
 
-test('OS transitions update state, animate iOS layout once, and Android relies on resize', async () => {
-  const root = createRoot(document.createElement('div'));
+test('older builds measure keyboard overlap and account for Android window resize', async () => {
+  const container = document.createElement('div');
+  const root = createRoot(container);
   const controller = new KeyboardStore(dismiss);
+  const render = (offset?: number) =>
+    act(() => root.render(<KeyboardViewport controller={controller} offset={offset} content={({ inset, height }) => `${inset}/${height}`} />));
+  const layout = () => hostLayout?.({ nativeEvent: { layout: { height: hostHeight } } });
+  const frame = (event: string, screenY: number, height: number) =>
+    events.get(event)!({ endCoordinates: { screenY, height, screenX: 0, width: 360 } });
   try {
-    await act(async () =>
-      root.render(
-        <KeyboardHost controller={controller} enabled offset={64} toolbar={null}>
-          <div />
-        </KeyboardHost>
-      )
-    );
-    expect(avoiding.behavior).toBe('padding');
-    expect(avoiding.keyboardVerticalOffset).toBe(64);
-    await act(async () =>
-      root.render(
-        <KeyboardHost controller={controller} enabled toolbar={null}>
-          <div />
-        </KeyboardHost>
-      )
-    );
-    await act(async () => hostLayout?.());
-    expect(avoiding.keyboardVerticalOffset).toBe(96);
-    await act(async () => events.get('keyboardWillShow')!({ endCoordinates: { height: 320 } }));
+    await render(64);
+    await act(() => frame('keyboardWillChangeFrame', 480, 320));
     expect(controller.getSnapshot()).toMatchObject({ visible: true, height: 320 });
-    expect(animate).toHaveBeenCalledTimes(1);
-    await act(async () => events.get('keyboardWillHide')!({ endCoordinates: { height: 0 } }));
+    expect(container.textContent).toBe('224/640');
+    await render();
+    await act(() => frame('keyboardWillChangeFrame', 480, 320));
+    expect(container.textContent).toBe('256/640');
+    await act(() => frame('keyboardWillHide', 800, 0));
     expect(controller.getSnapshot()).toMatchObject({ visible: false, height: 0 });
-    await act(async () => events.get('keyboardWillChangeFrame')!({ endCoordinates: { screenY: 800, height: 320 } }));
+    await act(() => frame('keyboardWillChangeFrame', 200, 320));
     expect(controller.getSnapshot()).toMatchObject({ visible: false, height: 0 });
-    await act(async () => root.unmount());
-    expect(events.size).toBe(0);
     platform = 'android';
-    const android = createRoot(document.createElement('div'));
-    await act(async () =>
-      android.render(
-        <KeyboardHost controller={controller} enabled offset={0} toolbar={null}>
-          <div />
-        </KeyboardHost>
-      )
-    );
-    expect(avoiding.behavior).toBeUndefined();
-    expect(events.has('keyboardDidShow')).toBe(true);
-    await act(async () => events.get('keyboardDidShow')!({ endCoordinates: { height: 300, screenY: 500 } }));
-    expect(avoiding.style.paddingBottom).toBe(236);
-    // Android may already have resized the window. Account only for real overlap.
+    await render();
+    await render(0);
+    await act(() => frame('keyboardDidShow', 500, 300));
+    expect(container.textContent).toBe('140/640');
     hostHeight = 404;
-    await act(async () => hostLayout?.());
-    expect(avoiding.style.paddingBottom).toBe(0);
-    hostHeight = 640;
-    await act(async () => android.unmount());
+    await act(layout);
+    expect(container.textContent).toBe('0/404');
   } finally {
+    await act(() => root.unmount());
     platform = 'ios';
+    hostHeight = 640;
   }
+  expect(events.size).toBe(0);
 });
 
 test('autofocus is retained when it arrives before the keyboard group registers', async () => {
@@ -169,20 +158,7 @@ test('autofocus is retained when it arrives before the keyboard group registers'
   const root = createRoot(container);
   const controller = new KeyboardStore(dismiss);
   const handle = { request: () => {}, dispatch: () => {} } as unknown as ComponentDocument;
-  const first = {
-    ...field('first'),
-    editor: {
-      color: '#000000',
-      placeholderColor: '#777777',
-      placeholder: '',
-      fontSize: 16,
-      fontWeight: '400',
-      lineHeight: 24,
-      padding: [10, 12, 10, 12] as [number, number, number, number],
-      textAlign: 'left' as const,
-      autoFocus: true
-    }
-  };
+  const first = { ...field('first'), editor: { ...editor, autoFocus: true } };
   try {
     await act(async () =>
       root.render(
@@ -220,12 +196,13 @@ test('Next reveals an offscreen field before focusing it, and scrolling preserve
     );
   };
   try {
-    await render([field('name')]);
+    await render([{ ...field('name'), rect: [10, 20, 200, 48], editor: { ...editor, rect: [14, 24, 192, 40] } }]);
     await act(async () => (container.querySelector('input') as HTMLInputElement).focus());
     expect(controller.getSnapshot().focusedInput).toBe('name');
     await render([]);
     expect(container.querySelectorAll('input').length).toBe(1);
     expect(inputs.get('name')?.pointerEvents).toBe('none');
+    expect(inputs.get('name')?.style).toMatchObject({ left: 4, top: 4, width: 192, height: 40 });
     expect(document.activeElement).toBe(container.querySelector('input'));
     await act(async () => {
       expect(controller.focusNext()).toBe(true);
@@ -234,8 +211,7 @@ test('Next reveals an offscreen field before focusing it, and scrolling preserve
     await render([field('about')]);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('about');
     expect(controller.getSnapshot().focusedInput).toBe('about');
-    await act(async () => inputs.get('about')?.onSubmitEditing?.());
-    expect(dismiss).toHaveBeenCalled();
+    expect(inputs.get('about')?.submitBehavior).toBe('blurAndSubmit');
   } finally {
     await act(async () => root.unmount());
     container.remove();

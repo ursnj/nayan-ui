@@ -23,6 +23,7 @@
     "src/components/BlurHost.tsx",
     "src/components/IconHost.tsx",
     "src/components/KeyboardHost.tsx",
+    "src/components/PresentationHost.tsx",
     "src/components/NInput.ts",
     "src/components/NTextarea.ts",
     "src/components/NSelect.ts"
