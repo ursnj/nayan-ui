@@ -306,7 +306,7 @@ function GameSurface(props: GameViewProps) {
     };
     let overlay: { source: RenderSource; regions: Float32Array } | null = null;
     // The backdrop last sent, and its update count then: sent again only when it changes.
-    let backdrop: { source: RenderSource; updates: number; regions: Float32Array } | null = null;
+    let backdrop: { source: RenderSource; updates: number | undefined; regions: Float32Array } | null = null;
     let last = 0;
     let frames = 0;
     let fpsStart = 0;
@@ -428,6 +428,9 @@ function GameSurface(props: GameViewProps) {
       }
       // A published frame's camera is known at once (picking needs it), whether or not it's presented yet.
       if (rendered === 1 || (threaded && rendered === 0)) source.setView?.(viewProj, width, height);
+      // A recreated native surface reports no presented frames. It also loses its cached
+      // backdrop, even when navigation retains this GameView and its world.
+      if (threaded && rendered === 0 && backdrop) backdrop.updates = undefined;
       if (rendered === 1) shown = true;
       else if (rendered < 0 && errors++ < 3) report(new Error(native.renderError() || 'rendering failed'));
 

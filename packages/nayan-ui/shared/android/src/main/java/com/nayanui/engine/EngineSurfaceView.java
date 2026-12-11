@@ -139,7 +139,7 @@ public class EngineSurfaceView extends SurfaceView implements SurfaceHolder.Call
 
   private void attach() {
     if (surfaceId >= 0 && surface != null && surface.isValid() && width > 0 && height > 0) {
-      nativeAttach(surfaceId, surface, width, height);
+      nativeAttach(surfaceId, surface, width, height, false);
       requestFrameRate();
       if (drawingId >= 0) nativeDrawingInvalidate(drawingId);
       startDrawing();
@@ -167,7 +167,7 @@ public class EngineSurfaceView extends SurfaceView implements SurfaceHolder.Call
     // Wait for the renderer before Android destroys the surface. Keep the id so a screen covered by
     // another route can attach a new surface when it comes back from the back stack.
     if (surfaceId >= 0) {
-      nativeDetach(surfaceId);
+      nativeSuspend(surfaceId);
     }
     releaseSurface();
   }
@@ -320,9 +320,10 @@ public class EngineSurfaceView extends SurfaceView implements SurfaceHolder.Call
   static native byte[] nativeDrawingEvent(int drawing);
   static native void nativeDrawingInvalidate(int drawing);
 
-  static native boolean nativeAttach(int surfaceId, Surface surface, int width, int height);
+  static native boolean nativeAttach(int surfaceId, Surface surface, int width, int height, boolean component);
 
   static native void nativeDetach(int surfaceId);
+  private static native void nativeSuspend(int surfaceId);
 
   private static native void nativeVsync(int surfaceId, long frameTimeNanos);
 }

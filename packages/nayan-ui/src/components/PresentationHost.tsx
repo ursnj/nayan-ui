@@ -15,7 +15,7 @@ import { KEYBOARD_TOOLBAR_HEIGHT, KeyboardStore } from './keyboardStore';
 import { KeyboardToolbar } from './NKeyboard';
 import { NToastHost } from './NToastHost';
 import type { PresentationHostProps } from './PresentationTypes';
-import { KeyboardContext, PresentationGestureContext } from './theme/contexts';
+import { KeyboardContext, KeyboardToolbarContext, PresentationGestureContext } from './theme/contexts';
 import { ToastHostOwnershipContext } from './ThemeServices';
 
 export const usePresentationSize = useWindowDimensions;
@@ -295,7 +295,9 @@ export function PresentationHost({
         </View>
       )}
       <PresentationGestureContext.Provider value={gestures}>
-        <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+        <KeyboardToolbarContext.Provider value={sheet && keyboardToolbar}>
+          <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+        </KeyboardToolbarContext.Provider>
       </PresentationGestureContext.Provider>
     </Animated.View>
   );

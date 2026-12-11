@@ -46,6 +46,7 @@ const TextInput = forwardRef((props: typeof inputProps, ref) => {
 });
 
 mock.module('react-native', () => ({
+  Platform: { OS: 'ios' },
   View: forwardRef((props: ViewProps, ref) => {
     useImperativeHandle(ref, () => ({
       measureInWindow: (callback: (x: number, y: number) => void) => callback(surfacePosition.x, surfacePosition.y)

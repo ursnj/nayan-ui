@@ -383,10 +383,18 @@ void engine_render_mesh(uint32_t mesh, const float *vertices, size_t vertex_coun
 // on iOS) at width x height pixels. `window` must stay valid until engine_render_detach returns.
 // Returns 1, or 0 on failure (see engine_render_error).
 int32_t engine_render_attach(int32_t surface, void *window, uint32_t width, uint32_t height);
+#ifdef __ANDROID__
+int32_t engine_render_attach_component(int32_t surface, void *window, uint32_t width, uint32_t height);
+#endif
 // Builds the GPU device and pipelines on a background thread before any surface exists, so the first
 // engine_render_attach doesn't (it waits for a warm-up in progress). Returns at once; repeat calls do nothing.
 void engine_render_warm_up(void);
 void engine_render_detach(int32_t surface);
+// On Android, release a window that will be replaced while its view remains mounted. The window
+// may be released after this returns. The backdrop is retained until another attach or detach.
+#ifdef __ANDROID__
+void engine_render_suspend(int32_t surface);
+#endif
 // Draws a frame. `frame`: ENGINE_FRAME_LEN doubles (layout in native/games/rust/render/game_gpu.rs, Frame::from_slice).
 // Instance buffers hold `capacity` instances (regions may be NULL); `ranges` as engine_world_ranges.
 // Returns 1 (drawn; out_view_proj gets 16 floats), 0 (surface not ready / frame skipped), -1 (error).

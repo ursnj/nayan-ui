@@ -5,6 +5,7 @@ import {
   type GestureResponderEvent,
   Keyboard,
   Linking,
+  Platform,
   TextInput,
   type TextInputProps,
   type TextStyle,
@@ -15,7 +16,7 @@ import {
 } from 'react-native';
 import { DocumentSurface } from '../native/surface/DocumentSurface';
 import type { ComponentDocument } from './ComponentDocument';
-import { PresentationGestureContext } from './theme/contexts';
+import { KeyboardContext, KeyboardToolbarContext, PresentationGestureContext } from './theme/contexts';
 import type { ComponentSemantic, ComponentSnapshot } from './types';
 import { useKeyboardFields } from './useKeyboardFields';
 
@@ -43,6 +44,9 @@ export interface ComponentHostProps {
 /** Rust paints layout/chrome; platform text editors paint their own text, selection and caret. */
 export function ComponentHost({ active = true, document, snapshot, onSnapshot, style, onError, overlays, scrollableOverlays }: ComponentHostProps) {
   const surface = useRef<ComponentRef<typeof View>>(null);
+  const keyboard = useContext(KeyboardContext);
+  const drawableWidth = useRef(0);
+  const [drawableHeight, setDrawableHeight] = useState(0);
   const fields = useKeyboardFields(document, snapshot);
   const presentation = useContext(PresentationGestureContext);
   useEffect(
@@ -155,8 +159,16 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
     <View
       ref={surface}
       onAccessibilityEscape={hasPopup ? closePopup : undefined}
-      onLayout={() => {
+      onLayout={({ nativeEvent: { layout } }) => {
         surface.current?.measureInWindow((x, y) => document.setSurfaceOrigin(x, y));
+        const { width, height } = layout;
+        if (keyboard && width > 0 && height > 0 && document.setViewportHeight(height)) {
+          // A platform texture stretches its last buffer when its view resizes. Keep the
+          // drawable at the unoccluded size and give Rust the smaller scroll viewport.
+          const sameWidth = drawableWidth.current === width;
+          drawableWidth.current = width;
+          setDrawableHeight((previous) => (sameWidth ? Math.max(previous, height) : height));
+        }
         fields.reveal();
       }}
       style={{ flex: 1, minHeight: 200, overflow: 'hidden', ...style }}
@@ -196,6 +208,7 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
         onChange={(update) => {
           if (update.ui) onSnapshot(update.ui);
         }}
+        style={drawableHeight > 0 ? { flex: 0, flexShrink: 0, height: drawableHeight } : undefined}
       />
       <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}>
         {fields.nodes.map((node) => {
@@ -337,6 +350,9 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
   );
 }
 
+const numberPadTypes = new Set(['numeric', 'number-pad', 'decimal-pad', 'phone-pad', 'ascii-capable-number-pad']);
+const numberPadModes = new Set(['numeric', 'decimal', 'tel']);
+
 /** Keep the live native editor uncontrolled; apply only external value changes. */
 const NativeTextField = memo(
   function NativeTextField({
@@ -365,8 +381,15 @@ const NativeTextField = memo(
     const input = useRef<ComponentRef<typeof TextInput>>(null);
     const initial = useRef(String(node.value ?? '')).current;
     const nativeValue = useRef(initial);
+    const hasToolbar = useContext(KeyboardToolbarContext);
     const editor = node.editor;
     const [left, top, width, height] = editor?.rect ?? node.rect;
+    const keyboardType =
+      node.keyboardType ??
+      (node.inputType === 'tel' ? 'phone-pad' : node.inputType === 'email' ? 'email-address' : node.inputType === 'number' ? 'numeric' : 'default');
+    const inputMode = editor?.inputMode as TextInputProps['inputMode'];
+    // React Native adds its own accessory to iOS number pads for a custom return key.
+    const usesToolbar = Platform.OS === 'ios' && hasToolbar && (inputMode ? numberPadModes.has(inputMode) : numberPadTypes.has(keyboardType));
     const returnKeyType = (editor?.returnKeyType as TextInputProps['returnKeyType']) ?? (node.multiline ? 'default' : last ? 'done' : 'next');
     const advanceFocus = returnKeyType === 'next';
     const insertsNewline = node.multiline && returnKeyType === 'default';
@@ -392,16 +415,7 @@ const NativeTextField = memo(
           secureTextEntry={node.secret}
           multiline={node.multiline}
           maxLength={node.maxLength ?? undefined}
-          keyboardType={
-            node.keyboardType ??
-            (node.inputType === 'tel'
-              ? 'phone-pad'
-              : node.inputType === 'email'
-                ? 'email-address'
-                : node.inputType === 'number'
-                  ? 'numeric'
-                  : 'default')
-          }
+          keyboardType={keyboardType}
           defaultValue={initial}
           placeholder={editor?.placeholder}
           placeholderTextColor={editor?.placeholderColor}
@@ -409,7 +423,7 @@ const NativeTextField = memo(
           autoComplete={editor?.autoComplete as TextInputProps['autoComplete']}
           autoCorrect={editor?.autoCorrect}
           autoFocus={editor?.autoFocus && !blocked}
-          inputMode={editor?.inputMode as TextInputProps['inputMode']}
+          inputMode={inputMode}
           style={{
             position: 'absolute',
             left: left - node.rect[0],
@@ -431,7 +445,7 @@ const NativeTextField = memo(
             includeFontPadding: false
           }}
           underlineColorAndroid="transparent"
-          returnKeyType={returnKeyType}
+          returnKeyType={usesToolbar ? 'default' : returnKeyType}
           submitBehavior={insertsNewline ? 'newline' : advanceFocus ? 'submit' : 'blurAndSubmit'}
           onSubmitEditing={
             advanceFocus

@@ -8,6 +8,8 @@ use std::sync::{
 const CACHE_BYTES: usize = 32 * 1024 * 1024;
 const RETAINED_IMAGE_BYTES: usize = 24 * 1024 * 1024;
 const MAX_RETAINED_IMAGES: usize = 64;
+const MAX_PREVIEWS: usize = 32;
+const PREVIEW_EDGE: u32 = 160;
 static NEXT_REQUEST: AtomicU64 = AtomicU64::new(1);
 struct CachedImage {
     image: Arc<Image>,
@@ -82,18 +84,73 @@ struct Resource {
 }
 
 impl Resource {
+    fn cacheable(&self) -> bool {
+        matches!(self.policy.as_str(), "memory" | "memory-disk") && self.source["cache"] != "reload"
+    }
+
     fn retained_bytes(&self) -> Option<usize> {
         let State::Ready(image, texture) = &self.state else {
             return None;
         };
         let textures = usize::from(texture.is_some()) + usize::from(self.mask.is_some());
         let bytes = image.rgba.len() * (1 + textures);
-        (textures > 0
-            && bytes <= RETAINED_IMAGE_BYTES
-            && matches!(self.policy.as_str(), "memory" | "memory-disk")
-            && self.source["cache"] != "reload")
-            .then_some(bytes)
+        (textures > 0 && bytes <= RETAINED_IMAGE_BYTES && self.cacheable()).then_some(bytes)
     }
+}
+
+struct Preview {
+    image: Image,
+    texture: Option<egui::TextureHandle>,
+    last_painted: u64,
+}
+
+impl Preview {
+    fn from_resource(resource: &Resource) -> Option<Self> {
+        let State::Ready(image, Some(_)) = &resource.state else {
+            return None;
+        };
+        if !resource.cacheable() || image.width == 0 || image.height == 0 {
+            return None;
+        }
+        let longest = image.width.max(image.height);
+        let extent = |side: u32| (u64::from(side) * u64::from(PREVIEW_EDGE.min(longest)) / u64::from(longest)).max(1) as u32;
+        let (width, height) = (extent(image.width), extent(image.height));
+        let mut rgba = Vec::with_capacity((width * height * 4) as usize);
+        for y in 0..height {
+            let source_y = u64::from(y) * u64::from(image.height) / u64::from(height);
+            for x in 0..width {
+                let source_x = u64::from(x) * u64::from(image.width) / u64::from(width);
+                let pixel = usize::try_from(source_y * u64::from(image.width) + source_x).ok()?;
+                rgba.extend_from_slice(image.rgba.chunks_exact(4).nth(pixel)?);
+            }
+        }
+        Some(Self {
+            image: Image {
+                source_size: image.source_size,
+                width,
+                height,
+                rgba,
+            },
+            texture: None,
+            last_painted: resource.last_painted,
+        })
+    }
+}
+
+fn retain_preview(previews: &mut HashMap<String, Preview>, resource: &Resource) {
+    let Some(preview) = Preview::from_resource(resource) else {
+        return;
+    };
+    if previews.len() >= MAX_PREVIEWS
+        && !previews.contains_key(&resource.cache_key)
+        && let Some((key, oldest)) = previews.iter().min_by_key(|(_, entry)| entry.last_painted)
+    {
+        if oldest.last_painted > preview.last_painted {
+            return;
+        }
+        previews.remove(&key.clone());
+    }
+    previews.insert(resource.cache_key.clone(), preview);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -207,6 +264,7 @@ pub(super) struct ImageEvent {
 #[derive(Default)]
 pub(super) struct Images {
     resources: HashMap<String, Resource>,
+    previews: HashMap<String, Preview>,
     widgets: HashMap<String, Widget>,
     events: Vec<ImageEvent>,
     references_changed: bool,
@@ -434,6 +492,9 @@ impl Images {
             self.request_revision = self.request_revision.wrapping_add(1);
         }
         resource.state = if let Some(image) = image {
+            if resource.source["cache"] == "reload" {
+                self.previews.remove(&resource.cache_key);
+            }
             if matches!(resource.policy.as_str(), "memory" | "memory-disk") {
                 if let Ok(mut cache) = CACHE.lock() {
                     cache.insert(resource.cache_key.clone(), image.clone(), resource.policy == "memory-disk");
@@ -448,6 +509,9 @@ impl Images {
     }
     /// Decoded pixels stay; each image uploads again the next time it is painted.
     pub fn forget_textures(&mut self) {
+        for preview in self.previews.values_mut() {
+            preview.texture = None;
+        }
         for resource in self.resources.values_mut() {
             resource.mask = None;
             if let State::Ready(_, texture) = &mut resource.state {
@@ -512,6 +576,7 @@ impl Images {
         let mut retained_count = 0;
         let mut retained_bytes = 0;
         let revision = &mut self.request_revision;
+        let previews = &mut self.previews;
         self.resources.retain(|key, resource| {
             if used.contains(key.as_str()) {
                 return true;
@@ -526,6 +591,7 @@ impl Images {
             if resource.started && matches!(resource.state, State::Pending) {
                 *revision = revision.wrapping_add(1);
             }
+            retain_preview(previews, resource);
             false
         });
         if retained_bytes > RETAINED_IMAGE_BYTES || retained_count > MAX_RETAINED_IMAGES {
@@ -540,7 +606,9 @@ impl Images {
                 if retained_bytes <= RETAINED_IMAGE_BYTES && retained_count <= MAX_RETAINED_IMAGES {
                     break;
                 }
-                self.resources.remove(&key);
+                if let Some(resource) = self.resources.remove(&key) {
+                    retain_preview(&mut self.previews, &resource);
+                }
                 retained_bytes -= bytes;
                 retained_count -= 1;
             }
@@ -590,6 +658,14 @@ impl Images {
             })
         });
         let tint = node.props["tintColor"].as_str().and_then(theme::parse_color);
+        let preview = if status == "loading" && chosen.is_none() && tint.is_none() {
+            widget
+                .and_then(|w| self.resources.get(w.primary.as_ref()?))
+                .filter(|resource| resource.cacheable())
+                .and_then(|resource| self.previews.get_mut(&resource.cache_key))
+        } else {
+            None
+        };
         let tinted = tint.is_some();
         let image = chosen.and_then(|key| self.resources.get_mut(key)).and_then(|r| match &mut r.state {
             State::Ready(image, texture) => {
@@ -613,6 +689,21 @@ impl Images {
                 Some((texture.id(), image.width as f32, image.height as f32))
             }
             _ => None,
+        });
+        // Returning rows can paint immediately while the full-resolution image is restored.
+        let image = image.or_else(|| {
+            let preview = preview?;
+            self.paint_clock += 1;
+            preview.last_painted = self.paint_clock;
+            let Image { width, height, rgba, .. } = &preview.image;
+            let texture = preview.texture.get_or_insert_with(|| {
+                ui.ctx().load_texture(
+                    "ui-image-preview",
+                    egui::ColorImage::from_rgba_unmultiplied([*width as usize, *height as usize], rgba),
+                    egui::TextureOptions::LINEAR,
+                )
+            });
+            Some((texture.id(), *width as f32, *height as f32))
         });
         if let Some(color) = style.background {
             ui.painter().rect_filled(rect, style.corner_radius(), color);
@@ -836,11 +927,7 @@ mod tests {
     }
     #[test]
     fn remounted_list_images_reuse_the_uploaded_texture_when_cached() {
-        for (policy, directive, retained) in [
-            ("memory-disk", "default", true),
-            ("none", "default", false),
-            ("memory", "reload", false),
-        ] {
+        for (policy, directive, retained) in [("memory-disk", "default", true), ("none", "default", false), ("memory", "reload", false)] {
             let mut doc = ComponentDocument::default();
             let mut nodes = tree(
                 "",
@@ -880,6 +967,44 @@ mod tests {
             assert_eq!(doc.images.requests().is_empty(), retained);
             assert_eq!(doc.images.widgets["remounted-image"].status, if retained { "loaded" } else { "loading" });
         }
+    }
+    #[test]
+    fn remounted_image_paints_a_bounded_preview_while_its_full_texture_loads() {
+        let mut doc = ComponentDocument::default();
+        let nodes = tree("large-remounted-photo", json!({"cachePolicy":"memory-disk","width":64,"height":64}));
+        doc.set_tree(&json!(nodes)).unwrap();
+        doc.frame(400., 600., 1.).drop_without_applying_deltas();
+        let request = doc.images.requests()[0]["request"].as_u64().unwrap();
+        // This photo exceeds the combined decoded and GPU retention budget.
+        let image = Arc::new(Image {
+            source_size: None,
+            width: 2048,
+            height: 1600,
+            rgba: vec![255; 2048 * 1600 * 4],
+        });
+        doc.images.complete(request, Some(image), None);
+        doc.frame(400., 600., 1.).drop_without_applying_deltas();
+        let key = doc.images.widgets["image"].primary.as_ref().unwrap();
+        let cache_key = doc.images.resources[key].cache_key.clone();
+        {
+            let mut cache = CACHE.lock().unwrap();
+            if let Some(entry) = cache.items.remove(&cache_key) {
+                cache.bytes -= entry.image.rgba.len();
+            }
+        }
+        doc.set_tree(&json!([])).unwrap();
+        let preview = &doc.images.previews[&cache_key];
+        assert_eq!([preview.image.width, preview.image.height], [PREVIEW_EDGE, 125]);
+        assert!(preview.texture.is_none());
+
+        doc.set_tree(&json!(nodes)).unwrap();
+        doc.frame(400., 600., 1.).drop_without_applying_deltas();
+        assert_eq!(doc.images.widgets["image"].status, "loading");
+        assert!(doc.images.previews[&cache_key].texture.is_some());
+        let request = doc.images.requests()[0]["request"].as_u64().unwrap();
+        doc.images.complete(request, Some(pixels()), None);
+        doc.frame(400., 600., 1.).drop_without_applying_deltas();
+        assert_eq!(doc.images.widgets["image"].status, "loaded");
     }
     #[test]
     fn image_fit_crops_cover_centers_contain_and_preserves_none_pixels() {

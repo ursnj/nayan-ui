@@ -28,6 +28,7 @@ let host: { document: unknown; active?: boolean };
 const dispatched: Record<string, unknown>[] = [];
 mock.module('../themeSystemBars', () => ({ useThemeSystemBars() {} }));
 mock.module('../PageHost', () => ({ PageHost: ({ children }: PropsWithChildren) => children }));
+mock.module('../PatternHost', () => ({ PatternHost: () => null }));
 
 mock.module('../../native/prepare', () => ({ prepareEngine: async () => {} }));
 

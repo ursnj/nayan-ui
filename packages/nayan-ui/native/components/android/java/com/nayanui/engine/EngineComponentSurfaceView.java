@@ -87,7 +87,7 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
     if (surfaceId < 0 || surface == null || !surface.isValid() || getWidth() == 0 || getHeight() == 0) return;
     Surface window = surface;
     int id = surfaceId, width = getWidth(), height = getHeight();
-    RENDERER.execute(() -> EngineSurfaceView.nativeAttach(id, window, width, height));
+    RENDERER.execute(() -> EngineSurfaceView.nativeAttach(id, window, width, height, true));
     start();
   }
   private void start() {

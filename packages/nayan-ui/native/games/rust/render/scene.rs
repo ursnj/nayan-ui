@@ -5,9 +5,23 @@ use std::sync::{Arc, Mutex};
 
 use super::{Frame, SurfaceTarget, gpu, set_error, state};
 
-pub(super) fn forget_layers(id: i32) {
+pub(super) fn forget_layers(id: i32, keep_backdrop: bool) {
     overlays().remove(&id);
-    backdrops().remove(&id);
+    if !keep_backdrop {
+        backdrops().remove(&id);
+    }
+}
+
+/// Restores the consumed backdrop to the pending slot for the next target. A newer publish,
+/// including explicit removal, takes precedence over the backdrop currently drawn.
+#[cfg(any(target_os = "android", test))]
+pub(super) fn retain_backdrop(id: i32, take: impl FnOnce() -> Option<Overlay>) {
+    if let Some(slot) = backdrops().get_mut(&id)
+        && !slot.changed
+    {
+        slot.overlay = take();
+        slot.changed = slot.overlay.is_some();
+    }
 }
 
 /// Floats per vertex: position (3), normal (3), color (3), texture coordinates (2).
@@ -194,6 +208,33 @@ pub fn render(id: i32, frame: &Frame, instances: &Instances) -> Result<Option<[f
 mod tests {
 
     use super::*;
+
+    #[test]
+    fn suspended_surfaces_restore_the_latest_backdrop_and_release_it_on_detach() {
+        let id = 9012;
+        // The pending slot has already supplied the backdrop to the current target.
+        backdrops().insert(id, PendingOverlay::default());
+        retain_backdrop(id, || {
+            Some(Overlay {
+                count: 3,
+                ..Overlay::default()
+            })
+        });
+        forget_layers(id, true);
+        {
+            let pending = backdrops();
+            let restored = pending.get(&id).expect("backdrop awaiting the new target");
+            assert!(restored.changed);
+            assert_eq!(restored.overlay.as_ref().map(|layer| layer.count), Some(3));
+        }
+
+        // A clear published before suspension must win over the previously drawn backdrop.
+        set_backdrop(id, None);
+        retain_backdrop(id, || panic!("a pending update already owns the slot"));
+        assert!(backdrops().get(&id).is_some_and(|slot| slot.changed && slot.overlay.is_none()));
+        forget_layers(id, false);
+        assert!(!backdrops().contains_key(&id));
+    }
 
     #[test]
     fn setting_an_overlay_never_waits_for_a_frame_being_drawn() {

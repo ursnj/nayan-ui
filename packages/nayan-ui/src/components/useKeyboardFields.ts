@@ -4,6 +4,7 @@ import { KeyboardContext } from './theme/contexts';
 import type { ComponentSemantic, ComponentSnapshot } from './types';
 interface Editor {
   focus(): void;
+  blur(): void;
 }
 
 /** Platform editor refs only; Rust owns field eligibility, order and scrolling. */
@@ -22,16 +23,28 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
   const signature = JSON.stringify(ids);
   useEffect(
     () =>
-      controller?.register(group, (id) => {
-        if (document.isDisposed) return;
-        pending.current = id;
-        document.dispatch({ action: 'focusInput', id });
-        const editor = editors.current.get(id);
-        if (editor) {
+      controller?.register(
+        group,
+        (id) => {
+          if (document.isDisposed) return;
+          pending.current = id;
+          document.dispatch({ action: 'focusInput', id });
+          const editor = editors.current.get(id);
+          if (editor) {
+            pending.current = null;
+            editor.focus();
+          }
+        },
+        (requestedId) => {
+          const editorId = focusedEditor.current;
           pending.current = null;
-          editor.focus();
+          focusedEditor.current = null;
+          setFocused(null);
+          // A requested field can differ from the editor that still holds platform focus.
+          if (requestedId && requestedId !== editorId) editors.current.get(requestedId)?.blur();
+          if (editorId) editors.current.get(editorId)?.blur();
         }
-      }),
+      ),
     [controller, group, document]
   );
   useEffect(() => {
@@ -52,11 +65,11 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
     [controller, group]
   );
   const focus = useCallback(
-    (id: string) => {
+    (id: string, reveal = true) => {
       focusedEditor.current = id;
       setFocused(id);
       controller?.didFocus(group, id);
-      if (!document.isDisposed) document.dispatch({ action: 'focusInput', id });
+      if (!document.isDisposed) document.dispatch({ action: reveal ? 'focusInput' : 'focus', id });
     },
     [controller, document, group]
   );

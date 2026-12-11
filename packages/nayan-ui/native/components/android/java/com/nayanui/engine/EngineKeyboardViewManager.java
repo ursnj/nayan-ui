@@ -17,6 +17,8 @@ public final class EngineKeyboardViewManager extends ReactViewManager {
   public void setEnabled(ReactViewGroup view, boolean enabled) { ((EngineKeyboardView) view).setKeyboardEnabled(enabled); }
   @ReactProp(name = "keyboardOffset", defaultFloat = -1f)
   public void setKeyboardOffset(ReactViewGroup view, float offset) { ((EngineKeyboardView) view).setKeyboardOffset(offset); }
+  @ReactProp(name = "keyboardDismissRequest", defaultInt = 0)
+  public void setKeyboardDismissRequest(ReactViewGroup view, int request) { ((EngineKeyboardView) view).setKeyboardDismissRequest(request); }
   @Override public Map<String, Object> getExportedCustomDirectEventTypeConstants() {
     return MapBuilder.of("topKeyboardFrame", MapBuilder.of("registrationName", "onKeyboardFrame"));
   }

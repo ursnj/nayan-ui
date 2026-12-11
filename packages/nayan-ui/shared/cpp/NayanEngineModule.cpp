@@ -1538,8 +1538,16 @@ namespace {
 std::mutex windowsMutex;
 std::unordered_map<int, ANativeWindow *> windows;
 
-void releaseWindow(int surface) {
-  engine_render_detach(surface); // the renderer stops using the window before it's released
+void detachWindow(int surface, bool keepBackdrop) {
+  if (keepBackdrop) {
+    engine_render_suspend(surface);
+    return;
+  }
+  engine_render_detach(surface);
+}
+
+void releaseWindow(int surface, bool keepBackdrop) {
+  detachWindow(surface, keepBackdrop); // the renderer stops using the window before it's released
   std::lock_guard<std::mutex> lock(windowsMutex);
   auto it = windows.find(surface);
   if (it != windows.end()) {
@@ -1550,7 +1558,7 @@ void releaseWindow(int surface) {
 } // namespace
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_nayanui_engine_EngineSurfaceView_nativeAttach(JNIEnv *env, jclass, jint surface, jobject javaSurface, jint width, jint height) {
+Java_com_nayanui_engine_EngineSurfaceView_nativeAttach(JNIEnv *env, jclass, jint surface, jobject javaSurface, jint width, jint height, jboolean component) {
   ANativeWindow *window = ANativeWindow_fromSurface(env, javaSurface);
   if (window == nullptr) {
     return JNI_FALSE;
@@ -1562,14 +1570,15 @@ Java_com_nayanui_engine_EngineSurfaceView_nativeAttach(JNIEnv *env, jclass, jint
       ANativeWindow_release(window); // same window: just a resize
       window = it->second;
     } else if (it != windows.end()) {
-      engine_render_detach(surface);
+      detachWindow(surface, true);
       ANativeWindow_release(it->second);
       it->second = window;
     } else {
       windows[surface] = window;
     }
   }
-  return engine_render_attach(surface, window, static_cast<uint32_t>(width), static_cast<uint32_t>(height)) == 1 ? JNI_TRUE : JNI_FALSE;
+  auto attach = component == JNI_TRUE ? engine_render_attach_component : engine_render_attach;
+  return attach(surface, window, static_cast<uint32_t>(width), static_cast<uint32_t>(height)) == 1 ? JNI_TRUE : JNI_FALSE;
 }
 
 /** EngineMicrophone's answer to micRequestPermission: resolves the promise and frees its token. */
@@ -1580,7 +1589,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineMicrophone_nativ
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineSurfaceView_nativeDetach(JNIEnv *, jclass, jint surface) {
-  releaseWindow(surface);
+  releaseWindow(surface, false);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineSurfaceView_nativeSuspend(JNIEnv *, jclass, jint surface) {
+  releaseWindow(surface, true);
 }
 
 /** Called by EngineSurfaceView's Choreographer once per display refresh while it's attached and visible. */

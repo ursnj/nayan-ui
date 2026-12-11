@@ -8,6 +8,7 @@ import { PageContentInsetsContext, PageContext } from '../theme/contexts';
 const Box = ({ children }: PropsWithChildren) => <div>{children}</div>;
 mock.module('../PageHost', () => ({ PageHost: Box }));
 mock.module('../ComponentsRoot', () => ({ ComponentsRoot: Box }));
+mock.module('../PatternHost', () => ({ PatternHost: Box }));
 mock.module('../NView', () => ({
   NView: ({ children, ...props }: PropsWithChildren<Record<string, unknown>>) => <div data-view={JSON.stringify(props)}>{children}</div>
 }));

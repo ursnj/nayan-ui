@@ -12,7 +12,10 @@ export class ComponentDocument implements DocumentSurface<ComponentSurfaceChange
   readonly id: number;
   private disposed = false;
   private origin = { x: 0, y: 0 };
+  private supportsViewportHeight = true;
   private treeCommand = '';
+  private treeNodeCount = 0;
+  private clearHoverBeforePresent = false;
   private controlledInputs = new Set<string>();
   private controlledEdits = false;
   private treeValues = new Map<string, unknown>();
@@ -20,6 +23,18 @@ export class ComponentDocument implements DocumentSurface<ComponentSurfaceChange
 
   setSurfaceOrigin(x: number, y: number) {
     this.origin = { x, y };
+  }
+
+  /** Change the scroll bounds without resizing the native drawable. */
+  setViewportHeight(height: number): boolean {
+    if (!this.supportsViewportHeight || this.disposed) return false;
+    try {
+      this.call({ op: 'componentViewport', height });
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== 'Unknown UI surface command') throw error;
+      this.supportsViewportHeight = false;
+    }
+    return this.supportsViewportHeight;
   }
 
   /** Query Rust scroll ancestry once when a presentation considers taking a drag. */
@@ -133,8 +148,10 @@ export class ComponentDocument implements DocumentSurface<ComponentSurfaceChange
   setTree(nodes: ComponentNode[]) {
     const controlled = new Set<string>();
     const values = new Map<string, unknown>();
+    let nodeCount = 0;
     const normalize = (nodes: ComponentNode[]): ComponentNode[] =>
       nodes.map((node) => {
+        nodeCount++;
         if (['NInput', 'NTextarea', 'NSearchField', 'NInputOtp'].includes(node.kind) && node.props.value !== undefined) {
           controlled.add(node.id);
           values.set(node.id, node.props.value);
@@ -169,7 +186,11 @@ export class ComponentDocument implements DocumentSurface<ComponentSurfaceChange
             : node.props,
         children: withoutEchoes(node.children)
       }));
-    if (!acknowledged || serialize(withoutEchoes(normalized)) !== this.treeCommand) this.call(command);
+    if (!acknowledged || serialize(withoutEchoes(normalized)) !== this.treeCommand) {
+      this.call(command);
+      this.clearHoverBeforePresent ||= nodeCount < this.treeNodeCount;
+      this.treeNodeCount = nodeCount;
+    }
     this.treeCommand = command;
     this.controlledInputs = controlled;
     this.treeValues = values;
@@ -258,6 +279,11 @@ export class ComponentDocument implements DocumentSurface<ComponentSurfaceChange
   }
 
   present(width: number, height: number, background: string, pixelRatio = 1) {
+    // The released web renderer still uses the previous layout's hover index on a tree rebuild.
+    if (this.clearHoverBeforePresent) {
+      this.dispatch({ action: 'pointer', gone: true });
+      this.clearHoverBeforePresent = false;
+    }
     const pixelWidth = Math.round(width * pixelRatio);
     const pixelHeight = Math.round(height * pixelRatio);
     if (NativeEngine?.componentPresent) {

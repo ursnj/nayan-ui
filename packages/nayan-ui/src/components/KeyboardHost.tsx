@@ -29,26 +29,34 @@ interface KeyboardFrame {
   height: number;
   viewportHeight?: number;
   duration?: number;
+  animating?: boolean;
+  toolbarVisible?: boolean;
 }
 interface KeyboardViewportProps {
   enabled?: boolean;
   offset?: number;
   style?: KeyboardHostStyle;
   controller?: KeyboardStore;
+  deferResize?: boolean;
   content(viewport: { inset: number; height: number; keyboardVisible: boolean }): ReactNode;
   dock?(viewport: { inset: number; height: number; keyboardVisible: boolean }): ReactNode;
 }
 const componentName = 'NayanEngineKeyboard';
-const NativeViewport = UIManager?.getViewManagerConfig?.(componentName)
+const nativeConfig = UIManager?.getViewManagerConfig?.(componentName) as { NativeProps?: { keyboardDismissRequest?: string } } | null | undefined;
+const supportsDismiss = Boolean(nativeConfig?.NativeProps?.keyboardDismissRequest);
+const NativeViewport = nativeConfig
   ? requireNativeComponent<
       ViewProps & {
         enabled: boolean;
         keyboardOffset: number;
+        keyboardDismissRequest?: number;
         onKeyboardFrame(event: { nativeEvent: KeyboardFrame }): void;
       }
     >(componentName)
   : null;
 const closed: KeyboardFrame = { inset: 0, height: 0 };
+// A hardware keyboard's shortcuts strip is shorter than the software keyboard.
+const softwareKeyboardVisible = (frame: KeyboardFrame) => frame.toolbarVisible ?? frame.height >= 80;
 const viewportStyle: ViewStyle = { flex: 1, minHeight: 0 };
 const dockStyle: ViewStyle = {
   position: 'absolute',
@@ -93,14 +101,21 @@ export function KeyboardToolbarHost({ label, colors, previous, next, dismiss }: 
 const fieldButtonStyle: ViewStyle = { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' };
 
 /** The native view follows the keyboard. React receives only the new layout bounds. */
-export function KeyboardViewport({ enabled = true, offset, style, controller, content, dock }: KeyboardViewportProps) {
+export function KeyboardViewport({ enabled = true, offset, style, controller, deferResize, content, dock }: KeyboardViewportProps) {
   const host = useRef<ComponentRef<typeof View>>(null);
   const [height, setHeight] = useState(0);
   const [frame, setFrame] = useState(closed);
+  const [settledFrame, setSettledFrame] = useState(closed);
   const current = useRef(closed);
-  const [dockVisible, setDockVisible] = useState(false);
-  const hideDock = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(hideDock.current), []);
+  const [legacyDockClosing, setLegacyDockClosing] = useState(false);
+  const legacyDockTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(legacyDockTimer.current), []);
+  const [dismissRequest, setDismissRequest] = useState(0);
+  const requestDismiss = useCallback(() => setDismissRequest((request) => request + 1), []);
+  useEffect(() => {
+    if (!enabled || !supportsDismiss) return;
+    return controller?.registerDismiss(requestDismiss);
+  }, [controller, enabled, requestDismiss]);
   const keyboard = useRef<{
     screenY: number;
     height: number;
@@ -112,20 +127,29 @@ export function KeyboardViewport({ enabled = true, offset, style, controller, co
     (next: KeyboardFrame) => {
       if (!enabled) return;
       const previous = current.current;
-      if (next.inset !== previous.inset || next.height !== previous.height || next.viewportHeight !== previous.viewportHeight) {
-        const wasOpen = previous.height > 0;
-        const isOpen = next.height > 0;
+      if (next.toolbarVisible !== undefined || softwareKeyboardVisible(next)) {
+        clearTimeout(legacyDockTimer.current);
+        setLegacyDockClosing(false);
+      } else if (softwareKeyboardVisible(previous) && next.duration) {
+        // Older native hosts report the end frame at the start of dismissal.
+        clearTimeout(legacyDockTimer.current);
+        setLegacyDockClosing(true);
+        legacyDockTimer.current = setTimeout(() => setLegacyDockClosing(false), next.duration);
+      }
+      if (
+        next.inset !== previous.inset ||
+        next.height !== previous.height ||
+        next.viewportHeight !== previous.viewportHeight ||
+        next.animating !== previous.animating ||
+        next.toolbarVisible !== previous.toolbarVisible
+      ) {
         current.current = next;
         setFrame(next);
-        if (wasOpen !== isOpen) {
-          clearTimeout(hideDock.current);
-          if (wasOpen && next.duration) hideDock.current = setTimeout(() => setDockVisible(false), next.duration);
-          else setDockVisible(isOpen);
-        }
+        if (deferResize && !next.animating) setSettledFrame(next);
       }
-      controller?.setKeyboard(next.height > 0, next.height);
+      controller?.setKeyboard(softwareKeyboardVisible(next), next.height);
     },
-    [enabled, controller]
+    [enabled, controller, deferResize]
   );
   const measureFallback = useCallback(() => {
     const metrics = keyboard.current;
@@ -144,8 +168,9 @@ export function KeyboardViewport({ enabled = true, offset, style, controller, co
     if (!enabled) {
       current.current = closed;
       setFrame(closed);
-      setDockVisible(false);
-      clearTimeout(hideDock.current);
+      setSettledFrame(closed);
+      clearTimeout(legacyDockTimer.current);
+      setLegacyDockClosing(false);
       controller?.setKeyboard(false, 0);
       return;
     }
@@ -157,10 +182,7 @@ export function KeyboardViewport({ enabled = true, offset, style, controller, co
     };
     const ios = Platform.OS === 'ios';
     const update = Keyboard.addListener(ios ? 'keyboardWillChangeFrame' : 'keyboardDidShow', (event) => {
-      keyboard.current = {
-        ...event.endCoordinates,
-        duration: event.duration
-      };
+      keyboard.current = { ...event.endCoordinates, duration: event.duration };
       measureFallback();
     });
     const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (event) => {
@@ -183,11 +205,12 @@ export function KeyboardViewport({ enabled = true, offset, style, controller, co
     };
   }, [enabled, controller, commit, measureFallback]);
 
-  const viewport = {
-    inset: enabled ? frame.inset : 0,
-    height: (enabled ? frame.viewportHeight : undefined) ?? height,
-    keyboardVisible: enabled && frame.height > 0
-  };
+  const geometry = (measured: KeyboardFrame) => ({
+    inset: enabled ? measured.inset : 0,
+    height: (enabled ? measured.viewportHeight : undefined) ?? height,
+    keyboardVisible: enabled && softwareKeyboardVisible(measured)
+  });
+  const viewport = geometry(frame);
   const onLayout: NonNullable<ViewProps['onLayout']> = (event) => {
     setHeight(event.nativeEvent.layout.height);
     if (!NativeViewport) measureFallback();
@@ -195,10 +218,10 @@ export function KeyboardViewport({ enabled = true, offset, style, controller, co
   const body = (
     <>
       <View collapsable={false} pointerEvents="box-none" style={viewportStyle}>
-        {content(viewport)}
+        {content(deferResize ? geometry(settledFrame) : viewport)}
       </View>
       <View collapsable={false} pointerEvents="box-none" style={NativeViewport ? dockStyle : [dockStyle, { bottom: viewport.inset }]}>
-        {dock?.({ ...viewport, keyboardVisible: enabled && dockVisible })}
+        {dock?.({ ...viewport, keyboardVisible: viewport.keyboardVisible || (enabled && legacyDockClosing) })}
       </View>
     </>
   );
@@ -208,6 +231,7 @@ export function KeyboardViewport({ enabled = true, offset, style, controller, co
       pointerEvents="box-none"
       enabled={enabled}
       keyboardOffset={offset ?? -1}
+      keyboardDismissRequest={supportsDismiss ? dismissRequest : undefined}
       style={[viewportStyle, style]}
       onLayout={onLayout}
       onKeyboardFrame={({ nativeEvent }) => commit(nativeEvent)}
@@ -228,6 +252,7 @@ export function KeyboardHost({ children, toolbar, controller, enabled, offset, s
       offset={offset}
       style={style}
       controller={controller}
+      deferResize
       content={({ inset, height, keyboardVisible }) => {
         const covered = inset + (keyboardVisible && toolbar ? KEYBOARD_TOOLBAR_HEIGHT : 0);
         // Use the measured viewport and its overlap as a pair. Android can resize the

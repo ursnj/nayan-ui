@@ -76,7 +76,7 @@ test('toast content keeps message text neutral and exposes status, action and di
     const message = all().find(
       (node) => node.kind === 'NText' && node.children.some((child) => child.props.text === 'Could not upload your image.')
     )!;
-    expect(message.props.className).toContain('text-foreground');
+    expect(message.props.className).toContain('text-overlay-foreground');
     expect(message.props.className).not.toContain('text-danger');
     expect(all().find((node) => node.kind === 'NIcon' && node.props.name === 'circle-x')?.props.className).toBe('text-danger');
     const retry = all().find((node) => node.props.accessibilityLabel === 'Retry')!;

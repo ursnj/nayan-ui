@@ -40,6 +40,11 @@ unsafe impl Send for NativeWindow {}
 
 struct State {
     gpu: Option<gpu::Gpu>,
+    // GLES UI and game submissions use separate contexts. They render on separate native threads.
+    #[cfg(target_os = "android")]
+    component_gpu: Option<gpu::Gpu>,
+    #[cfg(target_os = "android")]
+    component_targets: std::collections::BTreeSet<i32>,
     // WebGL adapters belong to one canvas. Other backends keep sharing the primary device.
     #[cfg(target_arch = "wasm32")]
     canvas_gpus: BTreeMap<i32, gpu::Gpu>,
@@ -63,7 +68,13 @@ impl State {
     fn target(&mut self, id: i32) -> Option<SurfaceTarget<'_>> {
         #[cfg(target_arch = "wasm32")]
         let gpu = self.canvas_gpus.get_mut(&id).or(self.gpu.as_mut())?;
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(target_os = "android")]
+        let gpu = if self.component_targets.contains(&id) {
+            self.component_gpu.as_mut()?
+        } else {
+            self.gpu.as_mut()?
+        };
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
         let gpu = self.gpu.as_mut()?;
         Some(SurfaceTarget {
             gpu,
@@ -76,6 +87,10 @@ impl State {
 
 static STATE: Mutex<State> = Mutex::new(State {
     gpu: None,
+    #[cfg(target_os = "android")]
+    component_gpu: None,
+    #[cfg(target_os = "android")]
+    component_targets: std::collections::BTreeSet::new(),
     #[cfg(target_arch = "wasm32")]
     canvas_gpus: BTreeMap::new(),
     targets: BTreeMap::new(),
@@ -117,6 +132,10 @@ static WARMING: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 /// and calls once a device exists, do nothing. Where it can't (GLES, no adapter), `attach` makes it.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn warm_up() {
+    #[cfg(target_os = "android")]
+    if gpu::prefers_gles() {
+        return;
+    }
     {
         let mut busy = WARMING.0.lock().unwrap_or_else(|e| e.into_inner());
         if *busy || state().gpu.is_some() {
@@ -161,40 +180,68 @@ fn wait_for_warm_up() {
 /// `window` must stay valid until `detach(id)` returns.
 #[cfg(not(target_arch = "wasm32"))]
 pub unsafe fn attach(id: i32, window: NativeWindow, width: u32, height: u32) -> Result<(), String> {
+    unsafe { attach_native(id, window, width, height, false) }
+}
+
+#[cfg(target_os = "android")]
+pub unsafe fn attach_component(id: i32, window: NativeWindow, width: u32, height: u32) -> Result<(), String> {
+    unsafe { attach_native(id, window, width, height, true) }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+unsafe fn attach_native(id: i32, window: NativeWindow, width: u32, height: u32, _component: bool) -> Result<(), String> {
     wait_for_warm_up();
     let mut guard = state();
     let s = &mut *guard;
+    #[cfg(target_os = "android")]
+    let separate = if s.targets.contains_key(&id) {
+        s.component_targets.contains(&id)
+    } else {
+        _component
+            && (s.component_gpu.is_some() || s.gpu.as_ref().map_or_else(gpu::prefers_gles, |gpu| gpu.backend == "gl"))
+    };
+    #[cfg(target_os = "android")]
+    let (device, has_peers) = (
+        if separate { &mut s.component_gpu } else { &mut s.gpu },
+        s.targets.keys().any(|peer| *peer != id && s.component_targets.contains(peer) == separate),
+    );
+    #[cfg(not(target_os = "android"))]
+    let (device, has_peers) = (&mut s.gpu, s.targets.keys().any(|peer| *peer != id));
     if let Some(target) = s.targets.get_mut(&id) {
         if target.window.0 == window.0 {
-            if let Some(gpu) = &s.gpu {
+            if let Some(gpu) = &*device {
                 target.resize(gpu, width, height);
             }
             return Ok(());
         }
         s.targets.remove(&id); // a new window: drop the old surface first
     }
-    let surface = match &s.gpu {
+    let surface = match &*device {
         Some(gpu) => {
             let surface = unsafe { gpu.create_surface(window) }.inspect_err(|e| set_error(e.clone()))?;
             // A warmed-up device whose adapter can't present here is made again for this window, while
             // no surface uses it yet.
-            (gpu.supports(&surface) || !s.targets.is_empty()).then_some(surface)
+            (gpu.supports(&surface) || has_peers).then_some(surface)
         }
         None => None,
     };
     let surface = match surface {
         Some(surface) => surface,
         None => {
-            s.gpu = None;
+            *device = None;
             let (gpu, surface) = unsafe { gpu::Gpu::new(window) }.inspect_err(|e| set_error(e.clone()))?;
             note_backend(&gpu);
-            s.gpu = Some(gpu);
+            *device = Some(gpu);
             surface
         }
     };
-    let gpu = s.gpu.as_ref().expect("gpu initialized above");
+    let gpu = device.as_ref().expect("gpu initialized above");
     let target = gpu.create_target(surface, window, width, height);
     s.targets.insert(id, target);
+    #[cfg(target_os = "android")]
+    if separate {
+        s.component_targets.insert(id);
+    }
     Ok(())
 }
 
@@ -241,9 +288,25 @@ pub async fn attach_canvas(id: i32, canvas: web_sys::HtmlCanvasElement) -> Resul
 
 /// Detaches surface `id`; after this returns its window may be released.
 pub fn detach(id: i32) {
+    detach_window(id, false);
+}
+
+/// Releases an Android window while its view remains mounted. Reattach restores the last backdrop.
+#[cfg(target_os = "android")]
+pub fn suspend(id: i32) {
+    detach_window(id, true);
+}
+
+fn detach_window(id: i32, _keep_backdrop: bool) {
     {
         let mut s = state();
+        #[cfg(all(feature = "games", target_os = "android"))]
+        if _keep_backdrop && let Some(target) = s.targets.get_mut(&id) {
+            scene::retain_backdrop(id, || target.take_backdrop());
+        }
         s.targets.remove(&id);
+        #[cfg(target_os = "android")]
+        s.component_targets.remove(&id);
         #[cfg(target_arch = "wasm32")]
         {
             s.canvas_gpus.remove(&id);
@@ -253,7 +316,7 @@ pub fn detach(id: i32) {
         }
     }
     #[cfg(feature = "games")]
-    scene::forget_layers(id);
+    scene::forget_layers(id, _keep_backdrop);
     #[cfg(all(feature = "games", not(target_arch = "wasm32")))]
     thread::forget(id);
 }

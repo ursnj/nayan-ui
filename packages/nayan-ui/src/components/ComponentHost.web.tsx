@@ -493,7 +493,11 @@ function BrowserTextField({
   const [left, top, width, height] = editor?.rect ?? node.rect;
   const Input = node.multiline ? 'textarea' : 'input';
   const bind = fields.bind;
-  useEffect(() => (input.current ? bind(node.id, input.current) : undefined), [bind, node.id, node.multiline]);
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    return bind(node.id, { focus: () => element.focus({ preventScroll: true }), blur: () => element.blur() });
+  }, [bind, node.id, node.multiline]);
   useLayoutEffect(() => {
     if (!node.platformEdit && input.current && input.current.value !== String(node.value ?? '')) input.current.value = String(node.value ?? '');
   }, [node.platformEdit, node.value]);
@@ -556,7 +560,9 @@ function BrowserTextField({
           } as CSSProperties
         }
         onFocus={() => {
-          if (!blocked && !node.disabled && !node.readOnly) fields.focus(node.id);
+          // A browser editor already in focus should stay in place. Explicit field navigation
+          // still uses focusInput to reveal fields farther down the engine document.
+          if (!blocked && !node.disabled && !node.readOnly) fields.focus(node.id, false);
         }}
         onBlur={() => {
           if (!node.disabled && !node.readOnly) fields.blur(node.id);

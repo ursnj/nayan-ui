@@ -87,6 +87,11 @@ fn backends() -> &'static [Backends] {
     }
 }
 
+#[cfg(target_os = "android")]
+pub(super) fn prefers_gles() -> bool {
+    backends().first() == Some(&Backends::GL)
+}
+
 /// # Safety
 /// `window` must outlive the surface.
 #[cfg(not(target_arch = "wasm32"))]
