@@ -38,6 +38,9 @@
     <loc>https://www.nayanui.com/components/carousel</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/components/chart</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/components/checkbox</loc>
   </url>
   <url>
@@ -528,6 +531,9 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/modules/capture</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/modules/charts</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/modules/clipboard</loc>

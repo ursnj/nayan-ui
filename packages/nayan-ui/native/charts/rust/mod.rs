@@ -1,0 +1,197 @@
+//! Cartesian plots on the component renderer's egui surface.
+use super::{ComponentDocument, Node, style, theme};
+use egui::{Color32, Rect, Sense, Ui, UiBuilder};
+use egui_plot::{AxisHints, Bar, BarChart, Legend, LegendGrouping, Line, Plot, PlotPoint, PlotPoints, Points};
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
+use std::collections::HashMap;
+
+#[cfg(test)]
+mod tests;
+
+pub(super) const DEFAULT_HEIGHT: f32 = 240.;
+const DEFAULT_COLORS: &[&str] = &["accent", "success", "warning", "danger", "foreground", "muted"];
+
+#[derive(Clone, Copy, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+enum ChartType {
+    #[default]
+    Line,
+    Area,
+    Bar,
+    Scatter,
+}
+
+fn deserialize_points<'de, D: Deserializer<'de>>(input: D) -> Result<Vec<PlotPoint>, D::Error> {
+    let points = Vec::<[f64; 2]>::deserialize(input)?;
+    if points.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(serde::de::Error::custom("chart points must be finite"));
+    }
+    Ok(points.into_iter().map(|[x, y]| PlotPoint::new(x, y)).collect())
+}
+
+#[derive(Deserialize)]
+struct Series {
+    name: String,
+    #[serde(deserialize_with = "deserialize_points")]
+    points: Vec<PlotPoint>,
+    color: Option<String>,
+    #[serde(skip)]
+    bars: Vec<Bar>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Chart {
+    #[serde(rename = "type", default)]
+    kind: ChartType,
+    series: Vec<Series>,
+    #[serde(default)]
+    x_label: String,
+    #[serde(default)]
+    y_label: String,
+    show_grid: Option<bool>,
+    show_legend: Option<bool>,
+}
+
+impl Chart {
+    fn parse(props: &Value) -> Result<Self, String> {
+        let mut chart = Self::deserialize(props).map_err(|err| format!("Invalid NChart: {err}"))?;
+        if chart.series.len() > 32 || chart.series.iter().map(|series| series.points.len()).sum::<usize>() > 50_000 {
+            return Err("NChart supports at most 32 series and 50,000 points".into());
+        }
+        if chart.kind == ChartType::Bar {
+            chart.group_bars();
+        }
+        Ok(chart)
+    }
+
+    fn group_bars(&mut self) {
+        let mut positions: Vec<_> = self.series.iter().flat_map(|series| series.points.iter().map(|point| point.x)).collect();
+        positions.sort_unstable_by(f64::total_cmp);
+        let spacing = positions
+            .windows(2)
+            .map(|pair| pair[1] - pair[0])
+            .filter(|gap| gap.is_finite() && *gap > 0.)
+            .min_by(f64::total_cmp)
+            .unwrap_or(1.);
+        let count = self.series.iter().filter(|series| !series.points.is_empty()).count() as f64;
+        let slot = spacing * 0.8 / count.max(1.);
+        for (index, series) in self.series.iter_mut().filter(|series| !series.points.is_empty()).enumerate() {
+            let offset = slot * (index as f64 - (count - 1.) / 2.);
+            series.bars = series
+                .points
+                .iter()
+                .map(|point| Bar::new(point.x + offset, point.y).width(slot * 0.9))
+                .collect();
+        }
+    }
+
+    fn color(series: &Series, palette: &theme::Palette, index: usize) -> Color32 {
+        series
+            .color
+            .as_deref()
+            .and_then(|color| palette.color(color).or_else(|| theme::parse_color(color)))
+            .unwrap_or_else(|| palette.get(DEFAULT_COLORS[index % DEFAULT_COLORS.len()]))
+    }
+
+    fn paint(&self, ui: &mut Ui, id: &str, size: egui::Vec2, palette: &theme::Palette, style: &style::Style, font_scale: f32) {
+        let scale = if font_scale > 0. { font_scale } else { 1. };
+        let tick_font = egui::FontId::new((style.text_size.unwrap_or(12.) * scale).clamp(1., 128.), style.font_family());
+        let tick_color = palette.get("muted");
+        let mut plot = Plot::new(id)
+            .width(size.x)
+            .height(size.y)
+            .min_size(egui::Vec2::ZERO)
+            .sense(Sense::hover())
+            .allow_drag(false)
+            .allow_scroll(false)
+            .allow_zoom(false)
+            .allow_boxed_zoom(false)
+            .allow_axis_zoom_drag(false)
+            .allow_double_click_reset(false)
+            .show_background(false)
+            .show_grid(self.show_grid.unwrap_or(true))
+            .grid_color(palette.get("border"))
+            .grid_fade(0.)
+            .custom_x_axes(vec![
+                AxisHints::new_x()
+                    .label(self.x_label.as_str())
+                    .tick_label_color(tick_color)
+                    .tick_label_font(tick_font.clone()),
+            ])
+            .custom_y_axes(vec![
+                AxisHints::new_y()
+                    .label(self.y_label.as_str())
+                    .tick_label_color(tick_color)
+                    .tick_label_font(tick_font),
+            ]);
+        if self.show_legend.unwrap_or(self.series.len() > 1) {
+            plot = plot.legend(Legend::default().follow_insertion_order(true).grouping(LegendGrouping::ById));
+        }
+        if self.kind == ChartType::Area {
+            plot = plot.include_y(0.);
+        }
+        plot.show(ui, |plot| {
+            for (index, series) in self.series.iter().enumerate().filter(|(_, series)| !series.points.is_empty()) {
+                let color = Self::color(series, palette, index);
+                let points = PlotPoints::Borrowed(&series.points);
+                match (self.kind, series.points.len()) {
+                    (ChartType::Bar, _) => plot.bar_chart(BarChart::new(&series.name, series.bars.clone()).id(index).color(color)),
+                    (ChartType::Scatter, _) | (_, 1) => {
+                        plot.points(Points::new(&series.name, points).id(index).color(color).radius(3.));
+                    }
+                    (ChartType::Line | ChartType::Area, _) => {
+                        let line = Line::new(&series.name, points).id(index).color(color).width(2.);
+                        plot.line(if self.kind == ChartType::Area {
+                            line.fill(0.).fill_alpha(0.2)
+                        } else {
+                            line
+                        });
+                    }
+                }
+            }
+        });
+    }
+}
+
+pub(super) fn collect(nodes: &[Node]) -> Result<HashMap<String, Chart>, String> {
+    fn visit(nodes: &[Node], charts: &mut HashMap<String, Chart>) -> Result<(), String> {
+        for node in nodes {
+            if node.kind == "NChart" {
+                charts.insert(node.id.clone(), Chart::parse(&node.props)?);
+            }
+            visit(&node.children, charts)?;
+        }
+        Ok(())
+    }
+    let mut charts = HashMap::new();
+    visit(nodes, &mut charts)?;
+    Ok(charts)
+}
+
+impl ComponentDocument {
+    pub(super) fn render_chart(&mut self, ui: &mut Ui, node: &Node, style: &style::Style, rect: Rect, clip: Rect) {
+        let clip = rect.intersect(clip);
+        if !clip.is_positive() || !ui.is_rect_visible(clip) {
+            return;
+        }
+        if let Some(chart) = self.charts.get(&node.id) {
+            let mut chart_ui = ui.new_child(
+                UiBuilder::new()
+                    .id_salt(&node.id)
+                    .max_rect(rect)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
+            );
+            chart_ui.set_clip_rect(clip);
+            *chart_ui.visuals_mut() = self.palette.visuals();
+            if let Some(foreground) = style.foreground {
+                chart_ui.visuals_mut().override_text_color = Some(foreground);
+            }
+            chart_ui.set_opacity(style.opacity);
+            chart.paint(&mut chart_ui, &node.id, rect.size(), &self.palette, style, self.font_scale);
+        }
+        let response = ui.interact(clip, egui::Id::unique(&node.id), Sense::hover());
+        self.record_semantic(node, &response, Value::Null);
+    }
+}

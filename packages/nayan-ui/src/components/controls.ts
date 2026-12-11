@@ -1,5 +1,7 @@
 'use client';
 
+export { NChart, type NChartPoint, type NChartProps, type NChartSeries, type NChartType } from '../charts';
+
 export type {
   ComponentProps,
   ComponentThemeColor,

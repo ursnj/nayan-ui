@@ -2,6 +2,9 @@
 //! layout, control state, hit testing, focus, text and tessellation stay in Rust.
 pub(crate) mod capture;
 mod carousel;
+#[cfg(feature = "charts")]
+#[path = "../../charts/rust/mod.rs"]
+mod chart;
 mod confetti;
 #[cfg(any(target_arch = "wasm32", test))]
 mod css;
@@ -133,6 +136,8 @@ fn serialize_rectangles<S: serde::Serializer>(rects: &BTreeMap<&str, [f32; 4]>, 
 #[derive(Default)]
 pub struct ComponentDocument {
     pub context: egui::Context,
+    #[cfg(feature = "charts")]
+    charts: HashMap<String, chart::Chart>,
     #[cfg(any(target_arch = "wasm32", test))]
     css: Option<css::Document>,
     #[cfg(any(target_arch = "wasm32", test))]
@@ -367,6 +372,7 @@ impl ComponentDocument {
                         | "NCard"
                         | "NView"
                         | "NImage"
+                        | "NChart"
                         | "NPattern"
                         | "NText"
                         | "NButton"
@@ -413,6 +419,10 @@ impl ComponentDocument {
                 }
                 if n.kind == "NPattern" {
                     pattern::validate(&n.props["recipe"])?;
+                }
+                #[cfg(not(feature = "charts"))]
+                if n.kind == "NChart" {
+                    return Err("NChart requires the charts engine feature".into());
                 }
                 validate(&n.children, depth + 1, ids)?;
             }
@@ -475,6 +485,10 @@ impl ComponentDocument {
         crate::markdown::expand(&mut tree)?;
         let mut ids = HashSet::new();
         validate(&tree, 0, &mut ids)?;
+        #[cfg(feature = "charts")]
+        {
+            self.charts = chart::collect(&tree)?;
+        }
         fn sync_inputs(nodes: &[Node], values: &mut HashMap<String, Value>, platform: &mut HashSet<String>) {
             for node in nodes {
                 if matches!(node.kind.as_str(), "NInput" | "NTextarea" | "NSearchField" | "NInputOtp") {
@@ -1653,6 +1667,10 @@ impl ComponentDocument {
         if node.kind == "NIcon" {
             return style.width.unwrap_or_else(|| numeric(&node.props, &["size"], 24.) as f32) + style.margin.top + style.margin.bottom;
         }
+        #[cfg(feature = "charts")]
+        if node.kind == "NChart" {
+            return chart::DEFAULT_HEIGHT + style.padding.top + style.padding.bottom + style.margin.top + style.margin.bottom + style.border_width * 2.;
+        }
         if node.children.is_empty() {
             return if node.kind == "NButton" { 48. } else { 0. };
         }
@@ -1685,6 +1703,12 @@ impl ComponentDocument {
             "NDatePicker" => self.date_picker(ui, n),
             "NListItem" | "NListHeader" | "NListStickyHeader" | "NListEmpty" | "NListFooter" => self.nodes(ui, &n.children),
             "NTheme" | "NCard" | "NView" => self.container(ui, n, resolved),
+            #[cfg(feature = "charts")]
+            "NChart" => {
+                let size = Vec2::new(resolved.width.unwrap_or(ui.available_width()), resolved.height.unwrap_or(chart::DEFAULT_HEIGHT));
+                let (rect, _) = ui.allocate_exact_size(size.max(Vec2::ZERO), egui::Sense::hover());
+                self.render_chart(ui, n, resolved, rect, ui.clip_rect());
+            }
             "NPattern" => {
                 let size = Vec2::new(
                     resolved.width.unwrap_or(ui.available_width()),

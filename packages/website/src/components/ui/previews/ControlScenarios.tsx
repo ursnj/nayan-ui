@@ -121,6 +121,36 @@ export const controlScenarios = {
       element('NBadge', { className: 'rounded-md bg-accent/15 px-2 py-1 text-sm text-accent' }, 'In progress')
     ])
   ),
+  chart: sample(
+    'Compare online and store orders',
+    element('NChart', {
+      type: 'bar',
+      accessibilityLabel: 'Online orders exceeded store orders in all three months',
+      xLabel: 'Month',
+      yLabel: 'Orders',
+      series: [
+        {
+          name: 'Online',
+          color: 'accent',
+          points: [
+            [1, 28],
+            [2, 42],
+            [3, 49]
+          ]
+        },
+        {
+          name: 'Store',
+          color: 'success',
+          points: [
+            [1, 18],
+            [2, 23],
+            [3, 32]
+          ]
+        }
+      ]
+    }),
+    280
+  ),
   checkbox: sample(
     'Required consent',
     element('NView', panel, [element('NCheck', { label: 'Accept the terms', required: true }), element('NText', muted, 'Required to continue.')])

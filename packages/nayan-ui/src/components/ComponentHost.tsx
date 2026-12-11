@@ -236,6 +236,7 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
           const toggle = multiOption || ['NCheck', 'NSwitch', 'NToggleButton'].includes(node.kind);
           const adjustable = ['NSlider', 'NNumberField', 'NCarousel'].includes(node.kind);
           const list = node.kind === 'NList';
+          const graphic = node.kind === 'NImage' || node.kind === 'NChart';
           const button =
             ['NButton', 'NPress', 'NLink', 'NMenuItem', 'NActionItem', 'NSelect', 'NDatePicker'].includes(node.kind) || node.id.includes(':option:');
 
@@ -243,7 +244,7 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
             <View
               key={node.id}
               pointerEvents="none"
-              accessible={node.kind !== 'NImage' || Boolean(node.label)}
+              accessible={!graphic || Boolean(node.label)}
               accessibilityRole={
                 node.headingLevel
                   ? 'header'
@@ -257,7 +258,7 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
                           ? 'combobox'
                           : list
                             ? 'list'
-                            : node.kind === 'NImage'
+                            : graphic
                               ? 'image'
                               : adjustable
                                 ? 'adjustable'

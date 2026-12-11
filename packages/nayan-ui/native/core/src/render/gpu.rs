@@ -210,24 +210,21 @@ impl Gpu {
 
     #[cfg(target_arch = "wasm32")]
     pub async fn web(canvas: web_sys::HtmlCanvasElement) -> Result<(Gpu, Surface<'static>), String> {
-        let mut error = String::from("WebGPU and WebGL2 are unavailable");
-        for backend in [Backends::BROWSER_WEBGPU, Backends::GL] {
-            let mut desc = InstanceDescriptor::new_without_display_handle();
-            desc.backends = backend;
-            let instance = Instance::new(desc);
-            let surface = match instance.create_surface(SurfaceTarget::Canvas(canvas.clone())) {
-                Ok(surface) => surface,
-                Err(e) => {
-                    error = e.to_string();
-                    continue;
-                }
-            };
-            match Self::open_async(instance, backend, Some(&surface)).await {
-                Ok(gpu) => return Ok((gpu, surface)),
-                Err(e) => error = e,
+        let mut desc = InstanceDescriptor::new_without_display_handle();
+        desc.backends = Backends::BROWSER_WEBGPU;
+        // Claim a WebGPU canvas only after acquiring a device so WebGL2 can still use it
+        // when a browser exposes WebGPU but cannot provide an adapter or device.
+        if let Ok(gpu) = Self::open_async(Instance::new(desc), Backends::BROWSER_WEBGPU, None).await {
+            if let Ok(surface) = gpu.canvas_surface(canvas.clone()) {
+                return Ok((gpu, surface));
             }
         }
-        Err(error)
+        let mut desc = InstanceDescriptor::new_without_display_handle();
+        desc.backends = Backends::GL;
+        let instance = Instance::new(desc);
+        let surface = instance.create_surface(SurfaceTarget::Canvas(canvas)).map_err(|err| err.to_string())?;
+        let gpu = Self::open_async(instance, Backends::GL, Some(&surface)).await?;
+        Ok((gpu, surface))
     }
 
     #[cfg(target_arch = "wasm32")]

@@ -141,10 +141,10 @@ const topics = [
   {
     sku: 'visual-design',
     text: 'Visual Design',
-    description: 'Explore shared themes, patterns, blur, and canvas drawing for cross-platform interfaces.',
+    description: 'Explore shared themes, charts, patterns, blur, and canvas drawing for cross-platform interfaces.',
     guide:
       'Set shared colors and tokens in NTheme before styling individual controls. Use NPattern for repeated decoration and DrawingCanvas when users need to draw or edit artwork.',
-    slugs: ['blur', 'confetti', 'drawing', 'drawing-canvas', 'pattern', 'styles', 'theme', 'use-theme']
+    slugs: ['blur', 'chart', 'charts', 'confetti', 'drawing', 'drawing-canvas', 'pattern', 'styles', 'theme', 'use-theme']
   },
   {
     sku: 'icon-libraries',

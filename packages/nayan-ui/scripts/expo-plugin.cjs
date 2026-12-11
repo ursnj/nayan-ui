@@ -115,8 +115,8 @@ module.exports = function withNayanEngine(
   if (contactsPermission && profile !== undefined && !profile.split(',').includes('contacts')) {
     throw new Error('Nayan Engine contactsPermission requires the contacts feature.');
   }
-  if (profile !== undefined && systemTheme && !profile.split(',').some((feature) => feature === 'components' || feature === 'markdown')) {
-    throw new Error('Nayan Engine systemTheme requires the components or markdown feature.');
+  if (profile !== undefined && systemTheme && !profile.split(',').some((feature) => ['components', 'charts', 'markdown'].includes(feature))) {
+    throw new Error('Nayan Engine systemTheme requires the components, charts, or markdown feature.');
   }
   config = withPodfileProperties(config, (mod) => {
     mod.modResults[pickerKey] = String(usesPicker);

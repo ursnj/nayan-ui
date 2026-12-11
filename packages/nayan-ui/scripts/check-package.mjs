@@ -72,6 +72,7 @@ const required = new Set([
   'native/core/Cargo.toml',
   'native/core/Cargo.lock',
   'native/core/src/lib.rs',
+  'native/charts/rust/mod.rs',
   'native/auth/rust/oauth.rs',
   'native/auth/rust/ffi.rs',
   'native/auth/rust/native_options.rs',

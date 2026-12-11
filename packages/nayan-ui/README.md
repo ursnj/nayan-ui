@@ -149,6 +149,42 @@ export function FadeButton() {
 
 [Animations guide](https://www.nayanui.com/modules/animations)
 
+### Charts
+
+Render line, area, grouped bar, and scatter charts inside an engine UI surface.
+Import `NChart` from `nayan-ui/charts` or `nayan-ui/components`.
+
+```tsx
+import { NChart } from 'nayan-ui/charts';
+import { NTheme } from 'nayan-ui/components';
+
+export function RevenueChart() {
+  return (
+    <NTheme defaultTheme="system" surface={{ style: { height: 300 } }}>
+      <NChart
+        type="bar"
+        className="rounded-xl border border-border bg-surface p-3"
+        accessibilityLabel="Revenue rose from $12,000 in January to $24,000 in March"
+        xLabel="Month"
+        yLabel="Revenue ($ thousands)"
+        series={[{ name: 'Revenue', points: [[1, 12], [2, 18], [3, 24]] }]}
+      />
+    </NTheme>
+  );
+}
+```
+
+Each series contains numeric `[x, y]` pairs and can override its color with a
+theme token or a CSS color. The chart uses theme colors for the axes, grid, and
+series by default. Use `height` or shared style utilities to resize the chart.
+Supply an `accessibilityLabel` that summarizes the data. A chart accepts up to
+32 series and 50,000 points.
+
+Charts share the existing engine surface. iOS uses Metal. Android uses Vulkan
+with an OpenGL ES fallback. The browser runs the chart in WebAssembly and uses
+WebGPU or WebGL2. Custom engine builds need the `charts` feature, which includes
+`components`. The default build includes both.
+
 ### Markdown
 
 Render Markdown in an app and parse its optional JSON front matter. Server builds need access to the packaged WASM asset.

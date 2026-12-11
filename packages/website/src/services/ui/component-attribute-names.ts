@@ -29,6 +29,7 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
     'children', 'value', 'defaultValue', 'onValueChange', 'orientation', 'autoPlay',
     'interval', 'showIndicators', 'indicatorPlacement', 'className'
   ],
+  NChart: ['type', 'series', 'xLabel', 'yLabel', 'showLegend', 'showGrid', 'width', 'height', 'className', 'accessibilityLabel'],
   NCheck: [
     'id', 'className', 'labelClassName', 'disabled', 'checked', 'defaultChecked',
     'onChange', 'children', 'required', 'label'

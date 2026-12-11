@@ -358,6 +358,7 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
               />
             );
 
+          const graphic = node.kind === 'NImage' || node.kind === 'NChart';
           return (
             <span
               key={node.id}
@@ -392,7 +393,7 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
                   ? 'heading'
                   : node.kind === 'NList'
                     ? 'region'
-                    : node.kind === 'NImage'
+                    : graphic
                       ? node.label
                         ? 'img'
                         : undefined
@@ -402,12 +403,10 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
                           ? 'progressbar'
                           : undefined
               }
-              aria-label={
-                node.kind === 'NProgress' || node.kind === 'NImage' || node.kind === 'NList' || node.kind === 'NLoading' ? node.label : undefined
-              }
+              aria-label={graphic || node.kind === 'NProgress' || node.kind === 'NList' || node.kind === 'NLoading' ? node.label : undefined}
               aria-level={node.headingLevel}
               aria-busy={node.kind === 'NLoading' ? node.value !== false : undefined}
-              aria-hidden={node.kind === 'NImage' && !node.label ? true : undefined}
+              aria-hidden={graphic && !node.label ? true : undefined}
               aria-valuemin={node.kind === 'NProgress' ? 0 : undefined}
               aria-valuemax={node.kind === 'NProgress' ? 100 : undefined}
               aria-valuenow={node.kind === 'NProgress' ? Number(node.value) : undefined}

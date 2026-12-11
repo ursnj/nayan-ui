@@ -24,6 +24,26 @@ const items = [
 
 const examples: Record<string, Spec> = {
   card: { control: 'NCard', text: 'This is a sample card.', props: { className: 'w-full rounded-lg border border-border bg-surface px-4 py-3' } },
+  chart: {
+    control: 'NChart',
+    height: 280,
+    props: {
+      accessibilityLabel: 'Weekly orders increased from 24 to 51',
+      xLabel: 'Week',
+      yLabel: 'Orders',
+      series: [
+        {
+          name: 'Orders',
+          points: [
+            [1, 24],
+            [2, 37],
+            [3, 32],
+            [4, 51]
+          ]
+        }
+      ]
+    }
+  },
   calendar: { control: 'NDatePicker', props: { label: 'Booking date' }, height: 380 },
   code: { control: 'NCode', props: { code: 'bun add nayan-ui' } },
   'date-field': { control: 'NInput', props: { label: 'Start date', type: 'date' } },

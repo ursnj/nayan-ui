@@ -752,6 +752,22 @@ export function ControlledClip({ uri }: { uri: string }) {
 }`
     }
   ],
+  charts: [
+    {
+      title: 'Compare two series with grouped bars',
+      code: `import { NChart } from 'nayan-ui/charts';
+
+export function OrderComparison() {
+  return (
+    <NChart type="bar" yLabel="Orders" accessibilityLabel="Online orders exceeded store orders in both months"
+      series={[
+        { name: 'Online', color: 'accent', points: [[1, 28], [2, 42]] },
+        { name: 'Store', color: 'success', points: [[1, 18], [2, 23]] }
+      ]} />
+  );
+}`
+    }
+  ],
   markdown: [
     {
       title: 'Style rendered headings, links, and code',

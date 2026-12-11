@@ -519,6 +519,26 @@ export function Clip({ uri }: { uri: string }) {
 }`
   },
   {
+    slug: 'charts',
+    title: 'Charts',
+    entry: './charts',
+    description: 'Render themed Cartesian charts through the shared Rust and wgpu renderer.',
+    code: `import { NChart } from 'nayan-ui/charts';
+import { NTheme } from 'nayan-ui/components';
+
+export function OrdersChart() {
+  return (
+    <NTheme surface={{ style: { height: 300 } }}>
+      <NChart xLabel="Week" yLabel="Orders" accessibilityLabel="Orders rose from 24 to 51 over four weeks"
+        series={[{ name: 'Orders', points: [[1, 24], [2, 37], [3, 32], [4, 51]] }]} />
+    </NTheme>
+  );
+}`,
+    note: 'Explicit engine feature profiles need charts. The default profile already includes it.',
+    details: ['Charts inherit the active theme. Draw them inside NTheme or ComponentsRoot.'],
+    guide: '/components/chart'
+  },
+  {
     slug: 'markdown',
     title: 'Markdown',
     entry: './markdown',

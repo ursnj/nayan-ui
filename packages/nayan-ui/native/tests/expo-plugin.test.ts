@@ -39,6 +39,7 @@ test('an explicit feature list selects the same Rust profile on iOS and Android'
   for (const [features, profile] of [
     [[], ''],
     [['components'], 'components'],
+    [['charts'], 'charts'],
     [['auth'], 'auth'],
     [['uuid', 'image-picker', 'uuid'], 'image-picker,uuid']
   ] as const) {

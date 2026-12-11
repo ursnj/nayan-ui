@@ -714,6 +714,24 @@
       "types": "./lib/web/types/src/video/index.d.ts",
       "default": "./lib/web/video/index.js"
     },
+    "./charts": {
+      "react-native": {
+        "source": "./src/charts/index.ts",
+        "types": "./lib/typescript/src/charts/index.d.ts",
+        "default": "./lib/module/charts/index.js"
+      },
+      "react-native-strict-api": {
+        "source": "./src/charts/index.ts",
+        "types": "./lib/typescript/src/charts/index.d.ts",
+        "default": "./lib/module/charts/index.js"
+      },
+      "browser": {
+        "types": "./lib/web/types/src/charts/index.d.ts",
+        "default": "./lib/web/charts/index.js"
+      },
+      "types": "./lib/typescript/src/charts/index.d.ts",
+      "default": "./lib/web/charts/index.js"
+    },
     "./markdown": {
       "react-server": {
         "types": "./lib/web/types/src/markdown/index.d.ts",

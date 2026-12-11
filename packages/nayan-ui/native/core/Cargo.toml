@@ -11,7 +11,7 @@ crate-type = ["staticlib", "rlib", "cdylib"]
 
 [features]
 default = [
-    "games", "components", "markdown", "drawing", "storage", "uuid", "image-picker", "document-picker",
+    "games", "components", "charts", "markdown", "drawing", "storage", "uuid", "image-picker", "document-picker",
     "audio", "microphone", "haptics", "tts", "keep-awake", "review", "permissions", "sqlite", "video", "location", "auth", "contacts",
 ]
 audio = ["dep:cpal", "dep:hound", "dep:rtrb", "dep:symphonia", "dep:objc2-avf-audio", "dep:ndk-context"]
@@ -27,6 +27,7 @@ location = ["permissions"]
 sqlite = ["dep:rusqlite", "dep:sha2", "dep:sqlite-wasm-rs", "dep:sqlite-wasm-vfs"]
 video = []
 components = ["dep:egui", "dep:egui-wgpu", "dep:image-webp", "dep:taffy", "dep:unicode-segmentation", "svg", "dep:base64", "dep:earcutr", "dep:i_overlay", "dep:skrifa", "image-codecs", "dep:jni", "dep:ndk-context"]
+charts = ["components", "dep:egui_plot"]
 games = ["dep:libm", "dep:rapier3d", "dep:earcutr", "dep:fast-surface-nets", "dep:glamx", "dep:gltf", "dep:i_overlay", "dep:meshopt", "dep:sha2", "dep:ttf-parser", "image-codecs", "dep:base64"]
 drawing = ["svg", "dep:base64", "dep:i_overlay", "dep:png"]
 svg = ["dep:raqote", "dep:svgtypes"]
@@ -40,6 +41,7 @@ markdown = ["components", "dep:pulldown-cmark"]
 [dependencies]
 egui = { version = "0.37.0", default-features = false, optional = true }
 egui-wgpu = { version = "0.37.0", default-features = false, features = ["fragile-send-sync-non-atomic-wasm"], optional = true }
+egui_plot = { version = "0.38.0", default-features = false, optional = true }
 image-webp = { version = "0.2.4", optional = true }
 unicode-segmentation = { version = "1.13", optional = true }
 base64 = { version = "0.23.1", optional = true }

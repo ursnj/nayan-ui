@@ -10,6 +10,7 @@ const components = [
   ['button-group', 'Button Group', 'NButtonGroup', 'Offer a compact group of selectable actions.'],
   ['card', 'Card', 'NCard', 'Group related content in a themed surface.'],
   ['carousel', 'Carousel', 'NCarousel', 'Swipe or scroll through a set of pages.'],
+  ['chart', 'Chart', 'NChart', 'Plot themed line, area, grouped bar, and scatter charts on an engine surface.'],
   ['checkbox', 'Checkbox', 'NCheck', 'Toggle an independent option.'],
   ['chip', 'Chip', 'NChip', 'Show a compact tag or category.'],
   ['code', 'Code', 'NCode', 'Render inline code in a monospace style.'],
