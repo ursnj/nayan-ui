@@ -130,9 +130,9 @@ export default function Example() {
   confetti: {
     code: componentSource(
       'NButton, NConfetti',
-      `<NView className="items-start gap-3 h-[200px]">
+      `<NView className="w-full items-start gap-3">
             <NButton onPress={() => setRun((value) => value + 1)}>Celebrate</NButton>
-            <NConfetti run={run} count={24} className="w-full h-[140px]" />
+            <NConfetti run={run} count={44} duration={1.6} className="h-40 w-full rounded-lg border border-default bg-surface-secondary" />
           </NView>`,
       'const [run, setRun] = useState(0);'
     )

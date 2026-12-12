@@ -66,7 +66,7 @@ export const componentDocumentation = {
   ],
   confetti: [
     'Use NConfetti for milestones such as completing a setup flow or reaching a goal. A short celebration works best after the result is visible and the user can see what changed.',
-    'Keep the success message and any next action available independently of animation. Test the effect on a small screen and consider reduced-motion preferences before triggering it. An NAlert or NToast can deliver the same confirmation through text when the action is routine.',
+    'Give the pieces room to spread, tumble, and fall. NConfetti shows a brief still burst when reduced motion is enabled. Keep the success message and any next action available independently of the effect.',
     ['animation-view', 'toast']
   ],
   'confirm-alert': [

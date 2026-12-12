@@ -227,7 +227,7 @@ function Confetti() {
   return (
     <>
       <E.NButton onPress={() => setRun(run + 1)}>Celebrate milestone</E.NButton>
-      <E.NConfetti run={run} count={44} className="h-24 w-full" />
+      <E.NConfetti run={run} count={80} duration={1.8} className="h-44 w-full rounded-lg border border-default bg-surface-secondary" />
     </>
   );
 }
@@ -300,10 +300,10 @@ export const hostScenarios = {
     'Celebrate with more particles',
     'NButton, NConfetti',
     `<NButton onPress={() => setRun(run + 1)}>Celebrate milestone</NButton>
-          <NConfetti run={run} count={44} className="h-24 w-full" />`,
+          <NConfetti run={run} count={80} duration={1.8} className="h-44 w-full rounded-lg border border-default bg-surface-secondary" />`,
     <Confetti />,
     'const [run, setRun] = useState(0);',
-    210
+    280
   ),
   drawer: drawerScenario(false),
   'use-drawer': drawerScenario(true),

@@ -44,7 +44,7 @@ export default async function ChartTypePage(props: Props) {
           url,
           about: { '@type': 'Thing', name: `NChart ${entry.type}` },
           isPartOf: charts,
-          sections: ['Demo', 'Attributes', 'Data format', 'Configuration', 'Example', 'Reading the chart', 'Practical example', 'Related charts', 'Tags']
+          sections: ['Live examples', 'Attributes', 'Data format', 'Configuration', 'Reading the chart', 'Practical example', 'Related charts', 'Tags']
         })
       ]} />
       <ChartPage entry={entry} />

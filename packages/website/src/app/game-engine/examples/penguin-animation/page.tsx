@@ -34,7 +34,7 @@ export default function PenguinAnimationPage() {
           Build your own penguin scene
         </NText>
         <NText tag="p" className={LEAD}>
-          Install <NText tag="code">nayan-ui</NText>, copy the complete scene from the Code tab, and
+          Install <NText tag="code">nayan-ui</NText>, copy the complete scene from the example editor, and
           render it in a container with a fixed height. Every mesh, color, rig part, and animation
           is included. <NText tag="code">useWorld</NText> handles engine startup and cleanup, and native
           keyframes animate the penguin.

@@ -130,7 +130,7 @@ function ButtonGroup() {
   const [plan, setPlan] = useState(plans[0]);
   return (
     <>
-      <NButtonGroup items={plans} selected={plan} onChange={setPlan} ariaLabel="Subscription plans" className="max-w-[18rem]" />
+      <NButtonGroup items={plans} selected={plan} onChange={setPlan} ariaLabel="Subscription plans" />
       <NText className="text-sm text-muted">Selected plan: {plan}</NText>
     </>
   );
@@ -270,7 +270,7 @@ const examples: Readonly<Record<string, ComponentPreview>> = {
     render: <ButtonGroup />,
     source: componentSource(
       'NButtonGroup, NText',
-      `<NButtonGroup items={plans} selected={plan} onChange={setPlan} ariaLabel="Subscription plans" className="max-w-[18rem]" />
+      `<NButtonGroup items={plans} selected={plan} onChange={setPlan} ariaLabel="Subscription plans" />
           <NText className="text-sm text-muted">Selected plan: {plan}</NText>`,
       `const plans = ${JSON.stringify(plans)};
   const [plan, setPlan] = useState(plans[0]);`

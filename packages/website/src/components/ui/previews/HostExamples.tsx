@@ -51,9 +51,9 @@ function Blur() {
 function ConfettiDemo() {
   const [run, setRun] = useState(0);
   return (
-    <NView className="items-start gap-3 h-[200px]">
+    <NView className="w-full items-start gap-3">
       <NButton onPress={() => setRun((value) => value + 1)}>Celebrate</NButton>
-      <NConfetti run={run} count={24} className="w-full h-[140px]" />
+      <NConfetti run={run} count={44} duration={1.6} className="h-40 w-full rounded-lg border border-default bg-surface-secondary" />
     </NView>
   );
 }
@@ -251,7 +251,7 @@ function ToastHostDemo() {
 
 const hosts: Record<string, { demo: ComponentType; host?: boolean; height?: number }> = {
   blur: { demo: Blur, host: true },
-  confetti: { demo: ConfettiDemo, height: 246 },
+  confetti: { demo: ConfettiDemo, height: 268 },
   drawer: { demo: DrawerDemo, host: true },
   keyboard: { demo: KeyboardDemo, host: true, height: 278 },
   'platform-view': { demo: PlatformDemo },

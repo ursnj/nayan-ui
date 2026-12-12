@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NChart, type NChartDataProps, type NChartType } from 'nayan-ui/charts';
 import { NTheme } from 'nayan-ui/components';
-import { BUTTON_SMALL, CARD } from '@/design/system';
+import { BUTTON_SMALL } from '@/design/system';
 
 const spatial = new Set<NChartType>(['line3d', 'scatter3d', 'bar3d', 'surface3d', 'wireframe3d']);
 const pannable = new Set<NChartType>([
@@ -48,11 +48,11 @@ export default function ChartPreview({ chart }: { chart: NChartDataProps }) {
   const toggleClass = `${BUTTON_SMALL} aria-pressed:border-accent/50 aria-pressed:bg-accent/10 aria-pressed:text-accent`;
 
   return (
-    <div className={`${CARD} grid min-w-0 gap-3 p-3 [container-type:inline-size]`}>
+    <div className="grid min-w-0 gap-3 p-5 [container-type:inline-size]">
       <div
         ref={viewport}
         aria-busy={status === 'loading'}
-        className={`relative h-[clamp(15rem,56cqw,27rem)] min-h-60 min-w-0 overflow-hidden ${navigable ? '' : '[&_canvas]:[touch-action:pan-y_pinch-zoom]!'}`}
+        className={`relative h-[clamp(15rem,56cqw,20rem)] min-h-60 min-w-0 overflow-hidden ${navigable ? '' : '[&_canvas]:[touch-action:pan-y_pinch-zoom]!'}`}
         onWheelCapture={(event) => {
           if (!navigable || !event.shiftKey) event.stopPropagation();
         }}

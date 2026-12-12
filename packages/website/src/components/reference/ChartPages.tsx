@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Code from '@/components/helpers/Code';
+import LiveExample from '@/components/helpers/LiveExample';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
@@ -89,8 +90,18 @@ export function ChartPage({ entry }: { entry: ChartEntry }) {
   return (
     <Sidebar title={entry.title} beforeTitle={<PlatformPills platforms={entry.platforms} />} reference={navigation(entry.path)}>
       <DocsIntro lead={entry.docs.purpose} />
-      <SubHeader title="Demo" description={entry.description}>
-        <ChartPreview key={entry.type} chart={entry.chart} />
+      <SubHeader title="Live examples" id="demo" description={entry.description}>
+        <LiveExample
+          key={entry.type}
+          codeAnchor="usage"
+          previewPath={entry.path}
+          examples={[{
+            title: entry.title,
+            source: chartExampleCode(entry),
+            render: <ChartPreview chart={entry.chart} />,
+            host: true
+          }]}
+        />
       </SubHeader>
       <SubHeader title="Attributes" description="Pass the chart data and configuration to NChart. These props work with React and React Native.">
         <AttributeTable rows={props} label={`${entry.title} NChart attributes`} showPresence />
@@ -100,9 +111,6 @@ export function ChartPage({ entry }: { entry: ChartEntry }) {
       </SubHeader>
       <SubHeader title="Configuration" description={entry.docs.config}>
         <AttributeTable rows={config} label={`${entry.title} configuration fields`} showPresence />
-      </SubHeader>
-      <SubHeader title="Example">
-        <Code code={chartExampleCode(entry)} filename="ChartExample.tsx" language="tsx" />
       </SubHeader>
       <SubHeader title="Reading the chart">
         <p className={BODY}>{entry.docs.notes}</p>

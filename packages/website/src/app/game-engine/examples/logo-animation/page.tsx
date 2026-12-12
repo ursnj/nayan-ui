@@ -41,7 +41,7 @@ export default function LogoAnimationPage() {
           Build it with Nayan Game Engine
         </NText>
         <NText tag="p" className={LEAD}>
-          Install the engine, then copy the complete component from a logo’s Code tab into your
+          Install the engine, then copy the complete component from a logo’s example editor into your
           React app. Each example includes its geometry, animation loop, and engine setup. Render
           the component inside a container with a fixed height.
         </NText>
