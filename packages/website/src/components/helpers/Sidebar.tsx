@@ -171,12 +171,13 @@ const Sidebar = (props: Props) => {
 
   const section = pathname.split("/")[1];
   const sectionLabel = props.reference?.title ?? SECTION_LABELS[section];
+  const sectionHref = props.reference?.href ?? `/${section}`;
+  const isSectionHome = pathname === sectionHref;
 
   const breadcrumb: { label: string; href?: string }[] = [{ label: "Home", href: "/" }];
-  // A section's own landing page (e.g. "Nayan Game Engine" at /game-engine) shows its title once.
-  if (sectionLabel && sectionLabel !== props.title)
-    breadcrumb.push({ label: sectionLabel, href: props.reference?.href ?? `/${section}` });
-  if (props.title) breadcrumb.push({ label: props.title });
+  if (sectionLabel && !isSectionHome && sectionLabel !== props.title)
+    breadcrumb.push({ label: sectionLabel, href: sectionHref });
+  if (props.title) breadcrumb.push({ label: (isSectionHome ? sectionLabel : undefined) ?? props.title });
 
   return (
     <NView tag="div" className={`mx-auto w-full max-w-[82rem] p-3${props.componentDocumentation ? " component-documentation [max-width:78rem] [padding:1.5rem_1rem] [&_.browser-frame-dots_>_span]:[background:var(--default)] [&_.site-docs-heading_h1]:[font-size:clamp(1.875rem,_3vw,_2.25rem)] [&_.site-docs-heading_h1]:[letter-spacing:-0.045em] lg:[&_>_div]:[grid-template-columns:17.5rem_minmax(0,_1fr)] lg:[&_>_div]:[gap:2rem]" : ""}`}>

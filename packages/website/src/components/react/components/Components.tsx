@@ -9,6 +9,7 @@ import { CARD_INTERACTIVE, H4_CARD } from "@/design/system";
 import Sidebar from "@/components/helpers/Sidebar";
 import PlatformPills from "@/components/reference/PlatformPills";
 import { getMenuItem, getSidebarItems } from "@/services/Utils";
+import { COMPONENTS_NAME, platformPageTitle } from "@/services/seo";
 import { legacyComponentPlatforms } from "@/services/ui/component-reference";
 
 const Components = () => {
@@ -17,7 +18,7 @@ const Components = () => {
   const items = getSidebarItems(pathname).filter((item: any) => item.isComponent);
 
   return (
-    <Sidebar title={component?.title || "Components"} componentDocumentation>
+    <Sidebar title={platformPageTitle(COMPONENTS_NAME, "React")} componentDocumentation>
       <DocsIntro
         lead={component?.description}
         facts={[

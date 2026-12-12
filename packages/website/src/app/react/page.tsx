@@ -1,9 +1,9 @@
 import JsonLd from "@/components/helpers/JsonLd";
 import Components from "@/components/react/components/Components";
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata } from "@/services/seo";
+import { COMPONENTS_NAME, SITE_URL, buildBreadcrumbSchema, buildPageMetadata, platformPageTitle } from "@/services/seo";
 
 export const metadata = buildPageMetadata({
-  title: "React Components",
+  title: platformPageTitle(COMPONENTS_NAME, "React"),
   description:
     "Explore Nayan UI components for React, including themed controls, layouts, forms and feedback.",
   path: "/react",

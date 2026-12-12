@@ -6,10 +6,11 @@ import {
   buildBreadcrumbSchema,
   buildPageMetadata,
   engineAbout,
+  platformPageTitle,
 } from "@/services/seo";
 
 export const playgroundMetadata = (path: string) => buildPageMetadata({
-  title: "Nayan Playground · Live Editor",
+  title: platformPageTitle("Nayan Playground"),
   description:
     "Write nayan-ui code with TypeScript suggestions and diagnostics, and run the 3D scene live in your browser. Start from an example and share a link.",
   path,

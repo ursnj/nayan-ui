@@ -1,4 +1,4 @@
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema, platformPageTitle } from '@/services/seo';
 import { componentReferences } from './component-reference';
 import { moduleReferences } from './module-reference';
 import { tagsForReference } from './reference-tags';
@@ -10,8 +10,12 @@ export const moduleEntries = moduleReferences.filter(({ slug }) => slug !== 'gam
 export const referenceEntries = [...componentReferences, ...moduleEntries];
 
 export function referenceEntryMetadata(entry: ComponentReference | ModuleReference) {
+  const platforms: readonly string[] = entry.platforms;
+  const web = platforms.includes('web');
+  const native = platforms.some((platform) => platform !== 'web');
+
   return buildPageMetadata({
-    title: `${entry.title} · Engine Reference`,
+    title: platformPageTitle(entry.title, web && native ? 'React and React Native' : web ? 'React' : 'React Native'),
     description: entry.description,
     path: entry.path,
     keywords: tagsForReference(entry.path)

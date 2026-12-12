@@ -1,9 +1,9 @@
 import JsonLd from "@/components/helpers/JsonLd";
 import Components from "@/components/react-native/components/Components";
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata } from "@/services/seo";
+import { COMPONENTS_NAME, SITE_URL, buildBreadcrumbSchema, buildPageMetadata, platformPageTitle } from "@/services/seo";
 
 export const metadata = buildPageMetadata({
-  title: "React Native Components",
+  title: platformPageTitle(COMPONENTS_NAME, "React Native"),
   description:
     "Browse React Native UI components from Nayan UI. Accordion, button, card, dialog, input, menu, sheet, tabs, toast, and more for iOS and Android.",
   path: "/react-native/components",

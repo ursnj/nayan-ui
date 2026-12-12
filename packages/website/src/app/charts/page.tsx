@@ -5,7 +5,6 @@ import { CHARTS_NAME, SITE_URL, buildBreadcrumbSchema, buildCollectionSchema, bu
 
 export const metadata = buildPageMetadata({
   ...chartOverview,
-  title: `${CHARTS_NAME} for React and React Native`,
   path: '/charts',
   keywords: 'NChart, React charts, React Native charts, TypeScript, data visualization'
 });

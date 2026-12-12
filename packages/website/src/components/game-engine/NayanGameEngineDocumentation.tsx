@@ -7,6 +7,7 @@ import ReferenceTags from "@/components/helpers/ReferenceTags";
 import Sidebar from "@/components/helpers/Sidebar";
 import SubHeader from "@/components/helpers/SubHeader";
 import { ACCENT_TEXT, CARD, H3_DOC } from "@/design/system";
+import { platformPageTitle } from "@/services/seo";
 import { engineNavigation } from "@/services/ui/navigation";
 import type { EngineGuide } from "@/services/ui/types";
 
@@ -28,7 +29,7 @@ export default function NayanGameEngineDocumentation({ guide }: { guide: EngineG
   const previous = engineNavigation[index - 1];
   const next = engineNavigation[index + 1];
   return (
-    <Sidebar title={guide.title}>
+    <Sidebar title={guide.slug === "overview" ? platformPageTitle(guide.title) : guide.title}>
       <NView tag="article" className="min-w-0 [overflow-wrap:anywhere]">
         <DocsIntro lead={guide.description} />
         {guide.slug === "overview" && (

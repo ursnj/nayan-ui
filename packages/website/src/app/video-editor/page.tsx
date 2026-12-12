@@ -1,10 +1,10 @@
 import JsonLd from "@/components/helpers/JsonLd";
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata } from "@/services/seo";
+import { SITE_URL, VIDEO_EDITOR_NAME, buildBreadcrumbSchema, buildPageMetadata, platformPageTitle } from "@/services/seo";
 import VideoEditor from "@/components/video-editor/NayanVideoEditor";
 import { FAQS, STEPS } from "@/components/video-editor/content";
 import { tagsForReference } from "@/services/ui/reference-tags";
 export const metadata = buildPageMetadata({
-  title: "Free Online Nayan Video Editor — No Upload, No Watermark",
+  title: platformPageTitle(VIDEO_EDITOR_NAME, "the Web"),
   description:
     "Edit video free in your browser. Multi-track timeline, green screen, colour grading, transitions and titles. Exports MP4 up to 4K. Nothing is uploaded — no account, no watermark.",
   path: "/video-editor",
@@ -20,7 +20,7 @@ const PAGE_URL = `${SITE_URL}/video-editor`;
 const schemas = [
   buildBreadcrumbSchema([
     { name: "Home", url: SITE_URL },
-    { name: "Nayan Video Editor", url: PAGE_URL },
+    { name: VIDEO_EDITOR_NAME, url: PAGE_URL },
   ]),
   {
     "@context": "https://schema.org",

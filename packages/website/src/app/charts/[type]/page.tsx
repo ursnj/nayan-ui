@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import JsonLd from '@/components/helpers/JsonLd';
 import { ChartPage } from '@/components/reference/ChartPages';
 import { chartEntries } from '@/components/reference/chart-reference';
-import { CHARTS_NAME, SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { CHARTS_NAME, SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema, platformPageTitle } from '@/services/seo';
 import { tagsForReference } from '@/services/ui/reference-tags';
 
 export const dynamicParams = false;
@@ -25,7 +25,7 @@ export async function generateMetadata(props: Props) {
 
 function chartSeo({ title, docs, path }: Awaited<ReturnType<typeof getChart>>) {
   return {
-    title: `${title} · ${CHARTS_NAME}`,
+    title: `${platformPageTitle(title)} · ${CHARTS_NAME}`,
     description: `${docs.purpose} See supported attributes, data and configuration fields, and an interactive NChart demo.`,
     keywords: tagsForReference(path).map(({ text }) => text).join(', ')
   };

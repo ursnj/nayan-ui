@@ -10,9 +10,19 @@ export const SITE_URL = 'https://www.nayanui.com';
 export const REPO_URL = 'https://github.com/ursnj/nayan-ui';
 export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '');
 export const SITE_NAME = 'Nayan UI';
+export const COMPONENTS_NAME = 'Nayan Components';
 export const CHARTS_NAME = 'Nayan Charts';
+export const GAMES_NAME = 'Nayan Games';
+export const VIDEO_EDITOR_NAME = 'Nayan Video Editor';
 /** The brand mark, for `logo` in structured data. */
 export const LOGO_URL = `${SITE_URL}/nayan-ui.png`;
+
+export function platformPageTitle(
+  name: string,
+  platform: 'React and React Native' | 'React' | 'React Native' | 'the Web' = 'React and React Native'
+) {
+  return `${name} for ${platform}`;
+}
 
 /**
  * Social previews use checked-in images. Individual artwork takes precedence over

@@ -1,9 +1,9 @@
 import { NView } from 'nayan-ui/components';
-import { buildPageMetadata } from "@/services/seo";
+import { VIDEO_EDITOR_NAME, buildPageMetadata, platformPageTitle } from "@/services/seo";
 
 // The page is a client component, so its metadata lives here.
 export const metadata = buildPageMetadata({
-  title: "Free Online Nayan Video Editor",
+  title: platformPageTitle(VIDEO_EDITOR_NAME, "the Web"),
   description:
     "Edit video free in your browser. Multi-track timeline, green screen, colour grading, transitions and titles. Nothing is uploaded — no account, no watermark.",
   path: "/video-editor/start",

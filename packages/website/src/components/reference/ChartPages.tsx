@@ -6,7 +6,7 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { DocsIntro } from '@/design/Primitives';
 import { BODY, BUTTON_SMALL } from '@/design/system';
-import { CHARTS_NAME } from '@/services/seo';
+import { CHARTS_NAME, platformPageTitle } from '@/services/seo';
 import attributeReference from '@/services/ui/component-attributes.json';
 import { referenceTopics, tagsForReference } from '@/services/ui/reference-tags';
 import ChartPreview from './ChartPreview';
@@ -17,13 +17,13 @@ import { chartApplications } from './chart-documentation';
 import { chartDirectory, chartEntries, chartExampleCode, chartUsageCode, type ChartEntry } from './chart-reference';
 
 export const chartOverview = {
-  title: CHARTS_NAME,
+  title: platformPageTitle(CHARTS_NAME),
   description: `Explore ${chartEntries.length} themed chart types for React and React Native, with live demos and typed NChart examples.`
 };
 
 function navigation(currentPath?: string) {
   return {
-    title: chartOverview.title,
+    title: CHARTS_NAME,
     href: '/charts',
     currentPath,
     items: [

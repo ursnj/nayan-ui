@@ -1,8 +1,8 @@
 import { ReferenceIndex, referenceGroups } from '@/components/reference/ReferencePage';
-import { buildPageMetadata } from '@/services/seo';
+import { buildPageMetadata, platformPageTitle } from '@/services/seo';
 
 export const metadata = buildPageMetadata({
-  title: referenceGroups.components.title,
+  title: platformPageTitle(referenceGroups.components.title),
   description: referenceGroups.components.description,
   path: '/components'
 });

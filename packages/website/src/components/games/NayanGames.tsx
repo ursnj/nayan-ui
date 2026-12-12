@@ -27,7 +27,7 @@ import {
 import { GAME_CATEGORY_COUNT } from "@/services/Counts";
 import { GAMES_LIST } from "@/services/GamesData";
 import { FAQS, FEATURES, STEPS } from "./content";
-import { REPO_URL } from "@/services/seo";
+import { GAMES_NAME, REPO_URL, platformPageTitle } from "@/services/seo";
 
 /**
  * Where the list was scrolled when a game was opened. A game screen locks page scrolling while it
@@ -112,8 +112,8 @@ const GamesMain = ({ topics }: { topics: ReactNode }) => {
       <PageHero
         tone="peach"
         media={<GamesCollage />}
-        breadcrumb={[{ label: "Home", href: "/" }, { label: "Nayan Games" }]}
-        title="Nayan Games"
+        breadcrumb={[{ label: "Home", href: "/" }, { label: GAMES_NAME }]}
+        title={platformPageTitle(GAMES_NAME)}
         titleAccent="Play right in your browser"
         lead="Pick a puzzle, race through a city or play an arcade round. With access to the private Nayan Games package, you can also add games to a React or React Native app."
         actions={
