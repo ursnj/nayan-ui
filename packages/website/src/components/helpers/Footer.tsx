@@ -108,14 +108,16 @@ const Footer = () => {
           tag="div"
           className="mt-8 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-border pt-4 text-sm text-muted sm:mt-10"
         >
-          <NText tag="p">© {year} Nayan UI</NText>
           <NView tag="div" className="flex items-center gap-3">
+            <NText tag="p">© {year} Nayan UI</NText>
+            <NText tag="span" aria-hidden>·</NText>
             <Link href={`${REPO_URL}/blob/main/packages/nayan-ui/LICENSE`} target="_blank" rel="noopener noreferrer" className={linkClass}>
               MIT License
             </Link>
-            <NText tag="span" aria-hidden>·</NText>
-            <NText tag="p">Made in India</NText>
           </NView>
+          <NText tag="p">
+            Developed by <NText tag="span" className="font-medium text-foreground">Niranjan Devasani</NText>
+          </NText>
         </NView>
       </NView>
     </NView>
