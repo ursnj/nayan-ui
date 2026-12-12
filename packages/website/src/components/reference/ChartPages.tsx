@@ -2,16 +2,19 @@ import Link from 'next/link';
 import Code from '@/components/helpers/Code';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
 import { DocsIntro } from '@/design/Primitives';
 import { BODY, BUTTON_SMALL } from '@/design/system';
+import { tagsForReference } from '@/services/ui/reference-tags';
 import ChartPreview from './ChartPreview';
 import PlatformPills from './PlatformPills';
 import ReferenceDirectory from './ReferenceDirectory';
+import { chartApplications } from './chart-documentation';
 import { chartDirectory, chartEntries, chartExampleCode, chartUsageCode, type ChartEntry } from './chart-reference';
 
 export const chartOverview = {
   title: 'Nayan Charts',
-  description: 'Explore the chart types supported by NChart and learn how to supply typed data and configuration.'
+  description: `Explore ${chartEntries.length} themed chart types for React and React Native, with live demos and typed NChart examples.`
 };
 
 function navigation(currentPath?: string) {
@@ -36,6 +39,19 @@ export function ChartIndex() {
   return (
     <Sidebar title={chartOverview.title} reference={navigation()}>
       <DocsIntro lead={chartOverview.description} />
+      <SubHeader title="Choosing a chart">
+        <p className={BODY}>
+          Use a line, step, or area chart for observations ordered by time. Grouped bars compare values across categories, while stacked bars show contributions to a total. Use a histogram, box plot, or cumulative distribution to show how a sample is spread.
+        </p>
+        <p className={BODY}>
+          Heatmaps and contours show a value across two coordinates. Pie and donut charts summarize shares of a total, while candlesticks show trading ranges by period. Use a 3D chart when a third coordinate carries information the reader needs to inspect.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/tags/data-visualization" className={BUTTON_SMALL}>Browse chart topics</Link>
+          <Link href="/tags/react-charts" className={BUTTON_SMALL}>React charts</Link>
+          <Link href="/tags/react-native-charts" className={BUTTON_SMALL}>React Native charts</Link>
+        </div>
+      </SubHeader>
       <SubHeader title="Chart types" action={<Link href="/modules/charts" className={BUTTON_SMALL}>Chart module</Link>}>
         <ReferenceDirectory kind="charts" items={chartDirectory} />
       </SubHeader>
@@ -63,6 +79,7 @@ export function ChartIndex() {
 }
 
 export function ChartPage({ entry }: { entry: ChartEntry }) {
+  const [application, related] = chartApplications[entry.type];
   return (
     <Sidebar title={entry.title} beforeTitle={<PlatformPills platforms={entry.platforms} />} reference={navigation(entry.path)}>
       <DocsIntro lead={entry.docs.purpose} />
@@ -81,7 +98,20 @@ export function ChartPage({ entry }: { entry: ChartEntry }) {
       <SubHeader title="Reading the chart">
         <p className={BODY}>{entry.docs.notes}</p>
       </SubHeader>
-      <Link href="/components/chart" className={BUTTON_SMALL}>Shared NChart API</Link>
+      <SubHeader title="Practical example">
+        <p className={BODY}>{application}</p>
+      </SubHeader>
+      <SubHeader title="Related charts">
+        <nav className="flex flex-wrap gap-2" aria-label="Related charts">
+          {chartEntries.filter(({ type }) => related.some((candidate) => candidate === type)).map(({ title, path }) => (
+            <Link key={path} href={path} className={BUTTON_SMALL}>{title}</Link>
+          ))}
+          <Link href="/components/chart" className={BUTTON_SMALL}>Shared NChart API</Link>
+        </nav>
+      </SubHeader>
+      <SubHeader title="Tags">
+        <TagsList tags={tagsForReference(entry.path)} />
+      </SubHeader>
     </Sidebar>
   );
 }

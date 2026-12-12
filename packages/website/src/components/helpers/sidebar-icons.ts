@@ -29,6 +29,7 @@ const componentIcons: Partial<Record<ComponentSlug, Icons.SiteIcon>> = {
   'markdown-view': Icons.FileText,
   'menu-item': Icons.Menu,
   page: Icons.FileText,
+  'page-background-provider': Icons.Palette,
   pattern: Icons.Grid3x3,
   'platform-view': Icons.AppWindow,
   press: Icons.MousePointerClick,

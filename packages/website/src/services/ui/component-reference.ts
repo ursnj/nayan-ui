@@ -34,6 +34,7 @@ const components = [
   ['menu-item', 'Menu Item', 'NMenuItem', 'Add an action to a menu.'],
   ['number-field', 'Number Field', 'NNumberField', 'Collect a number within optional bounds.'],
   ['page', 'Page', 'NPage', 'Render a screen surface with optional keyboard handling, safe-area insets and viewport sizing.'],
+  ['page-background-provider', 'Page Background Provider', 'NPageBackgroundProvider', 'Share a default background color or pattern across NPage surfaces.'],
   ['pattern', 'Pattern', 'NPattern', 'Draw a decorative vector pattern behind content.'],
   ['platform-view', 'Platform View', 'NPlatformView', 'Embed platform-rendered content in an engine surface.'],
   ['press', 'Press', 'NPress', 'Make custom content respond to presses.'],

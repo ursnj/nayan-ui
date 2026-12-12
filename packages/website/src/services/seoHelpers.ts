@@ -1,4 +1,5 @@
 import { getMenuItem } from "@/services/Utils";
+import { tagsForReference } from "@/services/ui/reference-tags";
 import {
   SITE_URL,
   buildBreadcrumbSchema,
@@ -12,14 +13,13 @@ export function buildComponentPageSeo(path: string, platform: "react" | "react-n
   const description =
     item?.description || `${title} component documentation and examples for Nayan UI.`;
   const platformLabel = platform === "react" ? "React" : "React Native";
-  const keywords =
-    (item as any)?.tags?.map((t: any) => t.title || t.name || t.sku).join(", ") || "";
+  const keywords = [title, `${platformLabel} ${title}`, ...tagsForReference(path).map(({ text }) => text), "Nayan UI"].join(", ");
 
   const metadata = buildPageMetadata({
     title: `${title} - ${platformLabel} Component`,
     description: description.substring(0, 160),
     path,
-    keywords: `${title}, ${platformLabel} ${title}, ${keywords}, Nayan UI, React Component Library`,
+    keywords,
   });
 
   const breadcrumb = buildBreadcrumbSchema([
@@ -32,7 +32,7 @@ export function buildComponentPageSeo(path: string, platform: "react" | "react-n
     title: `${title} - ${platformLabel} Component`,
     description,
     url: `${SITE_URL}${path}`,
-    keywords: `${title}, ${platformLabel}, Nayan UI`,
+    keywords,
   });
 
   return { metadata, schemas: [breadcrumb, techArticle] };

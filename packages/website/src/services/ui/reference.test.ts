@@ -24,7 +24,7 @@ test('the reference covers the component exports and public engine entry points'
   expect(new Set(paths).size).toBe(paths.length);
   expect(componentReferences.every(({ path, slug }) => path === `/components/${slug}`)).toBe(true);
   expect(moduleReferences.every(({ path, slug }) => path === `/modules/${slug}`)).toBe(true);
-  const legacyEntries = entries.filter(({ slug }) => slug !== 'games');
+  const legacyEntries = entries.filter(({ slug }) => slug !== 'games' && slug !== 'charts');
   expect(new Set(legacyEntries.map(({ slug }) => slug)).size).toBe(legacyEntries.length);
   for (const { slug } of legacyEntries) {
     expect(existsSync(new URL(`../../app/${slug}`, import.meta.url)), slug).toBe(false);

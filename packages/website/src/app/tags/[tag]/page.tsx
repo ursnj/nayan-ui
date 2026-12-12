@@ -15,13 +15,13 @@ async function getTag({ params }: Props) {
   const topic = findReferenceTopic(sku);
   if (topic) return { ...topic, indexable: true };
   const tag = findReferenceTag(sku) ?? notFound();
-  return { ...tag, description: `Browse Nayan UI references tagged with “${tag.text}”.`, guide: undefined, indexable: false };
+  return { ...tag, description: `Browse Nayan UI references tagged with “${tag.text}”.`, guide: undefined, setup: undefined, indexable: false };
 }
 
 export async function generateMetadata(props: Props) {
   const { sku, text, description, indexable } = await getTag(props);
   return buildPageMetadata({
-    title: `${text} · Component and Module Tags`,
+    title: `${text} · Nayan UI Topics`,
     description,
     path: `/tags/${encodeURIComponent(sku)}`,
     bannerFor: '/tags',
@@ -31,7 +31,7 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function TagPage(props: Props) {
-  const { sku, text, description, guide, entries } = await getTag(props);
+  const { sku, text, description, guide, setup, entries } = await getTag(props);
   const path = `/tags/${encodeURIComponent(sku)}`;
   return (
     <>
@@ -45,7 +45,7 @@ export default async function TagPage(props: Props) {
           buildCollectionSchema({ title: text, description, path, entries })
         ]}
       />
-      <TagResults title={text} description={description} guide={guide} entries={entries} />
+      <TagResults title={text} description={description} guide={guide} setup={setup} entries={entries} />
     </>
   );
 }

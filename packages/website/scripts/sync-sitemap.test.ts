@@ -2,9 +2,10 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { chartEntries } from '../src/components/reference/chart-reference';
 import { componentReferences } from '../src/services/ui/component-reference';
 import { moduleReferences } from '../src/services/ui/module-reference';
-import { findReferenceTag, referenceTopics, tagsForReference } from '../src/services/ui/reference-tags';
+import { findReferenceTag, referenceTopics, taggedComponents, tagsForReference } from '../src/services/ui/reference-tags';
 import { toolsSidebarItems } from '../src/services/Utils';
 import { findToolGuide, toolGuides } from '../src/services/tool-guides';
 import { buildToolArticleSchema, buildToolPageMetadata } from '../src/services/tool-seo';
@@ -53,19 +54,32 @@ test('the sitemap lists curated topics and leaves legacy tag URLs available as a
     'tools/tags/[tag]/page.tsx': 'export default function Tag() {}'
   });
   const paths = collectPublicPaths(root);
-  expect(paths.filter((path) => path.includes('/tags/'))).toEqual(['/tags/forms']);
+  expect(paths.filter((path) => path.includes('/tags/'))).toEqual([
+    '/tags/accessible-interfaces', '/tags/forms', '/tags/react-components', '/tags/react-native-components'
+  ]);
   expect(tagAliasDestination('/tags/react-button')).toBe('/components/button');
   expect(tagAliasDestination('/react/tags/react-button/')).toBe('/react/button');
   expect(tagAliasDestination('/react-native/tags/react-native-accordion')).toBe('/react-native/accordion');
   expect(tagAliasDestination('/tools/tags/merge-pdf')).toBe('/tools/merge-pdf');
   expect(tagAliasDestination('/tags/forms')).toBeUndefined();
+  expect(tagAliasDestination('/tags/react-charts')).toBeUndefined();
+  expect(tagAliasDestination('/tags/react-area-chart')).toBe('/charts/area');
+  expect(tagAliasDestination('/tags/react-native-area-chart')).toBe('/charts/area');
   expect(tagAliasDestination('/tools/tags/missing-tag')).toBeUndefined();
   expect(tagAliasDestination('/tags/bad%ZZ')).toBeUndefined();
 });
 
 test('every engine reference has a topic and both platform docs share the same component tags', () => {
   const topics = new Set(referenceTopics.map(({ sku }) => sku));
-  for (const { path } of [...componentReferences, ...moduleReferences]) {
+  for (const { path } of taggedComponents) {
+    const tags = tagsForReference(path);
+    expect(tags.filter(({ sku }) => topics.has(sku)).length, path).toBeGreaterThanOrEqual(2);
+    for (const { sku } of tags.filter((tag) => !topics.has(tag.sku))) {
+      expect(tagAliasDestination(`/tags/${sku}`), sku).toBe(path);
+    }
+    expect(new Set(tags.map(({ sku }) => sku)).size).toBe(tags.length);
+  }
+  for (const { path } of moduleReferences) {
     const tags = tagsForReference(path);
     expect(tags.some(({ sku }) => topics.has(sku))).toBe(true);
     expect(new Set(tags.map(({ sku }) => sku)).size).toBe(tags.length);
@@ -74,9 +88,33 @@ test('every engine reference has a topic and both platform docs share the same c
   expect(tagsForReference('/react/button')).toEqual(buttonTags);
   expect(tagsForReference('/react-native/button')).toEqual(buttonTags);
   expect(buttonTags.map(({ sku }) => sku)).toEqual(expect.arrayContaining(['forms', 'actions']));
+  for (const { slug, path, platforms } of componentReferences) {
+    const tags = tagsForReference(path).map(({ sku }) => sku);
+    expect(tags.includes(`react-${slug}`), path).toBe(platforms.some((platform) => platform === 'web'));
+    expect(tags.includes(`react-native-${slug}`), path).toBe(platforms.some((platform) => platform === 'ios' || platform === 'android'));
+  }
   expect(findReferenceTag('game-development')?.entries.map(({ path }) => path)).toEqual(
     expect.arrayContaining(['/components/game-view', '/modules/games'])
   );
+});
+
+test('each chart has platform tags that resolve to its guide and collections', () => {
+  const paths = new Set(collectPublicPaths());
+  for (const { path, slug } of chartEntries) {
+    const tags = tagsForReference(path);
+    const exactAliases = [`react-${slug}-chart`, `react-native-${slug}-chart`];
+    expect(tags.map(({ sku }) => sku), path).toEqual(expect.arrayContaining([
+      'data-visualization', 'react-charts', 'react-native-charts', ...exactAliases
+    ]));
+    for (const sku of exactAliases) {
+      expect(tagAliasDestination(`/tags/${sku}`), sku).toBe(path);
+      expect(paths.has(`/tags/${sku}`), sku).toBe(false);
+    }
+    for (const { sku } of tags.filter((tag) => !exactAliases.includes(tag.sku))) {
+      expect(paths.has(`/tags/${sku}`), sku).toBe(true);
+      expect(findReferenceTag(sku)?.entries.some((entry) => entry.kind === 'chart' && entry.path === path), path).toBe(true);
+    }
+  }
 });
 
 test('a new dynamic route cannot silently disappear from the sitemap', () => {

@@ -12,7 +12,7 @@ import type { ComponentPreview } from './previews/types';
 import LiveExample from '@/components/helpers/LiveExample';
 import { additionalExample } from './previews/AdditionalExamples';
 import { specializedExample } from './previews/SpecializedScenarios';
-import { pageExample, systemBarsExample } from './previews/PageExamples';
+import { pageBackgroundExample, pageExample, systemBarsExample } from './previews/PageExamples';
 
 type Control = keyof typeof Engine;
 type Spec = { control: Control; text?: string; props?: Record<string, unknown>; result?: string; height?: number; note?: string };
@@ -89,6 +89,7 @@ type DialogName = keyof typeof dialogNames;
 
 export function componentPreview(slug: string): ComponentPreview | undefined {
   if (slug === 'page') return pageExample;
+  if (slug === 'page-background-provider') return pageBackgroundExample;
   if (slug === 'use-system-bars') return systemBarsExample;
 
   const preview = familiarExample(slug) ?? hostExample(slug) ?? legacyExample(slug);

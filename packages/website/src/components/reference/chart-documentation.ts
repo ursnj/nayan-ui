@@ -249,3 +249,168 @@ export const chartDocumentation = {
     notes: 'The z array must contain exactly x.length × y.length values. A denser grid adds detail and increases rendering work.'
   }
 } satisfies Record<NChartType, ChartDocumentation>;
+
+type ChartApplication = readonly [example: string, related: readonly NChartType[]];
+
+export const chartApplications = {
+  line: [
+    'For a weekly orders dashboard, pass week numbers as x values and order counts as y values. Each series should use the same units and time scale. Keep actual time positions when intervals are irregular so the spacing reflects the observations. Use separate series with the same color when a missing interval should leave a visible gap.',
+    ['step', 'area', 'scatter']
+  ],
+  spline: [
+    'Plot hourly temperatures when the viewer needs to see the broad rise and fall between readings. Inspect the curve around sharp peaks and gaps before interpreting its highest value. A spline can curve above a measured maximum, so quote recorded values separately when an exact threshold, such as a freezer alarm, matters.',
+    ['line', 'step', 'band']
+  ],
+  step: [
+    'A staffing schedule may stay at three people from 9:00 until 12:00, then jump to five. Put a point at each change and at the end of the displayed period. Keep x values in chronological order and add labels that distinguish the time of the change from the duration of the state.',
+    ['line', 'lollipop', 'waterfall']
+  ],
+  area: [
+    'Show hourly active users on a dashboard when the area above zero helps communicate the scale of bursts in traffic. An area mark can also make a quiet period stand out. When several channels overlap, separate them into multiple plots or stack their contributions when they are parts of the same total.',
+    ['line', 'stackedArea', 'band']
+  ],
+  scatter: [
+    'Put response size on x and latency on y to see which requests are unexpectedly slow. Use a series for each service when group membership matters, and label the units on both axes. Check whether one unusually large response dominates the scale before interpreting the ordinary cluster.',
+    ['bubble', 'densityHeatmap', 'scatter3d']
+  ],
+  bubble: [
+    'A delivery planning chart can place distance on x, time on y, and shipment count in circle area. Supply counts in the same unit for every series because bubbles share a size scale. Use an accessible caption that names all three quantities, and compare the marks with scatter if large circles partly cover nearby observations.',
+    ['scatter', 'densityHeatmap', 'scatter3d']
+  ],
+  lollipop: [
+    'Use a lollipop plot for a short ranking such as registrations by event. Order the category positions by the value or by the reporting order so the dots are easy to compare. When categories have long labels, put the position key in accompanying text or use a horizontal bar layout with a separate list of names.',
+    ['bar', 'horizontalBar', 'dotPlot']
+  ],
+  band: [
+    'For a demand forecast, put the day, lower prediction, and upper prediction in each row. Use the same definition of the interval throughout the range, such as a stated prediction percentage. A wider band communicates greater uncertainty at that date. Keep the actual forecast values available beside the chart when users need to act on them.',
+    ['errorBar', 'line', 'rangeBar']
+  ],
+  stackedArea: [
+    'Compare traffic sources by week when totals and proportions both change over time. Aggregate each source over the same intervals and align their x coordinates before rendering. Supply zero only when a source truly contributed nothing. Use a separate comparison if the main question is how the middle layer varies independently of the layers beneath it.',
+    ['area', 'stackedBar', 'percentStackedBar']
+  ],
+  rangeBar: [
+    'Show the daily low and high of greenhouse temperatures as a floating bar for each day. Two days can have equally long bars while reaching different absolute temperatures, so compare endpoints as well as length. Use the same coordinate positions and units for any second series, and offset its positions if the intervals need to sit side by side.',
+    ['band', 'errorBar', 'candlestick']
+  ],
+  bar: [
+    'Compare online and store orders by month with one series for each channel. Give equal month positions to both series so their bars appear next to each other. Use counts or a common numeric scale for the groups, and choose stacked bars when the combined number for each month is the main result.',
+    ['horizontalBar', 'stackedBar', 'percentStackedBar']
+  ],
+  horizontalBar: [
+    'Rank departments by the number of open requests when the measured value is easiest to scan left to right. Use category positions on the vertical axis and place the unit on the horizontal axis. Keep the same ordering in any adjacent list or caption that identifies the category behind each position.',
+    ['bar', 'lollipop', 'rangeBar']
+  ],
+  stackedBar: [
+    'Show total monthly orders and how much each sales channel contributes. Each channel uses the same month positions. Check the top of the stack for the whole and the thickness of an individual segment for its contribution. When positive and negative parts are present, read their stacks separately around zero.',
+    ['bar', 'percentStackedBar', 'stackedArea']
+  ],
+  percentStackedBar: [
+    'Compare the channel mix in months with very different order volumes. Feed raw comparable counts and let the renderer normalize each month independently. Keep the underlying totals nearby when a small month and a large month look equally tall. Add a regular stacked bar when readers need to compare both share and volume.',
+    ['stackedBar', 'pie', 'stackedArea']
+  ],
+  histogram: [
+    'To examine API latency, pass each completed request time as an observation and try a few bin counts. Large bins can merge a fast and a slow cluster. Small bins can emphasize noise in a limited sample. Use the same units and comparable bin boundaries when interpreting distributions collected under different conditions.',
+    ['densityHistogram', 'ecdf', 'dotPlot']
+  ],
+  densityHistogram: [
+    'Compare request-time distributions from services that handled different numbers of requests. Normalizing the histogram gives equal total area to each distribution, making location and spread easier to compare. Keep the sample sizes in the caption, since two similar shapes can still come from very different amounts of evidence.',
+    ['histogram', 'violin', 'ecdf']
+  ],
+  boxPlot: [
+    'Use a box plot to compare typical delivery durations and their variation across groups. A narrow box indicates that the middle half of observations is tightly clustered. Read the median and extremes alongside it. Two samples can share similar quartiles while having different clusters, which a violin or dot plot can help reveal.',
+    ['violin', 'histogram', 'dotPlot']
+  ],
+  violin: [
+    'Compare resolution times when one support queue may have two peaks, such as quick fixes and long investigations. A wide part of the violin marks higher concentration at those values. Inspect a histogram or the individual observations before treating a small secondary bump as a separate population.',
+    ['boxPlot', 'densityHistogram', 'rug']
+  ],
+  ecdf: [
+    'For a service-level target of 50 milliseconds, read the height of the curve at x = 50 to find the observed fraction that completed within the target. Compare curves at the same threshold and keep sample sizes in context. An ECDF is convenient for threshold questions because there is no bin width to choose.',
+    ['histogram', 'densityHistogram', 'lorenz']
+  ],
+  dotPlot: [
+    'A survey with integer scores from one to five works well as a stacked dot plot. Each score appears at its numeric position, with one visible dot for each response. Decide on rounding before plotting a continuous measure, and use a histogram if the values are too numerous to read as individual marks.',
+    ['rug', 'histogram', 'lollipop']
+  ],
+  rug: [
+    'Plot a small set of measurement times to reveal gaps and clusters along a single axis. A rug preserves the locations of individual observations and is especially useful when the sample is small. Identical and very close values can overlap, so use a dot plot or histogram if the count at each location is important.',
+    ['dotPlot', 'histogram', 'ecdf']
+  ],
+  lorenz: [
+    'Compare actual revenue concentration across customers with a series representing equal spending. The share of revenue always accumulates from the smallest to the largest customer value. If the curve rises slowly at first, many customers account for a small share of the total. Interpret the curve along with the population and period used to compute it.',
+    ['ecdf', 'percentStackedBar', 'pie']
+  ],
+  errorBar: [
+    'Compare average response times from several experiments while showing the uncertainty around each estimate. Calculate the error values before passing them in, and use the same statistical definition for every series. Label whether the intervals represent uncertainty of the estimate or variation in the sampled observations.',
+    ['band', 'scatter', 'boxPlot']
+  ],
+  heatmap: [
+    'Use a regular grid for a room temperature survey, with x and y locating a sensor and the third value giving the reading. Give color an explicit unit in the caption and keep the grid spacing meaningful. For a missing reading, carry the fact that the cell is missing in the source data and avoid presenting it as a genuine zero.',
+    ['densityHeatmap', 'contour', 'surface3d']
+  ],
+  densityHeatmap: [
+    'Plot session duration against events per session when thousands of observations make scatter points overlap. The densest cells show where the most sessions occurred, while an isolated point may fall in a low-count cell. Compare the result at several bin counts before concluding that small groups are meaningful.',
+    ['heatmap', 'scatter', 'quiver']
+  ],
+  contour: [
+    'Use a contour for a sampled elevation or pressure field when the reader wants to follow equal-value boundaries. Assign the first grid sample a known origin and calculate the spacing in the same units as the axes. A set of well-spaced levels gives a clearer view than many overlapping contours.',
+    ['heatmap', 'surface3d', 'wireframe3d']
+  ],
+  quiver: [
+    'Use one arrow per grid location to show local flow in a ventilation study. Convert velocity components to displayed displacements using the same factor throughout the chart. Keep the factor in the caption so readers know what an arrow length means. A heatmap can provide a companion view of speed alone.',
+    ['heatmap', 'contour', 'scatter']
+  ],
+  smith: [
+    'For a frequency sweep, normalize resistance and reactance using the same reference impedance and order the points by frequency. The plotted trace shows how the reflection coefficient changes along the sweep. Identify frequency endpoints in the surrounding explanation so the direction of travel through the trace is clear.',
+    ['polar', 'line', 'scatter']
+  ],
+  pie: [
+    'Show the device mix of a single reporting period, making one slice for each mutually exclusive category. Verify that the categories cover the same total and give each a recognizable label. Use a bar chart when readers need to rank several shares with only small differences.',
+    ['donut', 'percentStackedBar', 'bar']
+  ],
+  donut: [
+    'Summarize the distribution of monthly spending with the total in the middle and the categories around it. Use one currency and keep insignificant groups together only when the combined category has a clear meaning. For month-by-month comparisons of share, a 100% stacked bar makes changes easier to compare across the same scale.',
+    ['pie', 'percentStackedBar', 'gauge']
+  ],
+  radar: [
+    'Compare two service profiles across speed, reliability, cost, and support scores. Convert each measure to a comparable scale and choose a direction where a larger value consistently means the same thing. Keep the axis order fixed when the profile is repeated across pages. Use a table when the individual scores must be read precisely.',
+    ['polar', 'scatter', 'bar']
+  ],
+  polar: [
+    'Show radial sensor readings as measurements by bearing. Convert degrees to radians when preparing the data and use the same angle convention throughout the series. Keep points in sweep order if the trace is intended to show a continuous path. Explain what the radius represents and where the reference direction lies.',
+    ['radar', 'smith', 'scatter']
+  ],
+  gauge: [
+    'Show a current tank level, temperature, or throughput reading within an operating range. Use the real bounds and include the unit so the reader can distinguish absolute values from percentages. A gauge works for a quick status check. A line chart gives the history needed to see whether the reading is moving toward a limit.',
+    ['line', 'donut', 'rangeBar']
+  ],
+  candlestick: [
+    'Plot fixed trading sessions as open, high, low, and close values at sequential positions. Read the body to compare opening and closing prices and the wick for the full interval range. Keep the market, currency, and interval visible, and take care comparing prices before and after a split or other adjustment.',
+    ['rangeBar', 'line', 'waterfall']
+  ],
+  waterfall: [
+    'Explain a budget change by starting with the initial balance and passing each increase or decrease in order. The next bar starts from the prior running result. To show a final result, summarize it separately instead of passing the closing balance as an additional change and counting it twice.',
+    ['bar', 'stackedBar', 'step']
+  ],
+  line3d: [
+    'Use a 3D line for an ordered trajectory such as a tracked object’s position over time. Sort the input by sample order and keep all three axes in clear units. Rotate the plot to inspect a turn whose shape is compressed in the default projection. Use a surface when the data covers a full two-dimensional grid.',
+    ['scatter3d', 'line', 'surface3d']
+  ],
+  scatter3d: [
+    'Plot three measured attributes for each observation when each axis carries information, such as the location of sensors in a building. Use a named series for each sensor group. Rotate to check whether an apparent cluster is simply a projection overlap, and supply a 2D view if depth is difficult to interpret in the available space.',
+    ['line3d', 'scatter', 'bubble']
+  ],
+  bar3d: [
+    'Show a count at each pair of grid positions, such as requests by weekday and hour. Keep the base coordinates evenly spaced enough to distinguish adjacent bars. Rotate the chart to inspect rows hidden by tall foreground bars, or use a heatmap when the grid is dense and exact comparisons are more important than perspective.',
+    ['heatmap', 'bar', 'surface3d']
+  ],
+  wireframe3d: [
+    'Use a wireframe to see the structure of a sampled surface such as an elevation grid. Align x and y rows with the data collection geometry and verify row-major order using a small known sample before loading the full dataset. Rotate the mesh to distinguish a real ridge from overlapping grid lines.',
+    ['surface3d', 'contour', 'line3d']
+  ],
+  surface3d: [
+    'Show a temperature or elevation field using a scalar height at each grid coordinate. Test the row order on an asymmetric sample, since a symmetric surface can hide a transposed grid. Use vertical units in zLabel and rotate the view when a peak or low point is hidden behind the surface from the default angle.',
+    ['wireframe3d', 'contour', 'heatmap']
+  ]
+} satisfies Record<NChartType, ChartApplication>;

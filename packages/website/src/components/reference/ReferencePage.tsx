@@ -10,6 +10,7 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { EngineComponentExample } from '@/components/ui/ComponentExamples';
 import { componentReferences } from '@/services/ui/component-reference';
+import { componentDocumentation } from '@/services/ui/component-documentation';
 import { moduleReferences } from '@/services/ui/module-reference';
 import { tagsForReference } from '@/services/ui/reference-tags';
 import { referenceEntrySchemas } from '@/services/ui/reference-entry';
@@ -109,6 +110,7 @@ export function ReferenceIndex({ group }: { group: Group }) {
 export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
   const group = 'symbol' in entry ? 'components' : 'modules';
   const module = 'symbol' in entry ? moduleReferences.find(({ slug }) => slug === entry.module) : undefined;
+  const [useCase, implementation, relatedComponents] = 'symbol' in entry ? componentDocumentation[entry.slug] : [];
 
   return (
     <Sidebar title={entry.title} beforeTitle={<PlatformPills platforms={entry.platforms} />} reference={referenceNavigation(group, entry.path)}>
@@ -125,6 +127,12 @@ export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
           ) : (
             <EngineComponentExample slug={entry.slug} path={entry.path} />
           )}
+          <SubHeader title="Usage guidance">
+            <NView tag="div" className="grid gap-3">
+              <NText tag="p" className="leading-relaxed text-muted">{useCase}</NText>
+              <NText tag="p" className="leading-relaxed text-muted">{implementation}</NText>
+            </NView>
+          </SubHeader>
           {entry.slug === 'theme' && (
             <SubHeader title="Share a theme across platforms" id="shared-starter-theme">
               <NText tag="p" className="mb-3 text-sm text-muted">
@@ -134,6 +142,13 @@ export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
             </SubHeader>
           )}
           <ComponentAttributes symbol={entry.symbol} />
+          <SubHeader title="Related components">
+            <NView tag="nav" aria-label="Related components" className="flex flex-wrap gap-2">
+              {componentReferences
+                .filter(({ slug }) => relatedComponents?.some((related) => related === slug))
+                .map(({ path, title }) => <Link key={path} href={path} className={BUTTON_SMALL}>{title}</Link>)}
+            </NView>
+          </SubHeader>
           {module && (
             <Link href={module.path} className="mb-3 block text-sm font-medium text-accent hover:underline">
               {module.title} module

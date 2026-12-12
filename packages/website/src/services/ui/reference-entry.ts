@@ -31,6 +31,8 @@ export function referenceEntrySchemas(entry: ComponentReference | ModuleReferenc
       description: entry.description,
       url,
       about: { '@type': 'Thing', name: component ? entry.symbol : entry.importPath },
+      keywords: tagsForReference(entry.path).map(({ text }) => text).join(', '),
+      sections: component ? ['Usage guidance', 'Related components', 'Tags'] : undefined,
       isPartOf: group
     })
   ];

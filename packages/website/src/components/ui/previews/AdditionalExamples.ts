@@ -3,7 +3,7 @@ import { controlScenarios } from './ControlScenarios';
 import { interactiveScenarios } from './InteractiveScenarios';
 import { hostScenarios } from './HostScenarios';
 import { legacyScenarios } from './LegacyScenarios';
-import { pageFormExample, systemBarsToggleExample } from './PageExamples';
+import { pageBackgroundOverrideExample, pageFormExample, systemBarsToggleExample } from './PageExamples';
 import { specializedScenarios } from './SpecializedScenarios';
 import type { NamedComponentPreview } from './types';
 
@@ -17,6 +17,7 @@ const examples = {
   ...specializedScenarios,
   calendar: interactiveScenarios['date-picker'],
   page: pageFormExample,
+  'page-background-provider': pageBackgroundOverrideExample,
   'use-system-bars': systemBarsToggleExample
 } satisfies Record<Slug, NamedComponentPreview>;
 

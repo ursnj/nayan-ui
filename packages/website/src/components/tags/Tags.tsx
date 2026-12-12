@@ -1,12 +1,12 @@
 import { NView, NText } from 'nayan-ui/components';
 import Link from 'next/link';
 import { DocsIntro } from '@/design/Primitives';
-import { ArrowRight, Boxes, Code2 } from '@/design/Icons';
-import { ACCENT_SOFT, CARD, H4_CARD } from '@/design/system';
+import { ArrowRight, BarChart3, Boxes, Code2 } from '@/design/Icons';
+import { ACCENT_SOFT, BUTTON_SMALL, CARD, H4_CARD } from '@/design/system';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
-import { referenceTopics, taggedComponents, taggedModules, tagsForReference, type TaggedReference } from '@/services/ui/reference-tags';
+import { referenceTopics, taggedCharts, taggedComponents, taggedModules, tagsForReference, type TaggedReference } from '@/services/ui/reference-tags';
 
 const tagNavigation = {
   title: 'Tags',
@@ -14,15 +14,22 @@ const tagNavigation = {
   items: [
     { title: 'Tags', description: 'Browse by topic.', link: '/tags' },
     { title: 'Nayan Components', description: 'Component and hook reference.', link: '/components' },
+    { title: 'Nayan Charts', description: 'Chart examples and typed configuration.', link: '/charts' },
     { title: 'Nayan Modules', description: 'Engine module reference.', link: '/modules' }
   ]
 };
+
+const kinds = {
+  component: { label: 'Components', icon: Code2 },
+  chart: { label: 'Charts', icon: BarChart3 },
+  module: { label: 'Modules', icon: Boxes }
+} as const;
 
 function TagEntries({ entries, showTags = false }: { entries: readonly TaggedReference[]; showTags?: boolean }) {
   return (
     <NView tag="ul" className={showTags ? 'space-y-3' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}>
       {entries.map(({ path, title, description, kind, nativePath }) => {
-        const Icon = kind === 'component' ? Code2 : Boxes;
+        const Icon = kinds[kind].icon;
         return (
           <NView tag="li" key={path} className={`${CARD} p-4`}>
             <Link href={path} className="group flex items-center gap-3">
@@ -39,14 +46,9 @@ function TagEntries({ entries, showTags = false }: { entries: readonly TaggedRef
                 <TagsList tags={tagsForReference(path)} />
               </NView>
             ) : (
-              <>
-                <NText tag="p" className="mt-2 text-sm text-muted">
-                  {description}
-                </NText>
-                <NText tag="p" className="mt-3 text-xs font-medium text-muted">
-                  {kind === 'component' ? 'Component' : 'Module'}
-                </NText>
-              </>
+              <NText tag="p" className="mt-2 text-sm text-muted">
+                {description}
+              </NText>
             )}
             {nativePath && (
               <Link href={nativePath} className="mt-3 inline-block text-sm text-accent hover:underline">
@@ -64,11 +66,13 @@ export function TagResults({
   title,
   description,
   guide,
+  setup,
   entries
 }: {
   title: string;
   description: string;
   guide?: string;
+  setup?: { href: string; label: string };
   entries: readonly TaggedReference[];
 }) {
   return (
@@ -79,7 +83,15 @@ export function TagResults({
           {guide}
         </NText>
       )}
-      <TagEntries entries={entries} />
+      {setup && <Link href={setup.href} className={`${BUTTON_SMALL} mb-4 w-fit`}>{setup.label}</Link>}
+      {Object.entries(kinds).map(([kind, { label }]) => {
+        const matches = entries.filter((entry) => entry.kind === kind);
+        return matches.length > 0 && (
+          <SubHeader title={label} key={kind}>
+            <TagEntries entries={matches} />
+          </SubHeader>
+        );
+      })}
     </Sidebar>
   );
 }
@@ -87,12 +99,21 @@ export function TagResults({
 export default function Tags() {
   return (
     <Sidebar title="Tags" reference={tagNavigation}>
-      <DocsIntro lead="Browse React and React Native components and engine modules by topic." />
+      <DocsIntro lead="Browse Nayan UI components, chart types, and engine modules by topic." />
       <SubHeader title="Topics">
-        <TagsList tags={referenceTopics} />
+        <TagsList tags={referenceTopics.filter(({ setup }) => !setup)} />
+      </SubHeader>
+      <SubHeader title="React topics">
+        <TagsList tags={referenceTopics.filter(({ setup }) => setup?.href === '/react/installation')} />
+      </SubHeader>
+      <SubHeader title="React Native topics">
+        <TagsList tags={referenceTopics.filter(({ setup }) => setup?.href === '/react-native/installation')} />
       </SubHeader>
       <SubHeader title="Components">
         <TagEntries entries={taggedComponents} showTags />
+      </SubHeader>
+      <SubHeader title="Charts">
+        <TagEntries entries={taggedCharts} showTags />
       </SubHeader>
       <SubHeader title="Modules">
         <TagEntries entries={taggedModules} showTags />

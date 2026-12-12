@@ -245,6 +245,9 @@
     <loc>https://www.nayanui.com/components/page</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/components/page-background-provider</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/components/pattern</loc>
   </url>
   <url>
@@ -1016,16 +1019,43 @@
     <loc>https://www.nayanui.com/tags</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/3d-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/accessible-interfaces</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/actions</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/comparison-charts</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/data-storage</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/data-visualization</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/date-and-time-controls</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/developer-documentation</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/device-services</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/distribution-charts</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/feedback</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/field-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/financial-charts</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/forms</loc>
@@ -1038,6 +1068,9 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/images</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/interactive-surfaces</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/layouts</loc>
@@ -1058,10 +1091,88 @@
     <loc>https://www.nayanui.com/tags/overlays</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/part-to-whole-charts</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/platform-integration</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/radial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-3d-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-comparison-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-components</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-distribution-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-field-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-financial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-3d-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-comparison-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-components</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-distribution-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-field-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-financial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-part-to-whole-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-radial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-time-series-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-part-to-whole-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-radial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-time-series-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/responsive-layout</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/selection-controls</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/text-content</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/theme-and-styling</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/time-series-charts</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/visual-design</loc>

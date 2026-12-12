@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
+import JsonLd from '@/components/helpers/JsonLd';
 import { ChartPage } from '@/components/reference/ChartPages';
 import { chartEntries } from '@/components/reference/chart-reference';
-import { buildPageMetadata } from '@/services/seo';
+import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema } from '@/services/seo';
+import { tagsForReference } from '@/services/ui/reference-tags';
 
 export const dynamicParams = false;
 
@@ -17,10 +19,35 @@ async function getChart({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props) {
-  const { title, description, path } = await getChart(props);
-  return buildPageMetadata({ title: `${title} chart`, description, path });
+  const entry = await getChart(props);
+  return buildPageMetadata({ ...chartSeo(entry), path: entry.path });
+}
+
+function chartSeo({ title, docs, path }: Awaited<ReturnType<typeof getChart>>) {
+  return {
+    title: `${title} · NChart Guide`,
+    description: `${docs.purpose} See the typed data, configuration, and interactive NChart demo.`,
+    keywords: tagsForReference(path).map(({ text }) => text).join(', ')
+  };
 }
 
 export default async function ChartTypePage(props: Props) {
-  return <ChartPage entry={await getChart(props)} />;
+  const entry = await getChart(props);
+  const charts = { name: 'Charts', url: `${SITE_URL}/charts` };
+  const url = SITE_URL + entry.path;
+  return (
+    <>
+      <JsonLd data={[
+        buildBreadcrumbSchema([{ name: 'Home', url: SITE_URL }, charts, { name: entry.title, url }]),
+        buildTechArticleSchema({
+          ...chartSeo(entry),
+          url,
+          about: { '@type': 'Thing', name: `NChart ${entry.type}` },
+          isPartOf: charts,
+          sections: ['Demo', 'Data format', 'Configuration', 'Example', 'Reading the chart', 'Practical example', 'Related charts', 'Tags']
+        })
+      ]} />
+      <ChartPage entry={entry} />
+    </>
+  );
 }

@@ -147,6 +147,7 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
     'children', 'className', 'style', 'fillViewport', 'viewportStyle', 'surface', 'active', 'keyboard',
     'safeArea', 'showsVerticalScrollIndicator', 'background', 'onContentSizeChange', 'onError'
   ],
+  NPageBackgroundProvider: ['value', 'children'],
   useNSystemBars: ['options', 'navigation'],
   NToggleButton: [
     'children', 'isSelected', 'defaultSelected', 'disabled', 'variant', 'size',
@@ -163,6 +164,9 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
 type AttributeNote = { type?: string; details?: string; defaultValue?: string };
 
 export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<string, AttributeNote>>> = {
+  NPageBackgroundProvider: {
+    value: { details: 'A color string or background recipe for descendant page surfaces.' }
+  },
   NChart: {
     data: { type: 'NChartData', details: 'Required with config. The chart type determines the series or grid format.' },
     config: { type: 'NChartConfig', details: 'Required with data. Set type to select the chart and its available options.' }
