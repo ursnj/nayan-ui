@@ -428,9 +428,9 @@ function GameSurface(props: GameViewProps) {
       }
       // A published frame's camera is known at once (picking needs it), whether or not it's presented yet.
       if (rendered === 1 || (threaded && rendered === 0)) source.setView?.(viewProj, width, height);
-      // A recreated native surface reports no presented frames. It also loses its cached
-      // backdrop, even when navigation retains this GameView and its world.
-      if (threaded && rendered === 0 && backdrop) backdrop.updates = undefined;
+      // An asynchronous canvas attachment can discard a backdrop queued before the first frame.
+      // Threaded native surfaces can also lose the backdrop when recreated during play.
+      if (rendered === 0 && (!shown || threaded) && backdrop) backdrop.updates = undefined;
       if (rendered === 1) shown = true;
       else if (rendered < 0 && errors++ < 3) report(new Error(native.renderError() || 'rendering failed'));
 

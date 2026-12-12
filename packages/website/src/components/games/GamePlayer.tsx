@@ -1,52 +1,49 @@
 "use client";
 
 import { NImage, NView, NText } from 'nayan-ui/components';
-import { createContext, useContext } from "react";
 import dynamic from "next/dynamic";
 import type { GameSessionProps } from "./GameSession";
 
-const LoadingGame = createContext<Pick<GameSessionProps, "gameId" | "title"> | null>(null);
-
-function GameBootLoader() {
-  const game = useContext(LoadingGame);
-  if (!game) return null;
+function GameLoader({ gameId, title }: Pick<GameSessionProps, "gameId" | "title">) {
   return (
     <NView tag="div"
-      className="absolute inset-0 flex flex-col items-center justify-center bg-transparent px-6 text-center"
+      className="nyn-game-loader pointer-events-none absolute inset-0 z-[5] hidden items-center justify-center px-5 py-4 text-center"
       role="progressbar"
-      aria-label={`${game.title}. Loading`}
+      aria-label={`${title}. Loading`}
     >
-      <NImage
-        src={`/games/${game.gameId}.png`}
-        alt=""
-        width={112}
-        height={112}
-        priority
-        className="relative size-28 rounded-3xl border border-default object-cover shadow-xl shadow-indigo-500/20 ring-8 ring-indigo-500/10"
-      />
-      <NText tag="p" className="relative mt-7 text-2xl font-bold tracking-tight text-foreground">
-        {game.title}
-      </NText>
-      <NView tag="div" className="nyn-game-boot-dots flex gap-2 [margin:24px_0_14px] [&_span]:w-2 [&_span]:h-2 [&_span]:rounded-full [&_span]:[background:var(--color-indigo-500,_#6366f1)] [&_span]:animate-game-boot [&_span:nth-child(2)]:[animation-delay:0.15s] [&_span:nth-child(3)]:[animation-delay:0.3s] motion-reduce:[&_span]:[animation:none] relative" aria-hidden="true">
-        <NText tag="span" />
-        <NText tag="span" />
-        <NText tag="span" />
+      <NView tag="div" className="flex min-w-0 max-w-xs flex-col items-center gap-5 [@media(max-height:360px)]:flex-row">
+        <NView tag="div" className="flex size-[clamp(4.25rem,25vmin,7.25rem)] shrink-0 items-center justify-center rounded-[1.5rem] border border-accent/25 bg-surface/90 p-1.5 shadow-xl shadow-accent/15">
+          <NImage
+            src={`/games/${gameId}.png`}
+            alt=""
+            width={116}
+            height={116}
+            priority
+            className="block h-full w-full rounded-[1.1rem] object-contain"
+          />
+        </NView>
+        <NView tag="div" className="grid min-w-0 justify-items-center gap-2 [text-shadow:0_1px_6px_var(--background)] [@media(max-height:360px)]:justify-items-start [@media(max-height:360px)]:text-left">
+          <NText tag="p" className="text-xl font-semibold leading-tight tracking-tight text-balance text-foreground sm:text-2xl">
+            {title}
+          </NText>
+          <NView tag="div" className="mt-1 h-1 w-36 max-w-full overflow-hidden rounded-full bg-accent/20" aria-hidden="true">
+            <NView tag="div" className="h-full w-2/5 animate-game-loading rounded-full bg-accent motion-reduce:translate-x-3/4 motion-reduce:animate-none" />
+          </NView>
+          <NText tag="p" className="text-sm leading-5 text-muted">Loading game…</NText>
+        </NView>
       </NView>
-      <NText tag="p" className="relative text-sm text-muted">Loading the game engine…</NText>
     </NView>
   );
 }
 
 // The engine needs browser rendering and audio APIs; keep it out of server rendering.
-const GameSession = dynamic(() => import("./GameSession"), {
-  ssr: false,
-  loading: GameBootLoader,
-});
+const GameSession = dynamic(() => import("./GameSession"), { ssr: false });
 
 export default function GamePlayer(props: GameSessionProps) {
   return (
-    <LoadingGame.Provider value={props}>
+    <NView tag="div" className="nyn-game-player h-full">
       <GameSession {...props} />
-    </LoadingGame.Provider>
+      <GameLoader gameId={props.gameId} title={props.title} />
+    </NView>
   );
 }

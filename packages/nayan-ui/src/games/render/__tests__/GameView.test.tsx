@@ -267,6 +267,19 @@ test('a backdrop is sent once, again only after its world steps, and removed wit
   expect(backdrops).toEqual([3, 3, 0]);
 });
 
+test('a backdrop is resent until the surface presents its first frame', async () => {
+  const backdrop = { ...source(3), updateCount: 1 };
+  frameResult = 0;
+  await mount({ source: source(2), backdrop });
+  step(10);
+  expect(backdrops).toEqual([3]);
+
+  frameResult = 1;
+  step(26);
+  step(42);
+  expect(backdrops).toEqual([3, 3]);
+});
+
 test("without a backdrop prop, the source's own still layer is drawn behind it", async () => {
   const layer = { ...source(5), updateCount: 1 };
   await mount({ source: { ...source(2), backdrop: layer } });
