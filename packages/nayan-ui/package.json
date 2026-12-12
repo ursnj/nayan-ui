@@ -729,7 +729,7 @@
         "types": "./lib/web/types/src/charts/index.d.ts",
         "default": "./lib/web/charts/index.js"
       },
-      "types": "./lib/typescript/src/charts/index.d.ts",
+      "types": "./lib/web/types/src/charts/index.d.ts",
       "default": "./lib/web/charts/index.js"
     },
     "./markdown": {
