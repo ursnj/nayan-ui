@@ -1,7 +1,7 @@
 import { NImage, NText, NView } from 'nayan-ui/components';
 import Link from 'next/link';
 import Code from '@/components/helpers/Code';
-import { ArrowRight, Github, Layers3, Play } from '@/design/Icons';
+import { ArrowRight, Gamepad2, Github, Layers3, Play } from '@/design/Icons';
 import { SectionDivider } from '@/design/Primitives';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, CONTAINER } from '@/design/system';
 import { moduleReferences } from '@/services/ui/module-reference';
@@ -31,6 +31,9 @@ export default function Banner() {
             <NView tag="div" className="home-actions flex flex-wrap [gap:0.7rem] [margin-top:1.45rem] max-[420px]:[gap:0.45rem] max-[420px]:[&_>_a]:[padding-inline:0.9rem]">
               <Link href="/game-engine/installation" className={BUTTON_PRIMARY}>
                 Start building <ArrowRight aria-hidden size={17} />
+              </Link>
+              <Link href="/games" className={BUTTON_SECONDARY}>
+                <Gamepad2 aria-hidden size={16} /> Play games
               </Link>
               <Link href="/playground" className={BUTTON_SECONDARY}>
                 <Play aria-hidden size={16} /> Try the playground
