@@ -20,9 +20,9 @@ export const componentDocumentation = {
     ['toast', 'confirm-alert']
   ],
   badge: [
-    'Use NBadge beside a title or list item for compact status such as Draft, Ready, or Archived. A badge is useful when several entries share the same information layout and their state needs to be scannable at a glance.',
-    'Keep the badge text short and use a consistent color and variant for the same status throughout the app. Include the state name even when its color is meaningful. Use NChip for a compact category label and NAlert when a state needs explanation or a recovery action.',
-    ['chip', 'alert']
+    'Use NBadge for compact status, category labels, and counts. Keep the label brief and use a consistent color and variant for the same meaning across an interface.',
+    'Use the secondary variant for category labels or when migrating from the previous NChip default. Use NAlert for a state that needs an explanation or a recovery action.',
+    ['alert', 'toggle-button']
   ],
   blur: [
     'Use NBlur when an overlay should retain visual context from the screen behind it, such as a modal over a photo or a floating reading panel. The foreground still needs a stable surface and sufficient contrast across both busy and plain backdrops.',
@@ -58,11 +58,6 @@ export const componentDocumentation = {
     'Use NCheck for an independent choice, such as including attachments or accepting terms. Several checkboxes can be selected together, which makes them appropriate for sets of options that do not exclude each other.',
     'Use checked and onChange when the selection belongs to application state, or defaultChecked for local state. Give each checkbox a visible label and a stable id when the form needs to identify individual options. Preserve the checked value when an option is temporarily disabled.',
     ['radio-group', 'switch']
-  ],
-  chip: [
-    'Use NChip to show a short category, filter value, or other label that fits alongside related chips. A wrap layout works well for small sets such as topics or data filters because each item can be read independently.',
-    'Keep chip text brief and use theme colors consistently across categories. If a chip represents a filter that can be activated or removed, provide a clearly named press target for the action. Use a badge for status and a toggle button for persistent selection.',
-    ['badge', 'toggle-button']
   ],
   code: [
     'Use NCode for a command, API name, or short configuration fragment inside an explanation. Its monospace style separates a literal value that can be copied from the surrounding prose.',

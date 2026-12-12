@@ -51,7 +51,6 @@ export { NNumberField, type NNumberFieldProps } from './NNumberField';
 export { NProgress, type NProgressProps } from './NProgress';
 export { NLoading, type NLoadingProps } from './NLoading';
 export { NDivider, type NDividerProps } from './NDivider';
-export { NChip, type NChipProps } from './NChip';
 export { NBadge, type NBadgeProps } from './NBadge';
 export { NRequired, type NRequiredProps } from './NRequired';
 export { NKbd, type NKbdProps } from './NKbd';

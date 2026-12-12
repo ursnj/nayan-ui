@@ -103,7 +103,7 @@ export const catalogTopics: readonly CatalogTopic[] = [
   topic('component', 'typography-and-graphics', 'Typography and Graphics',
     'Find text, Markdown, images, icons, and vector decoration for engine surfaces.',
     'Keep headings and action names readable in both themes. Add a text alternative to a meaningful icon, image, or chart.',
-    component('text', 'code', 'markdown-view', 'image', 'icon', 'pattern', 'chart', 'chip', 'badge', 'theme', 'use-theme', 'confetti', 'blur')),
+    component('text', 'code', 'markdown-view', 'image', 'icon', 'pattern', 'chart', 'badge', 'theme', 'use-theme', 'confetti', 'blur')),
   topic('component', 'virtualized-content', 'Virtualized Content and Scrolling',
     'Build lists, feeds, paged content, and pull-to-refresh interactions.',
     'Size the viewport and keep list keys stable. Pair pagination or refresh with a visible loading or recovery state.',

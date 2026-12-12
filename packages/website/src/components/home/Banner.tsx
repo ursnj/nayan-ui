@@ -2,6 +2,7 @@ import { NImage, NText, NView } from 'nayan-ui/components';
 import Link from 'next/link';
 import Code from '@/components/helpers/Code';
 import { ArrowRight, Github, Layers3, Play } from '@/design/Icons';
+import { SectionDivider } from '@/design/Primitives';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, CONTAINER } from '@/design/system';
 import { moduleReferences } from '@/services/ui/module-reference';
 import { REPO_URL } from '@/services/seo';
@@ -11,7 +12,7 @@ const scene = moduleReferences.find(({ slug }) => slug === 'games')!;
 
 export default function Banner() {
   return (
-    <NView tag="section" className="home-hero [border-bottom:1px_solid_var(--border)] [background:radial-gradient(ellipse_at_81%_10%,_color-mix(in_srgb,_#b298f6_24%,_transparent),_transparent_64%),_var(--background)] dark:[background:radial-gradient(ellipse_at_81%_10%,_color-mix(in_srgb,_#9653fd_21%,_transparent),_transparent_67%),_var(--background)]">
+    <NView tag="section" className="home-hero [background:radial-gradient(ellipse_at_81%_10%,_color-mix(in_srgb,_#b298f6_24%,_transparent),_transparent_64%),_var(--background)] dark:[background:radial-gradient(ellipse_at_81%_10%,_color-mix(in_srgb,_#9653fd_21%,_transparent),_transparent_67%),_var(--background)]">
       <NView tag="div" className={CONTAINER}>
         <NView tag="div" className="home-hero-layout grid [grid-template-columns:minmax(0,_1fr)] items-center [gap:clamp(2rem,_5vw,_4rem)] [padding-block:clamp(2.8rem,_5.7vw,_5.1rem)_clamp(1.6rem,_3.4vw,_3rem)] min-[900px]:[grid-template-columns:minmax(0,_0.88fr)_minmax(0,_1.12fr)]">
           <NView tag="div" className="home-hero-copy min-w-0">
@@ -59,6 +60,7 @@ export default function Banner() {
           </Link>
         </NView>
       </NView>
+      <SectionDivider />
     </NView>
   );
 }

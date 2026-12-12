@@ -1,13 +1,14 @@
 import { NView, NText } from 'nayan-ui/components';
 import { ArrowRight, Braces, Smartphone } from '@/design/Icons';
-import { Section } from '@/design/Primitives';
+import { Section, SectionDivider } from '@/design/Primitives';
 import { BUTTON_SECONDARY, H2 } from '@/design/system';
 import Link from 'next/link';
 import NayanComponentsPreview from './NayanComponentsPreview';
 
 export default function Features() {
   return (
-    <NView tag="div" className="home-demo-section [border-block:1px_solid_var(--border)] [background:radial-gradient(ellipse_at_8%_0%,_color-mix(in_srgb,_#caaaee_29%,_transparent),_transparent_68%),_var(--surface-secondary)] dark:[background:radial-gradient(ellipse_at_8%_0%,_color-mix(in_srgb,_#8d50cf_22%,_transparent),_transparent_68%),_var(--surface-secondary)]">
+    <NView tag="div" className="home-demo-section [background:radial-gradient(ellipse_at_8%_0%,_color-mix(in_srgb,_#caaaee_29%,_transparent),_transparent_68%),_var(--surface-secondary)] dark:[background:radial-gradient(ellipse_at_8%_0%,_color-mix(in_srgb,_#8d50cf_22%,_transparent),_transparent_68%),_var(--surface-secondary)]">
+      <SectionDivider />
       <Section id="why" labelledBy="why-heading" className="home-demo-layout grid [grid-template-columns:minmax(0,_1fr)] items-center [gap:clamp(2rem,_5vw,_4rem)] min-[900px]:[grid-template-columns:minmax(0,_0.8fr)_minmax(0,_1.2fr)]">
         <NView tag="div" className="home-demo-copy min-w-0 [&_>_p]:[max-width:33rem] [&_>_p]:[margin-top:1rem] [&_>_p]:text-muted [&_>_p]:[line-height:1.65]">
           <NText tag="h2" id="why-heading" className={H2}>
@@ -28,6 +29,7 @@ export default function Features() {
         </NView>
         <NayanComponentsPreview />
       </Section>
+      <SectionDivider />
     </NView>
   );
 }

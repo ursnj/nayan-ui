@@ -8,7 +8,6 @@ import {
   NButton,
   NButtonGroup,
   NCheck,
-  NChip,
   NDivider,
   NEmptyState,
   NIcon,
@@ -125,7 +124,7 @@ function Tabs() {
   );
 }
 
-const plans = ['Startup', 'Business', 'Enterprise'];
+const plans = ['Free', 'Pro', 'Team'];
 
 function ButtonGroup() {
   const [plan, setPlan] = useState(plans[0]);
@@ -145,46 +144,43 @@ const tones = [
   { color: 'danger', label: 'Danger' }
 ];
 
-function BadgeAndChip({ chip }: { chip: boolean }) {
-  const Control = chip ? NChip : NBadge;
+function Badge() {
   return (
     <>
       <NText className="font-semibold">Colors</NText>
       <NView className={row}>
         {tones.map(({ color, label }) => (
-          <Control key={color} color={color}>
+          <NBadge key={color} color={color}>
             {label}
-          </Control>
+          </NBadge>
         ))}
       </NView>
       <NText className="font-semibold">Variants</NText>
       <NView className={row}>
-        <Control color="accent" variant="primary">
+        <NBadge color="accent" variant="primary">
           Primary
-        </Control>
-        <Control color="accent" variant="secondary">
+        </NBadge>
+        <NBadge color="accent" variant="secondary">
           Secondary
-        </Control>
-        {chip && (
-          <Control color="accent" variant="tertiary">
-            Tertiary
-          </Control>
-        )}
-        <Control color="accent" variant="soft">
+        </NBadge>
+        <NBadge color="accent" variant="tertiary">
+          Tertiary
+        </NBadge>
+        <NBadge color="accent" variant="soft">
           Soft
-        </Control>
+        </NBadge>
       </NView>
       <NText className="font-semibold">Sizes</NText>
       <NView className={row}>
-        <Control color="accent" size="sm">
+        <NBadge color="accent" size="sm">
           Small
-        </Control>
-        <Control color="accent" size="md">
+        </NBadge>
+        <NBadge color="accent" size="md">
           Medium
-        </Control>
-        <Control color="accent" size="lg">
+        </NBadge>
+        <NBadge color="accent" size="lg">
           Large
-        </Control>
+        </NBadge>
       </NView>
     </>
   );
@@ -205,36 +201,34 @@ const tabsPreview = {
   )
 };
 
-function badgeAndChipExample(chip: boolean): ComponentPreview {
-  const name = chip ? 'NChip' : 'NBadge';
-  return {
-    height: 310,
-    render: <BadgeAndChip chip={chip} />,
-    source: componentSource(
-      `${name}, NText`,
-      `<NText className="font-semibold">Colors</NText>
-          <NView className="${row}">
-            <${name} color="default">Default</${name}>
-            <${name} color="accent">Accent</${name}>
-            <${name} color="success">Success</${name}>
-            <${name} color="warning">Warning</${name}>
-            <${name} color="danger">Danger</${name}>
-          </NView>
-          <NText className="font-semibold">Variants</NText>
-          <NView className="${row}">
-            <${name} color="accent" variant="primary">Primary</${name}>
-            <${name} color="accent" variant="secondary">Secondary</${name}>${chip ? `\n            <${name} color="accent" variant="tertiary">Tertiary</${name}>` : ''}
-            <${name} color="accent" variant="soft">Soft</${name}>
-          </NView>
-          <NText className="font-semibold">Sizes</NText>
-          <NView className="${row}">
-            <${name} color="accent" size="sm">Small</${name}>
-            <${name} color="accent" size="md">Medium</${name}>
-            <${name} color="accent" size="lg">Large</${name}>
-          </NView>`
-    )
-  };
-}
+const badgePreview: ComponentPreview = {
+  height: 310,
+  render: <Badge />,
+  source: componentSource(
+    'NBadge, NText',
+    `<NText className="font-semibold">Colors</NText>
+        <NView className="${row}">
+          <NBadge color="default">Default</NBadge>
+          <NBadge color="accent">Accent</NBadge>
+          <NBadge color="success">Success</NBadge>
+          <NBadge color="warning">Warning</NBadge>
+          <NBadge color="danger">Danger</NBadge>
+        </NView>
+        <NText className="font-semibold">Variants</NText>
+        <NView className="${row}">
+          <NBadge color="accent" variant="primary">Primary</NBadge>
+          <NBadge color="accent" variant="secondary">Secondary</NBadge>
+          <NBadge color="accent" variant="tertiary">Tertiary</NBadge>
+          <NBadge color="accent" variant="soft">Soft</NBadge>
+        </NView>
+        <NText className="font-semibold">Sizes</NText>
+        <NView className="${row}">
+          <NBadge color="accent" size="sm">Small</NBadge>
+          <NBadge color="accent" size="md">Medium</NBadge>
+          <NBadge color="accent" size="lg">Large</NBadge>
+        </NView>`
+  )
+};
 
 const examples: Readonly<Record<string, ComponentPreview>> = {
   alert: {
@@ -271,7 +265,7 @@ const examples: Readonly<Record<string, ComponentPreview>> = {
     render: <RadioOptions />,
     source: radioGroupSource
   },
-  badge: badgeAndChipExample(false),
+  badge: badgePreview,
   'button-group': {
     render: <ButtonGroup />,
     source: componentSource(
@@ -380,7 +374,6 @@ export default function Example() {
   );
 }`
   },
-  chip: badgeAndChipExample(true),
   input: {
     render: <NInput id="email-example" label="Email" type="email" placeholder="you@example.com" helperText="Use your work email address." />,
     source: componentSource(

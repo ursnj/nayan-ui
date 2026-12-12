@@ -156,7 +156,7 @@ const topics: readonly TopicDefinition[] = [
     description: 'Render text, code, keyboard shortcuts, links, and Markdown in Nayan UI.',
     guide:
       'Use NText for ordinary copy, NCode for code fragments, and NMarkdown for Markdown documents. Use linkification when URLs in plain text should become actionable links.',
-    slugs: ['badge', 'chip', 'code', 'divider', 'kbd', 'link', 'linkify', 'markdown', 'markdown-view', 'text', 'tooltip', 'tts']
+    slugs: ['badge', 'code', 'divider', 'kbd', 'link', 'linkify', 'markdown', 'markdown-view', 'text', 'tooltip', 'tts']
   },
   {
     sku: 'visual-design',
@@ -299,7 +299,7 @@ const topics: readonly TopicDefinition[] = [
     description: 'Use Nayan UI theme tokens, scoped styles, and component variants for consistent light and dark interfaces.',
     guide:
       'Start with semantic palette roles such as surface, foreground, and accent. Apply a component variant when it communicates an established state, and use style overrides for layout needs. Charts and patterns can draw from the same palette as controls, which keeps the screen coherent when the appearance changes.',
-    slugs: ['badge', 'blur', 'card', 'chart', 'charts', 'chip', 'confetti', 'icon', 'page-background-provider', 'pattern', 'skeleton', 'skeleton-group', 'styles', 'text', 'theme', 'use-theme']
+    slugs: ['badge', 'blur', 'card', 'chart', 'charts', 'confetti', 'icon', 'page-background-provider', 'pattern', 'skeleton', 'skeleton-group', 'styles', 'text', 'theme', 'use-theme']
   },
   {
     sku: 'date-and-time-controls',

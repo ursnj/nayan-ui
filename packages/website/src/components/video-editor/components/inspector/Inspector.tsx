@@ -1,5 +1,5 @@
 import { EDITOR_PANEL } from '../editorControls';
-import { NPress, NBadge, NChip, NView, NText } from 'nayan-ui/components';
+import { NPress, NBadge, NView, NText } from 'nayan-ui/components';
 import { useCallback } from "react";
 import {
   AlignCenter,
@@ -189,9 +189,9 @@ const ClipHeader = ({ clip }: { clip: Clip }) => (
       >
         {clip.name}
       </NText>
-      <NChip className="shrink-0 rounded-full bg-default px-2 py-0.5 text-[10px] font-medium capitalize text-foreground">
+      <NBadge variant="secondary" className="shrink-0 rounded-full bg-default px-2 py-0.5 text-[10px] font-medium capitalize text-foreground">
         {clip.kind}
-      </NChip>
+      </NBadge>
     </NView>
     <NText tag="p" className="mt-1 font-mono text-[10px] tabular-nums text-muted">
       {formatTimecode(clip.startUs)} → {formatTimecode(clipEndUs(clip))} ·{" "}

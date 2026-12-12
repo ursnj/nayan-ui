@@ -153,14 +153,6 @@ export const controlScenarios = {
     'Required consent',
     element('NView', panel, [element('NCheck', { label: 'Accept the terms', required: true }), element('NText', muted, 'Required to continue.')])
   ),
-  chip: sample(
-    'Category labels',
-    element('NView', row, [
-      element('NChip', { color: 'accent', className: 'rounded-full bg-accent/15 px-3 py-1 text-sm text-accent' }, 'Design'),
-      element('NChip', { color: 'success', className: 'rounded-full bg-success/20 px-3 py-1 text-sm' }, 'Shipped'),
-      element('NChip', { color: 'warning', className: 'rounded-full bg-warning/20 px-3 py-1 text-sm' }, 'Review')
-    ])
-  ),
   code: sample(
     'Inline command in a note',
     element('NView', panel, [

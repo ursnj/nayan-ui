@@ -26,7 +26,7 @@ export async function generateMetadata(props: Props) {
 function chartSeo({ title, docs, path }: Awaited<ReturnType<typeof getChart>>) {
   return {
     title: `${title} · NChart Guide`,
-    description: `${docs.purpose} See the typed data, configuration, and interactive NChart demo.`,
+    description: `${docs.purpose} See supported attributes, data and configuration fields, and an interactive NChart demo.`,
     keywords: tagsForReference(path).map(({ text }) => text).join(', ')
   };
 }
@@ -44,7 +44,7 @@ export default async function ChartTypePage(props: Props) {
           url,
           about: { '@type': 'Thing', name: `NChart ${entry.type}` },
           isPartOf: charts,
-          sections: ['Demo', 'Data format', 'Configuration', 'Example', 'Reading the chart', 'Practical example', 'Related charts', 'Tags']
+          sections: ['Demo', 'Attributes', 'Data format', 'Configuration', 'Example', 'Reading the chart', 'Practical example', 'Related charts', 'Tags']
         })
       ]} />
       <ChartPage entry={entry} />

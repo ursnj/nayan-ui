@@ -34,7 +34,6 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
     'id', 'className', 'labelClassName', 'disabled', 'checked', 'defaultChecked',
     'onChange', 'children', 'required', 'label'
   ],
-  NChip: ['children', 'size', 'color', 'variant', 'className'],
   NCode: ['code', 'children', 'className'],
   NConfirm: [
     'isOpen', 'description', 'title', 'className', 'titleClassName', 'descriptionClassName',
@@ -195,12 +194,7 @@ export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<str
   },
   NBadge: {
     color: { details: 'Use default, accent, success, warning, or danger.', defaultValue: 'default' },
-    variant: { details: 'Use primary, secondary, or soft.', defaultValue: 'soft' },
-    size: { details: 'Use sm, md, or lg.', defaultValue: 'md' }
-  },
-  NChip: {
-    color: { details: 'Use default, accent, success, warning, or danger.', defaultValue: 'default' },
-    variant: { details: 'Use primary, secondary, tertiary, or soft.', defaultValue: 'secondary' },
+    variant: { details: 'Use primary, secondary, tertiary, or soft.', defaultValue: 'soft' },
     size: { details: 'Use sm, md, or lg.', defaultValue: 'md' }
   },
   NInput: {

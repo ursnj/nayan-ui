@@ -4,7 +4,7 @@ const components = [
   ['action-item', 'Action Item', 'NActionItem', 'Render a pressable row for an action such as opening a document.'],
   ['accordion', 'Accordion', 'NAccordion', 'Expand a single section or group related panels with single or multiple expansion.'],
   ['alert', 'Alert', 'NAlert', 'Show a status message with a title and optional description.'],
-  ['badge', 'Badge', 'NBadge', 'Add a short status label to an interface.'],
+  ['badge', 'Badge', 'NBadge', 'Show a compact status, category, or count.'],
   ['blur', 'Blur', 'NBlur', 'Blur the backdrop or sample a specific native source view on Android.'],
   ['button', 'Button', 'NButton', 'Run an action from a labelled button.'],
   ['button-group', 'Button Group', 'NButtonGroup', 'Offer a compact group of selectable actions.'],
@@ -12,7 +12,6 @@ const components = [
   ['carousel', 'Carousel', 'NCarousel', 'Swipe or scroll through a set of pages.'],
   ['chart', 'Chart', 'NChart', 'Plot themed trend, statistical, financial, radial, and 3D charts on an engine surface.'],
   ['checkbox', 'Checkbox', 'NCheck', 'Toggle an independent option.'],
-  ['chip', 'Chip', 'NChip', 'Show a compact tag or category.'],
   ['code', 'Code', 'NCode', 'Render inline code in a monospace style.'],
   ['confetti', 'Confetti', 'NConfetti', 'Show a short celebration after a user action.'],
   ['confirm-alert', 'Confirm Alert', 'NConfirm', 'Ask the user to confirm or cancel an action.'],
@@ -121,7 +120,7 @@ export const legacyComponentAlternatives = {
   'progress-circle': 'progress',
   'switch-group': 'switch',
   table: 'view',
-  'tag-group': 'chip',
+  'tag-group': 'badge',
   'time-field': 'input',
   toolbar: 'button'
 } as const;

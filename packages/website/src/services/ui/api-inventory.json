@@ -1560,6 +1560,48 @@
     "guide": "/modules/auth"
   },
   {
+    "name": "AppleNativeSignInOptions",
+    "module": "auth/index",
+    "typeOnly": true,
+    "guide": "/modules/auth"
+  },
+  {
+    "name": "AppleNativeSignInResult",
+    "module": "auth/index",
+    "typeOnly": true,
+    "guide": "/modules/auth"
+  },
+  {
+    "name": "GoogleNativeSignInOptions",
+    "module": "auth/index",
+    "typeOnly": true,
+    "guide": "/modules/auth"
+  },
+  {
+    "name": "GoogleNativeSignInResult",
+    "module": "auth/index",
+    "typeOnly": true,
+    "guide": "/modules/auth"
+  },
+  {
+    "name": "GoogleWebSignIn",
+    "module": "auth/index",
+    "typeOnly": true,
+    "guide": "/modules/auth"
+  },
+  {
+    "name": "GoogleWebSignInOptions",
+    "module": "auth/index",
+    "typeOnly": true,
+    "guide": "/modules/auth"
+  },
+  {
+    "name": "GoogleWebSignInResult",
+    "module": "auth/index",
+    "typeOnly": true,
+    "guide": "/modules/auth"
+  },
+  {
     "name": "SignInCallback",
     "module": "auth/index",
     "typeOnly": true,

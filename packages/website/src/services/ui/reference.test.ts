@@ -155,6 +155,27 @@ export const invalidOption: NChartConfig<'line'> = { type: 'line', bins: 10 };`]
   expect(exampleDiagnostics(examples)).toBe('');
 }, 15_000);
 
+test('every chart guide has attributes for its own data and config', () => {
+  const { attributes, charts } = componentAttributes;
+  expect(Object.keys(charts).sort()).toEqual(chartEntries.map(({ type }) => type).sort());
+  const field = (ids: number[], name: string) => ids.map((id) => attributes[id]).find((row) => row?.name === name);
+
+  for (const { type } of chartEntries) {
+    const { props, config, data } = charts[type];
+    expect([...props, ...config, ...data].every((id) => attributes[id]?.type), type).toBe(true);
+    expect(field(props, 'data')).toMatchObject({ required: true, type: `NChartData<'${type}'>` });
+    expect(field(props, 'config')).toMatchObject({ required: true, type: `NChartConfig<'${type}'>` });
+    expect(field(config, 'type')).toMatchObject({ required: true, type: JSON.stringify(type) });
+  }
+  expect(field(charts.radar.config, 'labels')).toMatchObject({ required: true });
+  expect(field(charts.histogram.config, 'bins')).toMatchObject({ defaultValue: '12' });
+  expect(field(charts.bar.config, 'bins')).toBeUndefined();
+  expect(field(charts.contour.data, 'grid')).toMatchObject({ required: true });
+  expect(field(charts.contour.data, 'series[].level')).toMatchObject({ required: true, type: 'number' });
+  expect(field(charts.candlestick.data, 'points')?.type).toContain('[x: number, open: number, high: number, low: number, close: number]');
+  expect(field(charts.surface3d.data, 'z')).toMatchObject({ required: true, type: 'readonly number[]' });
+});
+
 function exampleDiagnostics(examples: [string, string][]) {
   const options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ESNext,

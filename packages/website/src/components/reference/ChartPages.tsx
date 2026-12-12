@@ -5,8 +5,10 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { DocsIntro } from '@/design/Primitives';
 import { BODY, BUTTON_SMALL } from '@/design/system';
+import attributeReference from '@/services/ui/component-attributes.json';
 import { referenceTopics, tagsForReference } from '@/services/ui/reference-tags';
 import ChartPreview from './ChartPreview';
+import { AttributeTable } from './ComponentAttributes';
 import PlatformPills from './PlatformPills';
 import ReferenceDirectory from './ReferenceDirectory';
 import { chartApplications } from './chart-documentation';
@@ -83,17 +85,21 @@ export function ChartIndex() {
 
 export function ChartPage({ entry }: { entry: ChartEntry }) {
   const [application, related] = chartApplications[entry.type];
+  const { props, config, data } = attributeReference.charts[entry.type];
   return (
     <Sidebar title={entry.title} beforeTitle={<PlatformPills platforms={entry.platforms} />} reference={navigation(entry.path)}>
       <DocsIntro lead={entry.docs.purpose} />
       <SubHeader title="Demo" description={entry.description}>
         <ChartPreview key={entry.type} chart={entry.chart} />
       </SubHeader>
-      <SubHeader title="Data format">
-        <p className={BODY}>{entry.docs.data}</p>
+      <SubHeader title="Attributes" description="Pass the chart data and configuration to NChart. These props work with React and React Native.">
+        <AttributeTable rows={props} label={`${entry.title} NChart attributes`} showPresence />
       </SubHeader>
-      <SubHeader title="Configuration">
-        <p className={BODY}>{entry.docs.config}</p>
+      <SubHeader title="Data format" description={entry.docs.data}>
+        <AttributeTable rows={data} label={`${entry.title} data fields`} showPresence />
+      </SubHeader>
+      <SubHeader title="Configuration" description={entry.docs.config}>
+        <AttributeTable rows={config} label={`${entry.title} configuration fields`} showPresence />
       </SubHeader>
       <SubHeader title="Example">
         <Code code={chartExampleCode(entry)} filename="ChartExample.tsx" language="tsx" />

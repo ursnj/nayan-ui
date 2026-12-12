@@ -402,7 +402,7 @@ export const reactSidebarItems = [
     description:
       "A Badge component is a small UI element used to display a count, status, or label associated with another element, such as an icon or button. Badges are commonly used to highlight notifications, messages, or any relevant information in a compact and visually distinct way, often appearing as small circles or rectangles with numbers or text.",
     link: "/react/badge",
-    tags: badgeTags,
+    tags: [...badgeTags, ...chipTags],
     icon: Badge,
     isComponent: true,
   },
@@ -467,15 +467,6 @@ export const reactSidebarItems = [
     link: "/react/checkbox-group",
     tags: checkGroupTags,
     icon: ListChecks,
-    isComponent: true,
-  },
-  {
-    title: "Chip",
-    description:
-      "A Chip is a compact label for a piece of metadata — a status, a version, a category. It carries a colour and a variant so several chips in a row can be told apart at a glance, and it is deliberately quieter than a badge used for counts.",
-    link: "/react/chip",
-    tags: chipTags,
-    icon: Tag,
     isComponent: true,
   },
   {

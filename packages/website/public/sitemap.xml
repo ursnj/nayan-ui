@@ -167,9 +167,6 @@
     <loc>https://www.nayanui.com/components/checkbox</loc>
   </url>
   <url>
-    <loc>https://www.nayanui.com/components/chip</loc>
-  </url>
-  <url>
     <loc>https://www.nayanui.com/components/code</loc>
   </url>
   <url>
@@ -882,9 +879,6 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/react/checkbox-group</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/react/chip</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/react/components</loc>

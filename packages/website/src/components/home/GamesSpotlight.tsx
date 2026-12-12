@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, Box } from '@/design/Icons';
 import Link from 'next/link';
 import { NView, NText, NCode, NImage } from 'nayan-ui/components';
-import { Section } from '@/design/Primitives';
+import { Section, SectionDivider } from '@/design/Primitives';
 import { BODY, BUTTON_SECONDARY, CARD, EYEBROW, H2, H3, LEAD } from '@/design/system';
 import { starterSetupCode } from '@/services/GamesCodeBlocks';
 import { GAMES_LIST } from '@/services/GamesData';
@@ -10,7 +10,7 @@ const SPOTLIGHT = ['car-racing', 'treasure-hunt', 'block-blast'];
 
 export default function GamesSpotlight() {
   return (
-    <NView tag="div" className="home-games-section [border-bottom:1px_solid_var(--border)]">
+    <NView tag="div" className="home-games-section">
       <Section id="games" labelledBy="games-heading">
         <NView tag="div" className="mb-7 flex flex-wrap items-end justify-between gap-5 sm:mb-9">
           <NView tag="div" className="max-w-xl">
@@ -70,6 +70,7 @@ export default function GamesSpotlight() {
           </NView>
         </NView>
       </Section>
+      <SectionDivider />
     </NView>
   );
 }

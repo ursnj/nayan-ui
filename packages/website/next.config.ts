@@ -20,6 +20,16 @@ const nextConfig: NextConfig = {
     '/api/pdf-tools/**/*': ['../../node_modules/pdfjs-dist/{legacy/build/pdf.worker.mjs,standard_fonts/**/*}']
   },
   skipTrailingSlashRedirect: true,
+  async redirects() {
+    return [
+      { source: '/react/chip', destination: '/react/badge', permanent: true },
+      ...['/chip', '/components/chip', '/react-native/chip', '/tags/chip', '/tags/react-native-chip'].map((source) => ({
+        source,
+        destination: '/components/badge',
+        permanent: true
+      }))
+    ];
+  },
   async rewrites() {
     return [
       { source: '/game-engine/playground/:path+', destination: '/playground/:path*' },

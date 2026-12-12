@@ -41,6 +41,10 @@ export const Section = ({ id, labelledBy, className = "", children }: SectionPro
   </NView>
 );
 
+export const SectionDivider = () => (
+  <NView tag="div" aria-hidden className={`${CONTAINER} h-px bg-clip-content bg-border`} />
+);
+
 interface SectionHeaderProps {
   eyebrow?: string;
   title: ReactNode;
@@ -109,7 +113,7 @@ export const PageHero = ({
   media,
   children,
 }: PageHeroProps) => (
-  <NView tag="section" className="site-page-hero [border-bottom:1px_solid_var(--border)] [background:radial-gradient(ellipse_at_79%_0%,_var(--tone-paper,_var(--surface-tertiary)),_transparent_72%),_var(--background)]" data-tone={tone}>
+  <NView tag="section" className="site-page-hero [background:radial-gradient(ellipse_at_79%_0%,_var(--tone-paper,_var(--surface-tertiary)),_transparent_72%),_var(--background)]" data-tone={tone}>
     <NView tag="div" className={`${CONTAINER} py-8 sm:pb-14 sm:pt-9`}>
       {breadcrumb ? <Breadcrumb items={breadcrumb} /> : null}
       <NView tag="div" className={media ? "grid min-w-0 items-center gap-8 md:grid-cols-2 lg:gap-14" : ""}>
@@ -136,6 +140,7 @@ export const PageHero = ({
       </NView>
       {children}
     </NView>
+    <SectionDivider />
   </NView>
 );
 

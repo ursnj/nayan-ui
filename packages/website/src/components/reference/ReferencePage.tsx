@@ -125,10 +125,9 @@ export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
             Engine API <NText tag="code" className="ml-1 font-semibold text-accent">{entry.symbol}</NText>
             <NText tag="span" className="ml-2 break-all font-mono text-xs">{entry.importPath}</NText>
           </NText>
-          {entry.slug === 'chart' ? (
+          <EngineComponentExample slug={entry.slug} path={entry.path} />
+          {entry.slug === 'chart' && (
             <Link href="/charts" className={BUTTON_SMALL}>Browse chart types and demos</Link>
-          ) : (
-            <EngineComponentExample slug={entry.slug} path={entry.path} />
           )}
           <SubHeader title="Usage guidance">
             <NView tag="div" className="grid gap-3">
