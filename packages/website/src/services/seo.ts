@@ -10,6 +10,7 @@ export const SITE_URL = 'https://www.nayanui.com';
 export const REPO_URL = 'https://github.com/ursnj/nayan-ui';
 export const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '');
 export const SITE_NAME = 'Nayan UI';
+export const CHARTS_NAME = 'Nayan Charts';
 /** The brand mark, for `logo` in structured data. */
 export const LOGO_URL = `${SITE_URL}/nayan-ui.png`;
 

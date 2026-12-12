@@ -6,6 +6,7 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { DocsIntro } from '@/design/Primitives';
 import { BODY, BUTTON_SMALL } from '@/design/system';
+import { CHARTS_NAME } from '@/services/seo';
 import attributeReference from '@/services/ui/component-attributes.json';
 import { referenceTopics, tagsForReference } from '@/services/ui/reference-tags';
 import ChartPreview from './ChartPreview';
@@ -16,7 +17,7 @@ import { chartApplications } from './chart-documentation';
 import { chartDirectory, chartEntries, chartExampleCode, chartUsageCode, type ChartEntry } from './chart-reference';
 
 export const chartOverview = {
-  title: 'Nayan Charts',
+  title: CHARTS_NAME,
   description: `Explore ${chartEntries.length} themed chart types for React and React Native, with live demos and typed NChart examples.`
 };
 
@@ -26,7 +27,7 @@ function navigation(currentPath?: string) {
     href: '/charts',
     currentPath,
     items: [
-      { title: 'Charts overview', description: chartOverview.description, link: '/charts' },
+      { title: 'Overview', description: chartOverview.description, link: '/charts' },
       { title: 'Installation', description: 'Install nayan-ui and set up the renderer.', link: '/charts#installation' },
       { title: 'Usage', description: 'Add a chart with typed data and config.', link: '/charts#usage' },
       { title: 'Components', description: 'Browse the component and hook catalog.', link: '/components' },

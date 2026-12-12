@@ -14,7 +14,7 @@ import { componentDocumentation } from '@/services/ui/component-documentation';
 import { moduleReferences } from '@/services/ui/module-reference';
 import { referenceTopics, tagsForReference } from '@/services/ui/reference-tags';
 import { referenceEntrySchemas } from '@/services/ui/reference-entry';
-import { REPO_URL } from '@/services/seo';
+import { CHARTS_NAME, REPO_URL } from '@/services/seo';
 import ReferenceDirectory from './ReferenceDirectory';
 import ComponentAttributes from './ComponentAttributes';
 import PlatformPills from './PlatformPills';
@@ -54,7 +54,7 @@ function referenceNavigation(group: Group, currentPath?: string) {
     items: [
       { title: 'Overview', description, link: href },
       ...(group === 'components' ? [
-        { title: 'Charts', description: 'Browse supported chart types.', link: '/charts' },
+        { title: CHARTS_NAME, description: 'Browse supported chart types.', link: '/charts' },
         { title: 'Hooks', description: 'Browse hook references.', link: '/components#hooks' },
         { title: 'React components', description: 'Browse the React component catalog.', link: '/react/components' },
         { title: 'React Native components', description: 'Browse the React Native component catalog.', link: '/react-native/components' }
@@ -82,7 +82,7 @@ export function ReferenceIndex({ group }: { group: Group }) {
         <TagsList tags={referenceTopics.filter(({ group: kind }) => kind === (group === 'components' ? 'component' : 'module'))} />
       </SubHeader>
       {group === 'components' && (
-        <Link href="/charts" className={`${BUTTON_SMALL} mb-4 w-fit`}>Browse charts</Link>
+        <Link href="/charts" className={`${BUTTON_SMALL} mb-4 w-fit`}>Browse {CHARTS_NAME}</Link>
       )}
       {group === 'modules' && (
         <NText tag="p" className="mb-4 text-sm text-muted">

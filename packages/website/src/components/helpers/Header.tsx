@@ -6,14 +6,14 @@ import { AlignJustify, Github, MoonStar, Package, Sun, X } from "@/design/Icons"
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { CONTAINER } from "@/design/system";
-import { REPO_URL } from "@/services/seo";
+import { CHARTS_NAME, REPO_URL } from "@/services/seo";
 import { resolvePagePath } from "@/services/site-routes";
 import { useTheme } from "@/components/helpers/ThemeProvider";
 
 const NAV = [
   { label: "Home", href: "/" },
   { label: "Components", href: "/components" },
-  { label: "Charts", href: "/charts" },
+  { label: CHARTS_NAME, href: "/charts" },
   { label: "Modules", href: "/modules" },
   { label: "Game Engine", href: "/game-engine" },
   { label: "Games", href: "/games" },

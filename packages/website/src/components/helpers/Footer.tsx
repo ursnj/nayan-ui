@@ -3,7 +3,7 @@ import { NImage, NText, NView } from 'nayan-ui/components';
 import { ArrowUpRight, BookOpen, Code2, Link2, Map } from '@/design/Icons';
 import { SectionDivider } from '@/design/Primitives';
 import { CONTAINER } from '@/design/system';
-import { REPO_URL } from '@/services/seo';
+import { CHARTS_NAME, REPO_URL } from '@/services/seo';
 
 const GROUPS = [
   {
@@ -11,7 +11,7 @@ const GROUPS = [
     icon: BookOpen,
     links: [
       { label: 'Components', href: '/components' },
-      { label: 'Charts', href: '/charts' },
+      { label: CHARTS_NAME, href: '/charts' },
       { label: 'Modules', href: '/modules' },
       { label: 'Game Engine', href: '/game-engine' },
       { label: 'Topics and tags', href: '/tags' }
