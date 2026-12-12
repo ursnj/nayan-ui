@@ -23,9 +23,10 @@ export async function generateMetadata(props: Props) {
   return buildPageMetadata({ ...chartSeo(entry), path: entry.path });
 }
 
-function chartSeo({ title, docs, path }: Awaited<ReturnType<typeof getChart>>) {
+function chartSeo({ title, docs, path, type }: Awaited<ReturnType<typeof getChart>>) {
+  const searchTitle = type === 'ecdf' ? 'ECDF Chart' : title;
   return {
-    title: `${platformPageTitle(title)} · ${CHARTS_NAME}`,
+    title: `${platformPageTitle(searchTitle)} · ${CHARTS_NAME}`,
     description: `${docs.purpose} See supported attributes, data and configuration fields, and an interactive NChart demo.`,
     keywords: tagsForReference(path).map(({ text }) => text).join(', ')
   };

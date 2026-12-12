@@ -499,7 +499,7 @@ export async function readAloud(text: string) {
     slug: 'uuid',
     title: 'UUID',
     entry: './uuid',
-    description: 'Generate stable identifiers for local records.',
+    description: 'Prepare the UUID module and generate stable identifiers for records created in React and React Native apps.',
     code: `import { prepareUuid, uuid } from 'nayan-ui/uuid';
 
 export async function createRecord(name: string) {
@@ -624,7 +624,7 @@ export function DoneIcon() {
     slug: 'icon-components',
     title: 'Individual Icon Components',
     entry: './icons/components/*',
-    description: 'Import one icon component by its kebab-case name.',
+    description: 'Import a single icon by its kebab-case name. The example renders SparklesIcon with an explicit size and no icon catalog lookup.',
     code: `import { SparklesIcon } from 'nayan-ui/icons/components/sparkles';
 
 export function FeaturedIcon() {

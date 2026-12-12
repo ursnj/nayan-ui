@@ -1,5 +1,6 @@
 import { getMenuItem } from "@/services/Utils";
 import { tagsForReference } from "@/services/ui/reference-tags";
+import { componentSearchDescription } from "@/services/ui/component-documentation";
 import {
   SITE_URL,
   buildBreadcrumbSchema,
@@ -10,14 +11,17 @@ import {
 export function buildComponentPageSeo(path: string, platform: "react" | "react-native") {
   const item = getMenuItem(path);
   const title = item?.title || "Component";
-  const description =
-    item?.description || `${title} component documentation and examples for Nayan UI.`;
+  const description = componentSearchDescription(
+    path.slice(path.lastIndexOf('/') + 1),
+    item?.description || `${title} component documentation and examples for Nayan UI.`,
+    true,
+  );
   const platformLabel = platform === "react" ? "React" : "React Native";
   const keywords = [title, `${platformLabel} ${title}`, ...tagsForReference(path).map(({ text }) => text), "Nayan UI"].join(", ");
 
   const metadata = buildPageMetadata({
     title: `${title} - ${platformLabel} Component`,
-    description: description.substring(0, 160),
+    description,
     path,
     keywords,
   });

@@ -25,6 +25,7 @@ const schemas = [
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
+    "@id": `${PAGE_URL}#software`,
     name: "Nayan Video Editor",
     // The name it shipped under, kept so searches for it still land here.
     alternateName: ["Nayan Editor", "Nayan UI Free Online Nayan Video Editor"],

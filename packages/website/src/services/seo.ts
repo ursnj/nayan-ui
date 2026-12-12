@@ -5,6 +5,7 @@ import seoBanners from './seo-banners.json';
 import seoArtwork from './seo-artwork.json';
 import individualArtwork from './seo-artwork-individual.json';
 import { NATIVE_COMPONENT_COUNT, REACT_COMPONENT_COUNT, TOOL_COUNT } from './Counts';
+import { canonicalPagePath } from './site-routes';
 
 export const SITE_URL = 'https://www.nayanui.com';
 export const REPO_URL = 'https://github.com/ursnj/nayan-ui';
@@ -35,6 +36,14 @@ export const BANNER_HEIGHT = 630;
 
 export function seoBannerUrl(path: string) {
   return `${SITE_URL}${BANNERS[path] ?? BANNERS['/']}`;
+}
+
+const squareBanners = new Set(['/seo/nayan-games/boxing-arena.png']);
+
+export function seoBannerImage(path: string) {
+  const url = seoBannerUrl(path);
+  const square = squareBanners.has(new URL(url).pathname);
+  return { url, width: square ? 512 : BANNER_WIDTH, height: square ? 512 : BANNER_HEIGHT };
 }
 
 export const SITE_DESCRIPTION = `Nayan UI provides an open source engine and app modules for React and React Native, plus 50+ playable games, a browser video editor and ${TOOL_COUNT} developer tool guides.`;
@@ -172,9 +181,7 @@ export function buildTechArticleSchema(opts: {
     },
     image: {
       '@type': 'ImageObject',
-      url: seoBannerUrl(path),
-      width: BANNER_WIDTH,
-      height: BANNER_HEIGHT
+      ...seoBannerImage(path)
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': opts.url },
     keywords: opts.keywords,
@@ -198,11 +205,9 @@ export function buildPageMetadata(opts: {
    */
   bannerFor?: string;
 }): Metadata {
-  const url = `${SITE_URL}${opts.path}`;
+  const url = `${SITE_URL}${canonicalPagePath(opts.path)}`;
   const image = {
-    url: seoBannerUrl(opts.bannerFor ?? opts.path),
-    width: BANNER_WIDTH,
-    height: BANNER_HEIGHT,
+    ...seoBannerImage(opts.bannerFor ?? opts.path),
     alt: `${SITE_NAME} - ${opts.title}`
   };
   return {
@@ -220,7 +225,7 @@ export function buildPageMetadata(opts: {
       images: [image]
     },
     twitter: {
-      card: 'summary_large_image',
+      card: image.width === image.height ? 'summary' : 'summary_large_image',
       title: `${SITE_NAME} - ${opts.title}`,
       description: opts.description,
       images: [{ url: image.url, alt: image.alt }]

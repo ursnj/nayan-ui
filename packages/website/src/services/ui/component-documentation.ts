@@ -403,3 +403,16 @@ export const legacyComponentDocumentation = {
   'time-field': 'Use a time field when the decision is about a clock time, such as a weekly opening hour or reminder. Make the expected clock format and any time-zone implications explicit. Keep the associated date separate if the user may change it independently.',
   toolbar: 'Use a toolbar to group frequently used actions near the content they affect. Put complementary actions next to each other and give icon-only controls names. When actions overflow at narrow widths, keep the primary commands reachable and preserve a way to find the remaining ones.'
 } satisfies Record<keyof typeof legacyComponentAlternatives | 'avatar', string>;
+
+export function componentSearchDescription(slug: string, summary: string, platformSpecific = false) {
+  if (summary.length >= 60) return summary;
+
+  const guide = componentDocumentation[slug as ComponentSlug];
+  const legacy = legacyComponentDocumentation[slug as keyof typeof legacyComponentDocumentation];
+  const details = platformSpecific ? legacy ?? guide?.[1] : guide?.[0];
+  const lead = details?.split(/(?<=[.!?])\s+/, 1)[0];
+  if (!lead) return summary;
+
+  const combined = `${summary} ${lead}`;
+  return combined.length <= 170 ? combined : lead;
+}

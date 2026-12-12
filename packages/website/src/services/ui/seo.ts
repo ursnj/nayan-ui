@@ -13,17 +13,16 @@ import {
 import type { EngineGuide } from "./types";
 import { tagsForReference } from "./reference-tags";
 import { linkedTag } from "../page-tags";
+import { canonicalPagePath } from "../site-routes";
 
 const DOCS = { name: "Nayan Game Engine documentation", url: ENGINE_URL };
 const KEYWORDS =
   "Nayan Game Engine, React game engine, React Native game engine, Rust, WebAssembly, WebGPU";
 
-/** A guide's own URL: the overview is the docs' home. */
-export const guideUrl = (guide: EngineGuide) =>
-  guide.slug === "overview" ? ENGINE_URL : `${ENGINE_URL}/${guide.slug}`;
+const guidePath = (guide: EngineGuide) => guide.slug === "overview" ? "/game-engine" : `/game-engine/${guide.slug}`;
 
 export function engineGuideTags(guide: EngineGuide) {
-  const path = new URL(guideUrl(guide)).pathname;
+  const path = guidePath(guide);
   return tagsForReference(path, guide.sections.map(({ id, title }) => linkedTag(title, `${path}#${id}`)));
 }
 
@@ -35,7 +34,7 @@ export const guideKeywords = (guide: EngineGuide) => [
 ].join(", ");
 
 /** Breadcrumb, TechArticle and, where the guide has them, its numbered steps and source code. */
-export function engineGuideSchemas(guide: EngineGuide, url = guideUrl(guide)) {
+export function engineGuideSchemas(guide: EngineGuide, url = SITE_URL + canonicalPagePath(guidePath(guide))) {
   const crumbs = [
     { name: "Home", url: SITE_URL },
     { name: "Nayan Game Engine", url: ENGINE_URL },
@@ -88,7 +87,7 @@ export function engineGuideSchemas(guide: EngineGuide, url = guideUrl(guide)) {
   return schemas;
 }
 
-export function engineGuideMetadata(guide: EngineGuide, path = new URL(guideUrl(guide)).pathname) {
+export function engineGuideMetadata(guide: EngineGuide, path = guidePath(guide)) {
   return buildPageMetadata({
     // The brand suffix only where the title stays short enough for search results.
     title: guide.title.length <= 40 ? `${guide.title} · Nayan Game Engine` : guide.title,
@@ -98,7 +97,7 @@ export function engineGuideMetadata(guide: EngineGuide, path = new URL(guideUrl(
         ? `${guide.description} Nayan Game Engine docs for React and React Native games.`
         : guide.description,
     path,
-    bannerFor: new URL(guideUrl(guide)).pathname,
+    bannerFor: guidePath(guide),
     keywords: guideKeywords(guide),
   });
 }

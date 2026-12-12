@@ -7,7 +7,7 @@ import { moduleReferences } from '../src/services/ui/module-reference';
 import { engineNavigation } from '../src/services/ui/navigation';
 import { referenceTopics } from '../src/services/ui/reference-tags';
 import { SITE_URL } from '../src/services/seo';
-import { canonicalPageAliases } from '../src/services/site-routes';
+import { canonicalPagePath } from '../src/services/site-routes';
 import { allToolTopics } from '../src/services/tool-topics';
 import { chartEntries } from '../src/components/reference/chart-reference';
 
@@ -21,6 +21,9 @@ const noindex = (file: string) => existsSync(file) && /\brobots\s*:\s*\{[^}]*\bi
 export function collectPublicPaths(app = APP): string[] {
   const paths = new Set<string>();
   const dynamic = new Set<string>();
+  const add = (path: string) => {
+    if (canonicalPagePath(path) === path) paths.add(path);
+  };
   const walk = (directory: string, inheritedNoindex = false) => {
     const hidden = inheritedNoindex || noindex(join(directory, 'layout.tsx'));
     const page = join(directory, 'page.tsx');
@@ -30,7 +33,7 @@ export function collectPublicPaths(app = APP): string[] {
         .filter((part) => part && !part.startsWith('('));
       const route = `/${segments.join('/')}`;
       if (route.includes('[')) dynamic.add(route);
-      else if (!Object.hasOwn(canonicalPageAliases, route)) paths.add(route);
+      else add(route);
     }
     for (const child of readdirSync(directory, { withFileTypes: true })) {
       // Next private folders and parallel slots are not independent public routes.
@@ -40,29 +43,30 @@ export function collectPublicPaths(app = APP): string[] {
   walk(app);
   for (const route of dynamic) {
     if (route === '/game-engine/[slug]') {
-      engineNavigation.forEach((guide) => paths.add(guide.link));
+      engineNavigation.forEach((guide) => add(guide.link));
     } else if (route === '/components/[entry]') {
-      componentReferences.forEach(({ path }) => paths.add(path));
+      componentReferences.forEach(({ path }) => add(path));
     } else if (route === '/modules/[entry]') {
       moduleReferences.forEach(({ slug, path }) => {
-        if (slug !== 'games') paths.add(path);
+        if (slug !== 'games') add(path);
       });
     } else if (route === '/charts/[type]') {
-      chartEntries.forEach(({ path }) => paths.add(path));
+      chartEntries.forEach(({ path }) => add(path));
     } else if (route === '/games/[slug]') {
-      Object.keys(gamesData).forEach((slug) => paths.add(`/games/${slug}`));
+      Object.keys(gamesData).forEach((slug) => add(`/games/${slug}`));
     } else if (route !== '/tags/[tag]' && route !== '/tools/topics/[topic]' && !ALIAS_ROUTES.has(route)) {
       throw new Error(`Add sitemap handling for the new dynamic page: ${route}`);
     }
   }
   if (dynamic.has('/tags/[tag]')) {
     for (const { sku, entries } of referenceTopics) {
-      if (entries.filter(({ path }) => paths.has(path)).length > 1) paths.add(`/tags/${encodeURIComponent(sku)}`);
+      const destinations = new Set(entries.map(({ path }) => canonicalPagePath(path)).filter((path) => paths.has(path)));
+      if (destinations.size > 1) add(`/tags/${encodeURIComponent(sku)}`);
     }
   }
   if (dynamic.has('/tools/topics/[topic]')) {
     for (const { path, tools } of allToolTopics) {
-      if (tools.length > 1 && tools.every(({ link }) => paths.has(link))) paths.add(path);
+      if (tools.length > 1 && tools.every(({ link }) => paths.has(link))) add(path);
     }
   }
   return [...paths].sort();

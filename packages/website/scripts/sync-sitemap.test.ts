@@ -14,7 +14,8 @@ import { findToolGuide, toolGuides } from '../src/services/tool-guides';
 import { buildToolArticleSchema, buildToolPageMetadata } from '../src/services/tool-seo';
 import { allToolTopics, tagsForToolPath, toolTopicForTags, toolTopics, toolWorkflowTopicsForTags } from '../src/services/tool-topics';
 import { MINIMUM_PAGE_TAGS } from '../src/services/page-tags';
-import { SITE_URL } from '../src/services/seo';
+import { SITE_URL, buildPageMetadata, seoBannerImage } from '../src/services/seo';
+import { canonicalPageAliases, canonicalPagePath } from '../src/services/site-routes';
 import { tagAliasDestination } from '../src/proxy';
 import { collectPublicPaths, renderSitemap } from './sync-sitemap';
 
@@ -124,7 +125,7 @@ test('each chart has platform tags that resolve to its guide and collections', (
 test('game guides, playable games, and video editor pages have indexed topic links', () => {
   const paths = new Set(collectPublicPaths());
   for (const { path } of [...taggedGameEngine, ...taggedGames, ...taggedVideoEditor]) {
-    expect(paths.has(path), path).toBe(true);
+    expect(paths.has(canonicalPagePath(path)), path).toBe(true);
     const topics = tagsForReference(path).filter(({ sku }) => paths.has(`/tags/${sku}`));
     expect(topics.length, path).toBeGreaterThan(0);
     for (const { sku } of topics) {
@@ -214,6 +215,22 @@ test('only the canonical playground address is listed', () => {
   expect(paths).toContain('/playground');
   expect(paths).not.toContain('/game-engine/playground');
   expect(paths).not.toContain('/playground/types');
+});
+
+test('duplicate routes use the same canonical in page metadata and the sitemap', () => {
+  const paths = new Set(collectPublicPaths());
+  for (const [alias, canonical] of Object.entries(canonicalPageAliases)) {
+    const metadata = buildPageMetadata({ title: 'Alias', description: 'Canonical route check.', path: alias });
+    expect(paths.has(alias), alias).toBe(false);
+    expect(paths.has(canonical), canonical).toBe(true);
+    expect(metadata.alternates?.canonical).toBe(SITE_URL + canonical);
+    expect(metadata.openGraph && 'url' in metadata.openGraph && metadata.openGraph.url).toBe(SITE_URL + canonical);
+  }
+});
+
+test('social metadata declares the sizes of the selected preview images', () => {
+  expect(seoBannerImage('/games/boxing-arena')).toMatchObject({ width: 512, height: 512 });
+  expect(seoBannerImage('/games/block-blast')).toMatchObject({ width: 1200, height: 630 });
 });
 
 test('published guides and canonical topic pages are indexed alongside the unified reference', () => {

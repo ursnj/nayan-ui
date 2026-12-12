@@ -1,4 +1,5 @@
 import ReferenceTags from "@/components/helpers/ReferenceTags";
+import JsonLd from "@/components/helpers/JsonLd";
 import { NText, NView } from 'nayan-ui/components';
 import { LOGOS, type LogoId } from "@/components/examples/logo-animation/logos";
 import LogoAnimation from "@/components/examples/logo-animation/LogoAnimation";
@@ -6,15 +7,17 @@ import Code from "@/components/helpers/Code";
 import Link from "next/link";
 import Sidebar from "@/components/helpers/Sidebar";
 import { H2, LEAD } from "@/design/system";
-import { buildPageMetadata } from "@/services/seo";
+import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSchema, engineAbout } from "@/services/seo";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-export const metadata = buildPageMetadata({
+const page = {
   title: "Company Logo Animations with Nayan Game Engine",
   description: `Explore ${LOGOS.length} animated company logos including Microsoft, Google, Cisco, Telegram and Xbox. Try live React examples built with Nayan Game Engine, with playback controls and source code.`,
   path: "/game-engine/examples/logo-animation",
-});
+};
+
+export const metadata = buildPageMetadata(page);
 
 // Full standalone sources match the continuous, smooth surfaces in the shared preview.
 const sources = Object.fromEntries(
@@ -30,6 +33,14 @@ const sources = Object.fromEntries(
 export default function LogoAnimationPage() {
   return (
     <Sidebar title="Logo Animation">
+      <JsonLd data={[
+        buildBreadcrumbSchema([
+          { name: "Home", url: SITE_URL },
+          { name: "Game Engine Examples", url: `${SITE_URL}/game-engine/examples` },
+          { name: "Logo Animation", url: SITE_URL + page.path }
+        ]),
+        buildTechArticleSchema({ ...page, url: SITE_URL + page.path, about: engineAbout })
+      ]} />
       <NText tag="p" className={`mb-8 mt-4 max-w-2xl ${LEAD}`}>
         Explore {LOGOS.length} famous company logos, brought to life with 3D shapes. Each logo has
         its own signature animation. Choose a company below to preview its animation and read the

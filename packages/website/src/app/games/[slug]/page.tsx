@@ -7,11 +7,10 @@ import JsonLd from "@/components/helpers/JsonLd";
 import { gamesData } from "@/services/GamesData";
 import { tagsForReference } from "@/services/ui/reference-tags";
 import {
-  BANNER_HEIGHT,
-  BANNER_WIDTH,
   SITE_NAME,
   SITE_URL,
   buildBreadcrumbSchema,
+  seoBannerImage,
   seoBannerUrl,
 } from "@/services/seo";
 export async function generateStaticParams() {
@@ -31,7 +30,7 @@ export async function generateMetadata({
   }
 
   const url = `${SITE_URL}/games/${slug}`;
-  const banner = seoBannerUrl(`/games/${slug}`);
+  const banner = { ...seoBannerImage(`/games/${slug}`), alt: `Play ${game.name} free online` };
 
   return {
     title: `Play ${game.name} Online · React & React Native`,
@@ -54,20 +53,13 @@ export async function generateMetadata({
       url,
       type: "article",
       siteName: SITE_NAME,
-      images: [
-        {
-          url: banner,
-          width: BANNER_WIDTH,
-          height: BANNER_HEIGHT,
-          alt: `Play ${game.name} free online`,
-        },
-      ],
+      images: [banner],
     },
     twitter: {
-      card: "summary_large_image",
+      card: banner.width === banner.height ? "summary" : "summary_large_image",
       title: `${SITE_NAME} - ${game.name}`,
       description: `${game.name}: ${game.description}`,
-      images: [{ url: banner, alt: `Play ${game.name} free online` }],
+      images: [{ url: banner.url, alt: banner.alt }],
     },
   };
 }

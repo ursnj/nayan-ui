@@ -1,3 +1,4 @@
+import { NText } from 'nayan-ui/components';
 import NayanPlaygroundLoader from "@/components/playground/NayanPlaygroundLoader";
 import JsonLd from "@/components/helpers/JsonLd";
 import ReferenceTags from "@/components/helpers/ReferenceTags";
@@ -54,6 +55,7 @@ export default function PlaygroundPage({ path }: { path: string }) {
   return (
     <>
       <JsonLd data={schemas} />
+      <NText tag="h1" className="sr-only">Nayan Playground</NText>
       <NayanPlaygroundLoader />
       <Section labelledBy="tags">
         <ReferenceTags path={path} />

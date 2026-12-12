@@ -21,7 +21,7 @@ async function getTag({ params }: Props) {
 export async function generateMetadata(props: Props) {
   const { sku, text, description, indexable } = await getTag(props);
   return buildPageMetadata({
-    title: `${text} · Nayan UI Topics`,
+    title: `${text} · Topics`,
     description,
     path: `/tags/${encodeURIComponent(sku)}`,
     bannerFor: '/tags',
