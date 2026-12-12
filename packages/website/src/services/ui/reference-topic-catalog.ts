@@ -68,7 +68,22 @@ export const editorFeatureTags = [
   { sku: 'video-transitions', text: 'Video Transitions' },
   { sku: 'titles-and-captions', text: 'Titles and Captions' },
   { sku: 'vertical-video', text: 'Vertical Video' },
-  { sku: '4k-video-export', text: '4K Video Export' }
+  { sku: '4k-video-export', text: '4K Video Export' },
+  { sku: 'video-splitting', text: 'Video Splitting' },
+  { sku: 'ripple-editing', text: 'Ripple Editing' },
+  { sku: 'audio-mixing', text: 'Audio Mixing' },
+  { sku: 'audio-fades', text: 'Audio Fades' },
+  { sku: 'clip-layering', text: 'Clip Layering' },
+  { sku: 'video-cropping', text: 'Video Cropping' },
+  { sku: 'video-aspect-ratios', text: 'Video Aspect Ratios' },
+  { sku: 'mp4-export', text: 'MP4 Export' },
+  { sku: 'webm-export', text: 'WebM Export' },
+  { sku: 'audio-export', text: 'Audio Export' },
+  { sku: 'video-project-files', text: 'Video Project Files' },
+  { sku: 'offline-video-editing', text: 'Offline Video Editing' },
+  { sku: 'local-media-processing', text: 'Local Media Processing' },
+  { sku: 'webcodecs-video', text: 'WebCodecs Video' },
+  { sku: 'video-editor-shortcuts', text: 'Video Editor Shortcuts' }
 ] as const;
 
 export const catalogTopics: readonly CatalogTopic[] = [

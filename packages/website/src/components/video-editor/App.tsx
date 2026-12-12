@@ -1,5 +1,5 @@
 import { NToastHost, NView, useNTheme } from 'nayan-ui/components';
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { createStorage, useStorage } from "nayan-ui/storage";
 import { showToast } from "./components/editorControls";
 import { ExportDialog } from "./components/ExportDialog";
@@ -48,7 +48,7 @@ function usePanelSize(key: string, fallback: number) {
   return entry;
 }
 
-export default function App() {
+export default function App({ topics }: { topics: ReactNode }) {
   const { resolvedTheme: theme, toggleTheme } = useNTheme();
 
   const [exportOpen, setExportOpen] = useState(false);
@@ -148,11 +148,11 @@ export default function App() {
           </SplitPane>
         </NView>
       ) : (
-        <SmallScreenNotice />
+        <SmallScreenNotice topics={topics} />
       )}
 
       <ExportDialog isOpen={exportOpen} onClose={() => setExportOpen(false)} />
-      <ShortcutsDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ShortcutsDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} topics={topics} />
       <NView tag="div" className="[&>[role=status]]:left-1/2! [&>[role=status]]:right-auto! [&>[role=status]]:w-[min(20rem,calc(100vw-2rem))] [&>[role=status]]:-translate-x-1/2">
         <NToastHost top={108} maxWidth={320} />
       </NView>

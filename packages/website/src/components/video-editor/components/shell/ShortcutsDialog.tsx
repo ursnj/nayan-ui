@@ -1,4 +1,5 @@
 import { NKbd, NView, NText } from 'nayan-ui/components';
+import type { ReactNode } from 'react';
 import { DialogSize, EditorDialog } from "../editorControls";
 import { CONTEXTUAL_KEYS, SHORTCUTS } from "../../lib/shortcuts";
 import type { KeyRow, ShortcutGroup } from "../../lib/shortcuts";
@@ -29,7 +30,7 @@ const buildColumns = () => {
   return columns.filter((column) => column.sections.length > 0);
 };
 
-export const ShortcutsDialog = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => (
+export const ShortcutsDialog = ({ isOpen, onClose, topics }: { isOpen: boolean; onClose: () => void; topics: ReactNode }) => (
   <EditorDialog
     isOpen={isOpen}
     title="Keyboard shortcuts"
@@ -37,7 +38,15 @@ export const ShortcutsDialog = ({ isOpen, onClose }: { isOpen: boolean; onClose:
     className="max-w-5xl"
     onClose={onClose}
   >
-    {isOpen ? <ShortcutTable /> : null}
+    {isOpen && (
+      <>
+        <ShortcutTable />
+        <NView tag="section" aria-labelledby="editor-topics" className="mt-5 border-t border-border pt-4">
+          <NText tag="h3" id="editor-topics" className="mb-3 text-sm font-semibold">Video editing topics</NText>
+          {topics}
+        </NView>
+      </>
+    )}
   </EditorDialog>
 );
 

@@ -1,17 +1,7 @@
-"use client";
-
-import { NView } from 'nayan-ui/components';
-import dynamic from "next/dynamic";
-
-const VideoEditor = dynamic(() => import("@/components/video-editor/App"), {
-  ssr: false,
-  loading: () => (
-    <NView tag="div" className="flex h-screen items-center justify-center bg-background text-foreground">
-      Loading editor…
-    </NView>
-  ),
-});
+import TagsList from '@/components/helpers/TagsList';
+import Workspace from '@/components/video-editor/Workspace';
+import { tagsForReference } from '@/services/ui/reference-tags';
 
 export default function VideoEditorStartPage() {
-  return <VideoEditor />;
+  return <Workspace topics={<TagsList tags={tagsForReference('/video-editor/start')} />} />;
 }

@@ -2,11 +2,12 @@ import { ChartIndex, chartOverview } from '@/components/reference/ChartPages';
 import JsonLd from '@/components/helpers/JsonLd';
 import { chartEntries } from '@/components/reference/chart-reference';
 import { CHARTS_NAME, SITE_URL, buildBreadcrumbSchema, buildCollectionSchema, buildPageMetadata } from '@/services/seo';
+import { tagsForSection } from '@/services/ui/reference-tags';
 
 export const metadata = buildPageMetadata({
   ...chartOverview,
   path: '/charts',
-  keywords: 'NChart, React charts, React Native charts, TypeScript, data visualization'
+  keywords: ['NChart', ...tagsForSection('chart').map(({ text }) => text)].join(', ')
 });
 
 export default function ChartsPage() {

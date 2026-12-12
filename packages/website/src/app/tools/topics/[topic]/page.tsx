@@ -4,11 +4,12 @@ import { notFound } from 'next/navigation';
 import JsonLd from '@/components/helpers/JsonLd';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
+import TagsList from '@/components/helpers/TagsList';
 import { DocsIntro } from '@/design/Primitives';
 import { CARD_INTERACTIVE, H4_CARD } from '@/design/system';
 import { SITE_URL, buildBreadcrumbSchema, buildCollectionSchema, buildPageMetadata } from '@/services/seo';
 import { findToolGuide } from '@/services/tool-guides';
-import { allToolTopics, findToolTopic } from '@/services/tool-topics';
+import { allToolTopics, findToolTopic, tagsForToolPath } from '@/services/tool-topics';
 
 export const dynamicParams = false;
 
@@ -24,7 +25,10 @@ async function getTopic({ params }: Props) {
 
 export async function generateMetadata(props: Props) {
   const { title, description, path, isWorkflow } = await getTopic(props);
-  return buildPageMetadata({ title: isWorkflow ? title : `${title} and Guides`, description, path, bannerFor: '/tools', ogType: 'website' });
+  return buildPageMetadata({
+    title: isWorkflow ? title : `${title} and Guides`, description, path, bannerFor: '/tools', ogType: 'website',
+    keywords: tagsForToolPath(path).map(({ text }) => text).join(', ')
+  });
 }
 
 export default async function ToolTopicPage(props: Props) {
@@ -77,6 +81,9 @@ export default async function ToolTopicPage(props: Props) {
               </NView>
             ))}
           </NView>
+        </SubHeader>
+        <SubHeader title="Tags">
+          <TagsList tags={tagsForToolPath(path)} />
         </SubHeader>
       </Sidebar>
     </>

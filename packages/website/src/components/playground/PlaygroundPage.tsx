@@ -1,5 +1,8 @@
 import NayanPlaygroundLoader from "@/components/playground/NayanPlaygroundLoader";
 import JsonLd from "@/components/helpers/JsonLd";
+import ReferenceTags from "@/components/helpers/ReferenceTags";
+import { Section } from "@/design/Primitives";
+import { tagsForReference } from "@/services/ui/reference-tags";
 import {
   ENGINE_URL,
   SITE_URL,
@@ -16,8 +19,7 @@ export const playgroundMetadata = (path: string) => buildPageMetadata({
   path,
   bannerFor: "/playground",
   ogType: "website",
-  keywords:
-    "nayan game engine playground, react game engine playground, live 3d code editor, webgpu playground, typescript editor, react native game engine",
+  keywords: ["Nayan Game Engine playground", "Live 3D code editor", ...tagsForReference(path).map(({ text }) => text)].join(", "),
 });
 
 export default function PlaygroundPage({ path }: { path: string }) {
@@ -53,6 +55,9 @@ export default function PlaygroundPage({ path }: { path: string }) {
     <>
       <JsonLd data={schemas} />
       <NayanPlaygroundLoader />
+      <Section labelledBy="tags">
+        <ReferenceTags path={path} />
+      </Section>
     </>
   );
 }

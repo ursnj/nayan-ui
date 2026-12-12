@@ -1,4 +1,5 @@
 import { toolsSidebarItems, type SidebarItem } from './Utils';
+import { linkedTag, pageTags, type PageTag } from './page-tags';
 import { findToolGuide } from './tool-guides';
 import { toolWorkflows, type ToolWorkflowId } from './tool-workflows';
 
@@ -116,17 +117,51 @@ export const allToolTopics = [...toolTopics, ...toolWorkflowTopics];
 export const findToolTopic = (id: string) => allToolTopics.find((topic) => topic.id === id);
 
 type Tags = ReadonlyArray<{ sku: string; text: string }>;
-const topicByTags = new Map<Tags, (typeof toolTopics)[number]>();
-const workflowTopicsByTags = new Map<Tags, (typeof toolWorkflowTopics)[number][]>();
-for (const topic of toolTopics) {
-  for (const { link, tags } of topic.tools) {
-    if (tags) {
-      topicByTags.set(tags, topic);
-      const workflows = findToolGuide(link)?.topics;
-      if (workflows) workflowTopicsByTags.set(tags, toolWorkflowTopics.filter(({ id }) => workflows.includes(id)));
-    }
-  }
+const toolsByPath = new Map(tools.map((tool) => [tool.link, tool]));
+const pathsByTags = new Map<Tags, string>(tools.flatMap(({ link, tags }) => tags ? [[tags, link] as const] : []));
+const topicTags = allToolTopics.map(({ title, path }) => linkedTag(title, path));
+const toolLinks = (items: readonly SidebarItem[]) => items.map(({ title, link }) => linkedTag(title, link));
+const reviewTopics = ['Command-line setup', 'GitHub authentication', 'Repository selection', 'Package installation', 'Review options', 'Review findings', 'Dependency checks', 'Pull request workflows'];
+
+export const toolTopicForTags = (tags: Tags) =>
+  toolTopics.find(({ tools }) => tools.some((tool) => tool.tags === tags));
+
+export const toolWorkflowTopicsForTags = (tags: Tags) => {
+  const path = pathsByTags.get(tags);
+  const workflows = path && findToolGuide(path)?.topics;
+  return workflows ? toolWorkflowTopics.filter(({ id }) => workflows.includes(id)) : [];
+};
+
+export function tagsForToolPath(path: string): PageTag[] {
+  if (path === '/tools') return topicTags;
+  const currentTopic = allToolTopics.find((topic) => topic.path === path);
+  if (currentTopic) return pageTags(toolLinks(currentTopic.tools), topicTags.filter((tag) => tag.href !== path));
+
+  const tool = toolsByPath.get(path);
+  if (!tool) return [];
+  const currentTags = tool.tags ?? [];
+  const category = toolTopicForTags(currentTags);
+  const guide = findToolGuide(path);
+  const workflows = toolWorkflowTopicsForTags(currentTags);
+  const related = (guide?.related ?? []).flatMap((slug) => {
+    const match = toolsByPath.get(`/tools/${slug}`);
+    return match ? [match] : [];
+  });
+  const candidateTools = [...workflows.flatMap(({ tools }) => tools), ...(category?.tools ?? [])].filter((entry) => entry !== tool);
+  return pageTags([
+    ...currentTags.map((tag) => ({ ...tag, href: `/tools/tags/${encodeURIComponent(tag.sku)}` })),
+    ...(category ? [linkedTag(category.title, category.path)] : []),
+    ...workflows.map(({ title, path }) => linkedTag(title, path)),
+    ...toolLinks(related),
+    ...(guide ? [linkedTag(`${tool.title} Steps and Example`, `${path}#tool-workflow`)] : []),
+    ...(category?.id === 'ai-tools' ? reviewTopics.map((text) => linkedTag(text, category.path)) : [])
+  ], [
+    ...toolLinks(candidateTools),
+    ...topicTags
+  ]);
 }
 
-export const toolTopicForTags = (tags: Tags) => topicByTags.get(tags);
-export const toolWorkflowTopicsForTags = (tags: Tags) => workflowTopicsByTags.get(tags) ?? [];
+export function tagsForToolList(tags: Tags): PageTag[] {
+  const path = pathsByTags.get(tags) ?? tools.find((tool) => tool.tags?.[0]?.sku === tags[0]?.sku)?.link;
+  return path ? tagsForToolPath(path) : pageTags(tags, topicTags);
+}

@@ -1,25 +1,22 @@
 import { NView } from 'nayan-ui/components';
 import Link from 'next/link';
 import { PILL_INTERACTIVE } from '@/design/system';
-import { toolTopicForTags, toolWorkflowTopicsForTags } from '@/services/tool-topics';
+import type { PageTag } from '@/services/page-tags';
+import { tagsForToolList } from '@/services/tool-topics';
 
 interface Props {
   type?: 'tools';
-  tags: readonly { sku: string; text: string }[];
+  tags: readonly PageTag[];
 }
 
 const TagsList = ({ type, tags }: Props) => {
-  const topic = type === 'tools' ? toolTopicForTags(tags) : undefined;
-  const links =
-    type === 'tools'
-      ? [...(topic ? [topic] : []), ...toolWorkflowTopicsForTags(tags)].map(({ path, title }) => ({ href: path, text: title }))
-      : tags.map(({ sku, text }) => ({ href: `/tags/${encodeURIComponent(sku)}`, text }));
+  const links = type === 'tools' ? tagsForToolList(tags) : tags;
   if (!links.length) return null;
   return (
-    <NView tag="ul" className="flex flex-row flex-wrap items-center gap-2">
-      {links.map(({ href, text }) => (
-        <NView tag="li" key={href}>
-          <Link href={href} prefetch={false} className={PILL_INTERACTIVE}>
+    <NView tag="ul" aria-label="Tags" className="flex flex-row flex-wrap items-center gap-2">
+      {links.map(({ sku, href, text }) => (
+        <NView tag="li" key={sku}>
+          <Link href={href ?? `/tags/${encodeURIComponent(sku)}`} prefetch={false} className={PILL_INTERACTIVE}>
             {text}
           </Link>
         </NView>

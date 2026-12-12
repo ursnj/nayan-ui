@@ -1,11 +1,15 @@
 import { reactNativeSidebarItems, reactSidebarItems, type SidebarItem } from '../Utils';
+import { gamesData } from '../GamesData';
+import { linkedTag, pageTags, type PageTag } from '../page-tags';
 import { componentReferences } from './component-reference';
+import attributeReference from './component-attributes.json';
+import { componentDocumentation } from './component-documentation';
 import { moduleReferences } from './module-reference';
 import { chartEntries, type ChartEntry } from '@/components/reference/chart-reference';
 import { NATIVE_PLATFORMS, WEB_PLATFORMS, type ReferencePlatform } from './reference-platforms';
 import { catalogTopics, editorFeatureTags, editorTopicEntries, engineTopicEntries, gameTopicEntries, type ReferenceKind } from './reference-topic-catalog';
 
-export type ReferenceTag = { sku: string; text: string };
+export type ReferenceTag = PageTag;
 type IndexedTag = ReferenceTag & { linksToReference?: true };
 
 type Reference = { slug: string; path: string; title: string; description: string };
@@ -559,11 +563,20 @@ export const taggedGameEngine = engineTopicEntries.map((entry) => taggedReferenc
 export const taggedGames = gameTopicEntries.map((entry) => taggedReference(entry, 'game', topicsForReference(entry), []));
 export const taggedVideoEditor = editorTopicEntries.map((entry) => taggedReference(entry, 'video-editor', topicsForReference(entry), []));
 
+const referenceGroups = {
+  component: taggedComponents,
+  module: taggedModules,
+  chart: taggedCharts,
+  engine: taggedGameEngine,
+  game: taggedGames,
+  'video-editor': taggedVideoEditor
+};
+
 const referencesByPath = new Map<string, TaggedReference>();
 const tagsBySku = new Map<string, ReferenceTag & { entries: TaggedReference[] }>();
 const exactTagsBySku = new Map<string, ReferenceTag & { entries: TaggedReference[] }>();
 
-for (const entry of [...taggedComponents, ...taggedModules, ...taggedCharts, ...taggedGameEngine, ...taggedGames, ...taggedVideoEditor]) {
+for (const entry of Object.values(referenceGroups).flat()) {
   referencesByPath.set(entry.path, entry);
   if (entry.kind === 'component') {
     for (const legacy of legacyBySlug.get(entry.slug) ?? []) referencesByPath.set(legacy.link, entry);
@@ -598,6 +611,123 @@ export const referenceTopics: ReferenceTopic[] = [
 const topicsBySku = new Map(referenceTopics.map((topic) => [topic.sku, topic]));
 export const findReferenceTopic = (sku: string) => topicsBySku.get(sku);
 export const findReferenceTag = (sku: string) => exactTagsBySku.get(sku) ?? tagsBySku.get(sku);
-export const tagsForReference = (path: string): ReferenceTag[] => (referencesByPath.get(path)?.tags ?? [])
-  .filter(({ sku, linksToReference }) => topicsBySku.has(sku) || linksToReference)
-  .map(({ sku, text }) => ({ sku, text }));
+
+const documentedTags = new Map<string, PageTag[]>();
+
+function fieldTags(rows: readonly number[], path: string) {
+  return rows.map((row) => linkedTag(attributeReference.attributes[row]!.name, path));
+}
+
+for (const { path, slug, symbol, module, importPath } of componentReferences) {
+  const api = attributeReference.components[symbol as keyof typeof attributeReference.components];
+  const [, , related] = componentDocumentation[slug];
+  const params = symbol.startsWith('use') ? 'parameters' : 'attributes';
+  const packagePath = moduleReferences.find(({ slug }) => slug === module)?.path ?? '/components#package-entry';
+  documentedTags.set(path, [
+    linkedTag(symbol, path),
+    linkedTag(importPath, packagePath),
+    ...fieldTags(api?.props ?? [], `${path}#${params}`).slice(0, 9),
+    ...fieldTags(api?.methods ?? [], `${path}#static-api`).slice(0, 4),
+    ...fieldTags(api?.value ?? [], `${path}#return-value`).slice(0, 4),
+    ...componentReferences.filter(({ slug }) => related.some((item) => item === slug))
+      .map((item) => linkedTag(item.title, item.path))
+  ]);
+}
+
+for (const { path, importPath, variations, related, platforms: supported } of moduleReferences) {
+  documentedTags.set(path, [
+    linkedTag(importPath, `${path}#usage`),
+    ...variations.map(({ title }) => linkedTag(title, `${path}#usage`)),
+    ...(related ?? []).map(({ label, href }) => linkedTag(label, href)),
+    ...platforms.filter(({ targets }) => targets.some((platform) => supported.includes(platform)))
+      .map(({ setup }) => linkedTag(setup.label, setup.href))
+  ]);
+}
+
+for (const { path, title, type } of chartEntries) {
+  const { config, data } = attributeReference.charts[type];
+  documentedTags.set(path, [
+    linkedTag(`${title} Examples`, `${path}#demo`),
+    linkedTag('NChart Component', '/components/chart'),
+    linkedTag('Typed Chart Data', `${path}#data-format`),
+    linkedTag('Chart Configuration', `${path}#configuration`),
+    linkedTag('Responsive Charts', '/charts#usage'),
+    linkedTag('Themed Chart Colors', '/charts#usage'),
+    ...fieldTags(data, `${path}#data-format`).slice(0, 5),
+    ...fieldTags(config, `${path}#configuration`).slice(0, 8)
+  ]);
+}
+
+for (const game of Object.values(gamesData)) {
+  const path = `/games/${game.id}`;
+  const guide = `${path}#game-guide`;
+  documentedTags.set(path, [
+    ...game.tags.map((tag) => linkedTag(tag.replace(/-/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase()), guide)),
+    linkedTag(`${game.category} Games`, `/tags/${game.category.toLowerCase()}-games`),
+    linkedTag(`${game.difficulty} Difficulty`, guide),
+    linkedTag(`${game.ageRating} Age Rating`, guide),
+    linkedTag(`${game.name} Rules`, guide),
+    linkedTag(`${game.name} Strategy`, guide),
+    ...game.relatedGames.flatMap((id) => gamesData[id] ? [linkedTag(gamesData[id].name, `/games/${id}`)] : [])
+  ]);
+}
+
+const gameGuideTags = {
+  '/games/licensing': ['Game Package Licensing', 'Commercial Use', 'Non-commercial Use', 'Distribution Permission', 'Authorized Package Access', 'Asset Credits', 'Third-party Assets', 'Open Source Engine', 'Game Artwork', 'Font Licenses', 'Audio Licenses', 'Game Integration'],
+  '/games/installation': ['Game Package Setup', 'React Browser Setup', 'Expo Setup', 'Native Development Builds', 'WebAssembly Setup', 'Game Imports', 'Engine Warm-up', 'Shared Game Settings', 'React Game Player', 'Game Asset Hosting'],
+  '/games/api-reference': ['Game Props', 'Game IDs', 'Game Settings', 'Game Result Callbacks', 'Game Score', 'Game Statistics', 'Game Theme', 'Sound Settings', 'Vibration Settings', 'Game Runtime'],
+  '/games/build-a-game': ['Game File Structure', 'Game Constants', 'Game Scene', 'Game Settings', 'Game State', 'Engine Game Lifecycle', 'Frame Loop', 'World Cleanup', 'Game Controls', 'Game Results', 'Game Replays']
+};
+
+for (const [path, labels] of Object.entries(gameGuideTags)) {
+  documentedTags.set(path, labels.map((text) => linkedTag(text, path)));
+}
+
+const sectionPaths: Record<ReferenceKind, string> = {
+  component: '/components', module: '/modules', chart: '/charts', engine: '/game-engine', game: '/games', 'video-editor': '/video-editor'
+};
+const sectionsByPath = new Map(Object.entries(sectionPaths).map(([kind, path]) => [path, kind as ReferenceKind]));
+
+export function tagsForSection(kind: ReferenceKind): PageTag[] {
+  const path = sectionPaths[kind];
+  const forSection = (topic: ReferenceTopic) => topic.entries.some((entry) => entry.path === path)
+    ? topic
+    : linkedTag(topic.text, `/tags/${encodeURIComponent(topic.sku)}`);
+  const featured = referenceTopics.filter((topic) => topic.group === kind);
+  const scope = referenceTopics.filter((topic) => topic.entries.some((entry) => entry.kind === kind));
+  const platformCatalog = kind === 'component' ? 'components' : kind === 'module' ? 'modules' : kind === 'chart' ? 'charts' : undefined;
+  const platformOverviews = scope.filter(({ sku }) => sku === `react-${platformCatalog}` || sku === `react-native-${platformCatalog}`);
+  const audience = kind === 'engine' || kind === 'game' ? [
+    linkedTag(kind === 'engine' ? 'React Game Engine' : 'React Games', '/game-engine/react'),
+    linkedTag(kind === 'engine' ? 'React Native Game Engine' : 'React Native Games', '/game-engine/react-native')
+  ] : [];
+  const primary = [
+    ...platformOverviews.map(forSection), ...audience, ...featured.map(forSection),
+    ...(kind === 'video-editor' ? editorFeatureTags : [])
+  ];
+  return pageTags(primary, [
+    ...scope.map(forSection),
+    ...referenceGroups[kind].filter((entry) => entry.path !== path).map(({ title, path }) => linkedTag(title, path))
+  ]);
+}
+
+export function tagsForReference(path: string, guideTopics: readonly PageTag[] = []): PageTag[] {
+  const section = sectionsByPath.get(path);
+  if (section) return tagsForSection(section);
+  const entry = referencesByPath.get(path);
+  if (!entry) return [];
+
+  const ownTags = new Set(entry.tags.map(({ sku }) => sku));
+  const related = referenceGroups[entry.kind]
+    .filter((item) => item !== entry && item.path !== sectionPaths[entry.kind])
+    .map((item) => ({ item, shared: item.tags.filter(({ sku }) => ownTags.has(sku)).length }))
+    .sort((left, right) => right.shared - left.shared)
+    .map(({ item }) => linkedTag(item.title, item.path));
+  const detail = entry.kind === 'video-editor'
+    ? editorFeatureTags.map(({ sku, text }) => linkedTag(text, `/tags/${sku}`))
+    : documentedTags.get(entry.path) ?? [];
+  const own = entry.tags.map(({ sku, text, linksToReference }) =>
+    linksToReference || topicsBySku.has(sku) ? { sku, text } : linkedTag(text, entry.path)
+  );
+  return pageTags([...own, ...detail, ...guideTopics], [...related, ...tagsForSection(entry.kind)]);
+}

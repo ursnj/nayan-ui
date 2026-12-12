@@ -12,7 +12,8 @@ import {
 import { toolsSidebarItems } from '../src/services/Utils';
 import { findToolGuide, toolGuides } from '../src/services/tool-guides';
 import { buildToolArticleSchema, buildToolPageMetadata } from '../src/services/tool-seo';
-import { allToolTopics, toolTopicForTags, toolTopics, toolWorkflowTopicsForTags } from '../src/services/tool-topics';
+import { allToolTopics, tagsForToolPath, toolTopicForTags, toolTopics, toolWorkflowTopicsForTags } from '../src/services/tool-topics';
+import { MINIMUM_PAGE_TAGS } from '../src/services/page-tags';
 import { SITE_URL } from '../src/services/seo';
 import { tagAliasDestination } from '../src/proxy';
 import { collectPublicPaths, renderSitemap } from './sync-sitemap';
@@ -77,7 +78,7 @@ test('every engine reference has a topic and both platform docs share the same c
   for (const { path } of taggedComponents) {
     const tags = tagsForReference(path);
     expect(tags.filter(({ sku }) => topics.has(sku)).length, path).toBeGreaterThanOrEqual(2);
-    for (const { sku } of tags.filter((tag) => !topics.has(tag.sku))) {
+    for (const { sku } of tags.filter((tag) => !tag.href && !topics.has(tag.sku))) {
       expect(tagAliasDestination(`/tags/${sku}`), sku).toBe(path);
     }
     expect(new Set(tags.map(({ sku }) => sku)).size).toBe(tags.length);
@@ -113,7 +114,7 @@ test('each chart has platform tags that resolve to its guide and collections', (
       expect(tagAliasDestination(`/tags/${sku}`), sku).toBe(path);
       expect(paths.has(`/tags/${sku}`), sku).toBe(false);
     }
-    for (const { sku } of tags.filter((tag) => !exactAliases.includes(tag.sku))) {
+    for (const { sku } of tags.filter((tag) => !tag.href && !exactAliases.includes(tag.sku))) {
       expect(paths.has(`/tags/${sku}`), sku).toBe(true);
       expect(findReferenceTag(sku)?.entries.some((entry) => entry.kind === 'chart' && entry.path === path), path).toBe(true);
     }
@@ -147,6 +148,17 @@ test('module platform tags respect documented platform support', () => {
   expect(findReferenceTag('react-modules')?.entries.every(({ kind }) => kind === 'module')).toBe(true);
   expect(findReferenceTag('react-native-modules')?.entries.every(({ kind }) => kind === 'module')).toBe(true);
   expect(taggedModules.every(({ path }) => tagsForReference(path).length > 1)).toBe(true);
+});
+
+test('each listed catalog and detail page has at least 20 distinct tags', () => {
+  const paths = collectPublicPaths().filter((path) => /^\/(components|modules|charts|game-engine|games|video-editor|tools)(\/|$)/.test(path));
+
+  for (const path of paths) {
+    const tags = path.startsWith('/tools') ? tagsForToolPath(path) : tagsForReference(path);
+    const labels = new Set(tags.map(({ text }) => text.trim().toLowerCase()));
+    expect(labels.size, path).toBeGreaterThanOrEqual(MINIMUM_PAGE_TAGS);
+    expect(labels.size, path).toBe(tags.length);
+  }
 });
 
 test('a new dynamic route cannot silently disappear from the sitemap', () => {

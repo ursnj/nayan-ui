@@ -12,6 +12,7 @@ import {
 } from "@/services/seo";
 import type { EngineGuide } from "./types";
 import { tagsForReference } from "./reference-tags";
+import { linkedTag } from "../page-tags";
 
 const DOCS = { name: "Nayan Game Engine documentation", url: ENGINE_URL };
 const KEYWORDS =
@@ -21,11 +22,16 @@ const KEYWORDS =
 export const guideUrl = (guide: EngineGuide) =>
   guide.slug === "overview" ? ENGINE_URL : `${ENGINE_URL}/${guide.slug}`;
 
+export function engineGuideTags(guide: EngineGuide) {
+  const path = new URL(guideUrl(guide)).pathname;
+  return tagsForReference(path, guide.sections.map(({ id, title }) => linkedTag(title, `${path}#${id}`)));
+}
+
 /** Search keywords: the guide's title words first, then the engine's. */
 export const guideKeywords = (guide: EngineGuide) => [
   guide.title,
   KEYWORDS,
-  ...tagsForReference(new URL(guideUrl(guide)).pathname).map(({ text }) => text)
+  ...engineGuideTags(guide).map(({ text }) => text)
 ].join(", ");
 
 /** Breadcrumb, TechArticle and, where the guide has them, its numbered steps and source code. */

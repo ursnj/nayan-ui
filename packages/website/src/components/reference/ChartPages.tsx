@@ -8,7 +8,7 @@ import { DocsIntro } from '@/design/Primitives';
 import { BODY, BUTTON_SMALL } from '@/design/system';
 import { CHARTS_NAME, platformPageTitle } from '@/services/seo';
 import attributeReference from '@/services/ui/component-attributes.json';
-import { referenceTopics, tagsForReference } from '@/services/ui/reference-tags';
+import { tagsForReference, tagsForSection } from '@/services/ui/reference-tags';
 import ChartPreview from './ChartPreview';
 import { AttributeTable } from './ComponentAttributes';
 import PlatformPills from './PlatformPills';
@@ -57,7 +57,7 @@ export function ChartIndex() {
         </div>
       </SubHeader>
       <SubHeader title="Chart topics">
-        <TagsList tags={referenceTopics.filter(({ group }) => group === 'chart')} />
+        <TagsList tags={tagsForSection('chart')} />
       </SubHeader>
       <SubHeader title="Chart types" action={<Link href="/modules/charts" className={BUTTON_SMALL}>Chart module</Link>}>
         <ReferenceDirectory kind="charts" items={chartDirectory} />

@@ -12,7 +12,7 @@ import { EngineComponentExample } from '@/components/ui/ComponentExamples';
 import { componentReferences } from '@/services/ui/component-reference';
 import { componentDocumentation } from '@/services/ui/component-documentation';
 import { moduleReferences } from '@/services/ui/module-reference';
-import { referenceTopics, tagsForReference } from '@/services/ui/reference-tags';
+import { tagsForReference, tagsForSection } from '@/services/ui/reference-tags';
 import { referenceEntrySchemas } from '@/services/ui/reference-entry';
 import { COMPONENTS_NAME, REPO_URL, platformPageTitle } from '@/services/seo';
 import ReferenceDirectory from './ReferenceDirectory';
@@ -79,7 +79,7 @@ export function ReferenceIndex({ group }: { group: Group }) {
     <Sidebar title={platformPageTitle(title)} reference={referenceNavigation(group)}>
       <DocsIntro lead={description} />
       <SubHeader title="Topics">
-        <TagsList tags={referenceTopics.filter(({ group: kind }) => kind === (group === 'components' ? 'component' : 'module'))} />
+        <TagsList tags={tagsForSection(group === 'components' ? 'component' : 'module')} />
       </SubHeader>
       {group === 'components' && (
         <Link href="/charts" className={`${BUTTON_SMALL} mb-4 w-fit`}>Browse charts</Link>
