@@ -27,7 +27,7 @@ location = ["permissions"]
 sqlite = ["dep:rusqlite", "dep:sha2", "dep:sqlite-wasm-rs", "dep:sqlite-wasm-vfs"]
 video = []
 components = ["dep:egui", "dep:egui-wgpu", "dep:image-webp", "dep:taffy", "dep:unicode-segmentation", "svg", "dep:base64", "dep:earcutr", "dep:i_overlay", "dep:skrifa", "image-codecs", "dep:jni", "dep:ndk-context"]
-charts = ["components", "dep:egui_plot"]
+charts = ["components", "dep:egui_plot", "dep:crisol-plot"]
 games = ["dep:libm", "dep:rapier3d", "dep:earcutr", "dep:fast-surface-nets", "dep:glamx", "dep:gltf", "dep:i_overlay", "dep:meshopt", "dep:sha2", "dep:ttf-parser", "image-codecs", "dep:base64"]
 drawing = ["svg", "dep:base64", "dep:i_overlay", "dep:png"]
 svg = ["dep:raqote", "dep:svgtypes"]
@@ -42,6 +42,7 @@ markdown = ["components", "dep:pulldown-cmark"]
 egui = { version = "0.37.0", default-features = false, optional = true }
 egui-wgpu = { version = "0.37.0", default-features = false, features = ["fragile-send-sync-non-atomic-wasm"], optional = true }
 egui_plot = { version = "0.38.0", default-features = false, optional = true }
+crisol-plot = { version = "1.17.1", default-features = false, features = ["plot3d"], optional = true }
 image-webp = { version = "0.2.4", optional = true }
 unicode-segmentation = { version = "1.13", optional = true }
 base64 = { version = "0.23.1", optional = true }

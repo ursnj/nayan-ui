@@ -151,7 +151,7 @@ export function FadeButton() {
 
 ### Charts
 
-Render line, area, grouped bar, and scatter charts inside an engine UI surface.
+Render trend, statistical, financial, radial, and 3D charts inside an engine UI surface.
 Import `NChart` from `nayan-ui/charts` or `nayan-ui/components`.
 
 ```tsx
@@ -174,11 +174,14 @@ export function RevenueChart() {
 }
 ```
 
-Each series contains numeric `[x, y]` pairs and can override its color with a
-theme token or a CSS color. The chart uses theme colors for the axes, grid, and
-series by default. Use `height` or shared style utilities to resize the chart.
-Supply an `accessibilityLabel` that summarizes the data. A chart accepts up to
-32 series and 50,000 points.
+Cartesian series use numeric `[x, y]` points. Specialized charts accept the
+data their geometry needs, such as `[x, open, high, low, close]` rows for
+candlesticks or an `x` and `y` grid with row-major `z` values for a 3D surface.
+Each series can override its theme color with a theme token or a CSS color.
+Use `height` or shared style utilities to resize the chart. Supply an
+`accessibilityLabel` that summarizes the data.
+
+[Chart gallery](https://www.nayanui.com/components#charts)
 
 Charts share the existing engine surface. iOS uses Metal. Android uses Vulkan
 with an OpenGL ES fallback. The browser runs the chart in WebAssembly and uses

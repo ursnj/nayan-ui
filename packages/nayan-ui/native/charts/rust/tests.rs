@@ -19,7 +19,7 @@ fn charts_draw_themed_meshes_and_publish_a_label_in_both_layouts() {
         if css {
             doc.command(&json!({"action":"stylesheet","stylesheet":{"rules":[]}})).unwrap();
         }
-        for kind in ["line", "bar", "area", "scatter"] {
+        for kind in ["line", "bar", "horizontalBar", "stackedBar", "area", "scatter", "spline", "step"] {
             for accent in ["#c04080", "#12b1e3"] {
                 doc.set_tree(&tree(kind, accent)).unwrap();
                 let mut frame = Frame::prepare(&mut doc, 390., 400., 1., false);
@@ -50,7 +50,10 @@ fn bars_group_around_the_original_x_and_invalid_data_keeps_the_previous_chart() 
     let mut doc = ComponentDocument::default();
     let valid = tree("bar", "#c04080");
     doc.set_tree(&valid).unwrap();
-    let [first, second] = doc.charts["orders"].series.as_slice() else {
+    let Chart::Cartesian(chart) = &doc.charts["orders"] else {
+        panic!("expected Cartesian chart")
+    };
+    let [first, second] = chart.series.as_slice() else {
         panic!("expected two series")
     };
     assert!(first.bars[0].argument < 1. && second.bars[0].argument > 1.);
@@ -60,7 +63,10 @@ fn bars_group_around_the_original_x_and_invalid_data_keeps_the_previous_chart() 
     let mut invalid = valid;
     invalid[0]["children"][0]["props"]["series"][0]["points"] = json!([[1, null]]);
     assert!(doc.set_tree(&invalid).unwrap_err().starts_with("Invalid NChart"));
-    assert_eq!(doc.charts["orders"].series[0].points.len(), 3);
+    let Chart::Cartesian(chart) = &doc.charts["orders"] else {
+        panic!("expected Cartesian chart")
+    };
+    assert_eq!(chart.series[0].points.len(), 3);
     doc.set_tree(&json!([])).unwrap();
     assert!(doc.charts.is_empty());
 }

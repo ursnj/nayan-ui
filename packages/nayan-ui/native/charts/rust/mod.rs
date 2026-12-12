@@ -1,4 +1,5 @@
-//! Cartesian plots on the component renderer's egui surface.
+//! Charts on the component renderer's egui surface.
+mod advanced;
 use super::{ComponentDocument, Node, style, theme};
 use egui::{Color32, Rect, Sense, Ui, UiBuilder};
 use egui_plot::{AxisHints, Bar, BarChart, Legend, LegendGrouping, Line, Plot, PlotPoint, PlotPoints, Points};
@@ -19,6 +20,8 @@ enum ChartType {
     Line,
     Area,
     Bar,
+    HorizontalBar,
+    StackedBar,
     Scatter,
 }
 
@@ -42,7 +45,7 @@ struct Series {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Chart {
+pub(super) struct Cartesian {
     #[serde(rename = "type", default)]
     kind: ChartType,
     series: Vec<Series>,
@@ -54,13 +57,13 @@ pub(super) struct Chart {
     show_legend: Option<bool>,
 }
 
-impl Chart {
+impl Cartesian {
     fn parse(props: &Value) -> Result<Self, String> {
         let mut chart = Self::deserialize(props).map_err(|err| format!("Invalid NChart: {err}"))?;
         if chart.series.len() > 32 || chart.series.iter().map(|series| series.points.len()).sum::<usize>() > 50_000 {
             return Err("NChart supports at most 32 series and 50,000 points".into());
         }
-        if chart.kind == ChartType::Bar {
+        if matches!(chart.kind, ChartType::Bar | ChartType::HorizontalBar | ChartType::StackedBar) {
             chart.group_bars();
         }
         Ok(chart)
@@ -75,24 +78,33 @@ impl Chart {
             .filter(|gap| gap.is_finite() && *gap > 0.)
             .min_by(f64::total_cmp)
             .unwrap_or(1.);
-        let count = self.series.iter().filter(|series| !series.points.is_empty()).count() as f64;
+        let stacked = self.kind == ChartType::StackedBar;
+        let count = if stacked {
+            1.
+        } else {
+            self.series.iter().filter(|series| !series.points.is_empty()).count() as f64
+        };
         let slot = spacing * 0.8 / count.max(1.);
+        let mut totals = HashMap::<u64, [f64; 2]>::new();
         for (index, series) in self.series.iter_mut().filter(|series| !series.points.is_empty()).enumerate() {
-            let offset = slot * (index as f64 - (count - 1.) / 2.);
+            let offset = if stacked { 0. } else { slot * (index as f64 - (count - 1.) / 2.) };
             series.bars = series
                 .points
                 .iter()
-                .map(|point| Bar::new(point.x + offset, point.y).width(slot * 0.9))
+                .map(|point| {
+                    let bar = Bar::new(point.x + offset, point.y).width(slot * 0.9);
+                    if stacked {
+                        let x = if point.x == 0. { 0 } else { point.x.to_bits() };
+                        let total = &mut totals.entry(x).or_default()[usize::from(point.y < 0.)];
+                        let base = *total;
+                        *total += point.y;
+                        bar.base_offset(base)
+                    } else {
+                        bar
+                    }
+                })
                 .collect();
         }
-    }
-
-    fn color(series: &Series, palette: &theme::Palette, index: usize) -> Color32 {
-        series
-            .color
-            .as_deref()
-            .and_then(|color| palette.color(color).or_else(|| theme::parse_color(color)))
-            .unwrap_or_else(|| palette.get(DEFAULT_COLORS[index % DEFAULT_COLORS.len()]))
     }
 
     fn paint(&self, ui: &mut Ui, id: &str, size: egui::Vec2, palette: &theme::Palette, style: &style::Style, font_scale: f32) {
@@ -134,10 +146,17 @@ impl Chart {
         }
         plot.show(ui, |plot| {
             for (index, series) in self.series.iter().enumerate().filter(|(_, series)| !series.points.is_empty()) {
-                let color = Self::color(series, palette, index);
+                let color = series_color(series.color.as_deref(), palette, index);
                 let points = PlotPoints::Borrowed(&series.points);
                 match (self.kind, series.points.len()) {
-                    (ChartType::Bar, _) => plot.bar_chart(BarChart::new(&series.name, series.bars.clone()).id(index).color(color)),
+                    (ChartType::Bar | ChartType::HorizontalBar | ChartType::StackedBar, _) => {
+                        let bars = BarChart::new(&series.name, series.bars.clone()).id(index).color(color);
+                        plot.bar_chart(if self.kind == ChartType::HorizontalBar {
+                            bars.horizontal()
+                        } else {
+                            bars
+                        });
+                    }
                     (ChartType::Scatter, _) | (_, 1) => {
                         plot.points(Points::new(&series.name, points).id(index).color(color).radius(3.));
                     }
@@ -152,6 +171,26 @@ impl Chart {
                 }
             }
         });
+    }
+}
+
+fn series_color(color: Option<&str>, palette: &theme::Palette, index: usize) -> Color32 {
+    color
+        .and_then(|color| palette.color(color).or_else(|| theme::parse_color(color)))
+        .unwrap_or_else(|| palette.get(DEFAULT_COLORS[index % DEFAULT_COLORS.len()]))
+}
+
+pub(super) enum Chart {
+    Cartesian(Cartesian),
+    Advanced(Box<advanced::Chart>),
+}
+
+impl Chart {
+    fn parse(props: &Value) -> Result<Self, String> {
+        match props.get("type").and_then(Value::as_str) {
+            None | Some("line" | "area" | "bar" | "horizontalBar" | "stackedBar" | "scatter") => Cartesian::parse(props).map(Self::Cartesian),
+            Some(kind) => advanced::Chart::parse(kind, props).map(|chart| Self::Advanced(Box::new(chart))),
+        }
     }
 }
 
@@ -176,11 +215,13 @@ impl ComponentDocument {
         if !clip.is_positive() || !ui.is_rect_visible(clip) {
             return;
         }
-        if let Some(chart) = self.charts.get(&node.id) {
+        if let Some(chart) = self.charts.get_mut(&node.id) {
+            // Tick labels centered on the edge of the plot still need room inside the clip.
+            let plot_rect = rect.shrink((rect.width().min(rect.height()) * 0.1).min(8.));
             let mut chart_ui = ui.new_child(
                 UiBuilder::new()
                     .id_salt(&node.id)
-                    .max_rect(rect)
+                    .max_rect(plot_rect)
                     .layout(egui::Layout::top_down(egui::Align::Min)),
             );
             chart_ui.set_clip_rect(clip);
@@ -189,7 +230,10 @@ impl ComponentDocument {
                 chart_ui.visuals_mut().override_text_color = Some(foreground);
             }
             chart_ui.set_opacity(style.opacity);
-            chart.paint(&mut chart_ui, &node.id, rect.size(), &self.palette, style, self.font_scale);
+            match chart {
+                Chart::Cartesian(chart) => chart.paint(&mut chart_ui, &node.id, plot_rect.size(), &self.palette, style, self.font_scale),
+                Chart::Advanced(chart) => chart.paint(&mut chart_ui, &node.id, plot_rect.size(), &self.palette, style, self.font_scale),
+            }
         }
         let response = ui.interact(clip, egui::Id::unique(&node.id), Sense::hover());
         self.record_semantic(node, &response, Value::Null);

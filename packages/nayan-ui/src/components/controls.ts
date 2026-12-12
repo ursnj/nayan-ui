@@ -1,6 +1,16 @@
 'use client';
 
-export { NChart, type NChartPoint, type NChartProps, type NChartSeries, type NChartType } from '../charts';
+export {
+  NChart,
+  type NChartCandle,
+  type NChartConfig,
+  type NChartDataProps,
+  type NChartPoint,
+  type NChartPoint3D,
+  type NChartProps,
+  type NChartSeries,
+  type NChartType
+} from '../charts';
 
 export type {
   ComponentProps,

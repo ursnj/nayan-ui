@@ -17,6 +17,7 @@ import { REPO_URL } from '@/services/seo';
 import ReferenceDirectory from './ReferenceDirectory';
 import ComponentAttributes from './ComponentAttributes';
 import PlatformPills from './PlatformPills';
+import ChartGallery from './ChartGallery';
 
 type Group = 'components' | 'modules';
 type ReferenceEntry = (typeof componentReferences)[number] | (typeof moduleReferences)[number];
@@ -53,6 +54,7 @@ function referenceNavigation(group: Group, currentPath?: string) {
     items: [
       { title: 'Overview', description, link: href },
       ...(group === 'components' ? [
+        { title: 'Charts', description: 'Browse the chart gallery.', link: '/components#charts' },
         { title: 'Hooks', description: 'Browse hook references.', link: '/components#hooks' },
         { title: 'React components', description: 'Browse the React component catalog.', link: '/react/components' },
         { title: 'React Native components', description: 'Browse the React Native component catalog.', link: '/react-native/components' }
@@ -76,6 +78,9 @@ export function ReferenceIndex({ group }: { group: Group }) {
   return (
     <Sidebar title={title} reference={referenceNavigation(group)}>
       <DocsIntro lead={description} />
+      {group === 'components' && (
+        <Link href="#charts" className={`${BUTTON_SMALL} mb-4 w-fit`}>Browse charts</Link>
+      )}
       {group === 'modules' && (
         <NText tag="p" className="mb-4 text-sm text-muted">
           These examples track nayan-ui {enginePackage.version}. Check the installed package version when using a new entry point.
@@ -95,6 +100,13 @@ export function ReferenceIndex({ group }: { group: Group }) {
           />
         </SubHeader>
       ))}
+      {group === 'components' && (
+        <SubHeader title="Charts" description="Charts drawn by Nayan UI in the current site theme." action={
+          <Link href="/modules/charts" className={BUTTON_SMALL}>Chart API</Link>
+        }>
+          <ChartGallery />
+        </SubHeader>
+      )}
       <SubHeader title="Package entry">
         <Code code={code} filename={importPath} />
       </SubHeader>
