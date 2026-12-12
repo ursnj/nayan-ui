@@ -1559,7 +1559,12 @@ impl ComponentDocument {
                             } else {
                                 resolved.padding.left + resolved.padding.right + resolved.border_width * 2.
                             };
-                            ui.set_min_width((width - inset).max(0.));
+                            let width = (width - inset).max(0.);
+                            if n.kind == "NList" {
+                                ui.set_width(width.min(ui.available_width()));
+                            } else {
+                                ui.set_min_width(width);
+                            }
                         }
                         if let Some(height) = resolved
                             .height

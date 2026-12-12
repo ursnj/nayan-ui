@@ -5,6 +5,10 @@ use std::{
     sync::Arc,
 };
 
+pub(super) fn fills_area(props: &Value) -> bool {
+    props["fill"] != false
+}
+
 pub(super) fn diameter(props: &Value) -> f32 {
     let size = match props["size"].as_str() {
         Some("small" | "sm") => 20.,
@@ -70,7 +74,44 @@ fn arc(center: Pos2, radius: f32, stroke: f32, start: f32, sweep: f32, color: Co
     mesh
 }
 
+fn paint_ring(painter: &egui::Painter, center: Pos2, size: f32, stroke: f32, color: Color32, (start, sweep): (f32, f32)) {
+    let radius = (size - stroke) * 0.5;
+    painter.circle_stroke(center, radius, egui::Stroke::new(stroke, color.gamma_multiply(0.12)));
+    painter.add(egui::Shape::mesh(arc(
+        center,
+        radius,
+        stroke,
+        start,
+        sweep,
+        color,
+        1. / painter.ctx().pixels_per_point().max(1.),
+    )));
+    painter.circle_filled(center + Vec2::angled(start) * radius, stroke * 0.5, color.gamma_multiply(0.22));
+    painter.circle_filled(center + Vec2::angled(start + sweep) * radius, stroke * 0.5, color);
+}
+
 impl ComponentDocument {
+    pub(super) fn paint_refresh(&self, ui: &egui::Ui, viewport: Rect, props: &Value, pull: f32) {
+        let refreshing = props["refreshing"] == true;
+        if (!refreshing && pull <= 0.) || !ui.is_rect_visible(viewport) {
+            return;
+        }
+        let center = viewport.center_top() + Vec2::new(0., 20.);
+        let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(viewport));
+        let color = props["refreshTintColor"]
+            .as_str()
+            .and_then(|color| self.palette.color(color).or_else(|| theme::parse_color(color)))
+            .unwrap_or_else(|| self.palette.get("accent"));
+        painter.circle_filled(center, 16., self.palette.get("surface"));
+        painter.circle_stroke(center, 16., egui::Stroke::new(1., self.palette.get("border")));
+        let moving = refreshing && !self.reduced_motion;
+        let rotation = if refreshing { angles(self.elapsed, moving) } else { (-FRAC_PI_2, TAU * pull * 0.92) };
+        paint_ring(&painter, center, 18., 2.2, color, rotation);
+        if moving {
+            ui.ctx().request_repaint();
+        }
+    }
+
     pub(super) fn loading(&mut self, ui: &mut egui::Ui, node: &Node, resolved: &style::Style) {
         let available = ui.available_width().max(1.);
         let (natural, caption) = measure(
@@ -80,7 +121,7 @@ impl ComponentDocument {
             resolved.width.unwrap_or(available).min(available),
             self.font_scale,
         );
-        let fill = node.props["fill"] == true;
+        let fill = fills_area(&node.props);
         // Scroll layouts have unbounded content height. Fill only the visible remainder,
         // respecting a containing panel's clip and any header above the indicator.
         let bottom = ui.max_rect().bottom().min(ui.clip_rect().bottom()).min(ui.ctx().viewport_rect().bottom());
@@ -93,30 +134,14 @@ impl ComponentDocument {
             let caption_height = caption.as_ref().map_or(0., |caption| caption.size().y + 8.);
             let size = diameter(&node.props).min(width).min((height - caption_height).max(1.));
             let stroke = numeric(&node.props, &["strokeWidth"], (size * 0.1) as f64).clamp(0.5, (size * 0.25).max(0.5) as f64) as f32;
-            let radius = (size - stroke) * 0.5;
             let center = Pos2::new(rect.center().x, rect.top() + (height - size - caption_height).max(0.) * 0.5 + size * 0.5);
             let color = node.props["color"]
                 .as_str()
                 .and_then(|color| self.palette.color(color).or_else(|| theme::parse_color(color)))
                 .or(resolved.foreground)
                 .unwrap_or_else(|| self.palette.get("accent"));
-            ui.painter()
-                .circle_stroke(center, radius, egui::Stroke::new(stroke, color.gamma_multiply(0.12)));
             let moving = animating && !self.reduced_motion;
-            let (start, sweep) = angles(self.elapsed, moving);
-            ui.painter().add(egui::Shape::mesh(arc(
-                center,
-                radius,
-                stroke,
-                start,
-                sweep,
-                color,
-                1. / ui.ctx().pixels_per_point().max(1.),
-            )));
-            ui.painter()
-                .circle_filled(center + Vec2::angled(start) * radius, stroke * 0.5, color.gamma_multiply(0.22));
-            ui.painter()
-                .circle_filled(center + Vec2::angled(start + sweep) * radius, stroke * 0.5, color);
+            paint_ring(ui.painter(), center, size, stroke, color, angles(self.elapsed, moving));
             if let Some(caption) = caption {
                 ui.painter().galley_with_override_text_color(
                     Pos2::new(rect.center().x - caption.size().x * 0.5, center.y + size * 0.5 + 8.),
@@ -142,7 +167,7 @@ mod tests {
         doc.set_tree(
             &json!([{"id":"panel","kind":"NView","props":{"style":{"height":400,"padding":20}},"children":[
                 {"id":"header","kind":"NView","props":{"style":{"height":80,"flexShrink":0}}},
-                {"id":"loading","kind":"NLoading","props":{"fill":true}}
+                {"id":"loading","kind":"NLoading","props":{}}
             ]}]),
         )
         .unwrap();
@@ -159,7 +184,7 @@ mod tests {
             let mut doc = ComponentDocument::default();
             doc.set_tree(&json!([{"id":"page","kind":"NView","props":{"className":"w-full gap-0"},"children":[
                 {"id":"header","kind":"NView","props":{"height":header}},
-                {"id":"loading","kind":"NLoading","props":{"fill":true,"size":"large"}}
+                {"id":"loading","kind":"NLoading","props":{"size":"large"}}
             ]}]))
             .unwrap();
             doc.frame(width, height, 1.).drop_without_applying_deltas();
@@ -194,15 +219,42 @@ mod tests {
         assert!(mesh.indices.iter().all(|index| (*index as usize) < mesh.vertices.len()));
         assert!(mesh.vertices.len() <= 260);
     }
+
     #[test]
-    fn caption_is_measured_beneath_a_centered_ring_and_reports_indeterminate_loading() {
+    fn refreshing_lists_paint_the_tinted_ring_on_each_frame() {
+        let tint = Color32::from_rgb(239, 68, 68);
+        for variable in [false, true] {
+            let mut doc = ComponentDocument::default();
+            doc.set_tree(&json!([{"id":"list","kind":"NList","props":{
+                "height":160,"itemCount":0,"itemSize":40,"variableSize":variable,"refreshing":true,"refreshTintColor":"#ef4444"
+            }}])).unwrap();
+            let ring_start = |doc: &mut ComponentDocument| {
+                let output = doc.frame(320., 240., 1.);
+                let start = output.shapes.iter().find_map(|entry| match &entry.shape {
+                    egui::Shape::Mesh(mesh) if mesh.vertices.iter().any(|vertex| vertex.color == tint) => {
+                        Some(mesh.vertices[0].pos)
+                    }
+                    _ => None,
+                });
+                output.drop_without_applying_deltas();
+                start.expect("refresh ring painted in its requested color")
+            };
+            assert_ne!(ring_start(&mut doc), ring_start(&mut doc));
+            doc.command(&json!({"action":"environment","reducedMotion":true})).unwrap();
+            assert_eq!(ring_start(&mut doc), ring_start(&mut doc));
+        }
+    }
+
+    #[test]
+    fn inline_loading_measures_its_caption_and_reports_indeterminate_loading() {
         let mut doc = ComponentDocument::default();
-        doc.set_tree(&json!([{"id":"loading","kind":"NLoading","props":{"size":"large","width":280,"label":"Loading games…","color":"#a78bfa"}}]))
+        doc.set_tree(&json!([{"id":"loading","kind":"NLoading","props":{"fill":false,"size":"large","width":280,"label":"Loading games…","color":"#a78bfa"}}]))
             .unwrap();
         doc.frame(320., 240., 1.).drop_without_applying_deltas();
         let node = doc.semantics.iter().find(|node| node.id == "loading").unwrap();
         assert_eq!(node.rect[2], 280.);
         assert!(node.rect[3] > 64.);
+        assert!(node.rect[3] < 100.);
         assert_eq!(node.label, "Loading games…");
         assert_eq!(node.value, true);
     }

@@ -15,12 +15,13 @@ import { specializedExample } from './previews/SpecializedScenarios';
 import { pageBackgroundExample, pageExample, systemBarsExample } from './previews/PageExamples';
 
 type Control = keyof typeof Engine;
-type Spec = { control: Control; text?: string; props?: Record<string, unknown>; result?: string; height?: number; note?: string };
+type Spec = { control: Control; text?: string; props?: Record<string, unknown>; result?: string; height?: number; note?: string; fillViewport?: boolean };
 
 const items = [
   { value: 'beginner', label: 'Beginner' },
   { value: 'advanced', label: 'Advanced' }
 ];
+const listRowClassName = 'my-0.5 w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2';
 
 const examples: Record<string, Spec> = {
   card: { control: 'NCard', text: 'This is a sample card.', props: { className: 'w-full rounded-lg border border-border bg-surface px-4 py-3' } },
@@ -55,8 +56,11 @@ const examples: Record<string, Spec> = {
   image: { control: 'NImage', props: { src: '/logo.webp', alt: 'Nayan UI', width: 96, height: 68 } },
   kbd: { control: 'NKbd', text: 'Enter' },
   link: { control: 'NLink', props: { href: '/game-engine' }, text: 'Engine documentation' },
-  linkify: { control: 'NLinkify', text: 'Find the documentation at https://www.nayanui.com/game-engine.' },
-  loading: { control: 'NLoading', props: { label: 'Loading data…' } },
+  linkify: {
+    control: 'NLinkify',
+    text: 'Find the documentation at https://www.nayanui.com/game-engine. and contact at nirnjan.devasani@gmail.com'
+  },
+  loading: { control: 'NLoading', props: { label: 'Loading data…' }, fillViewport: true },
   'menu-item': { control: 'NMenuItem', text: 'Open file', result: 'File opened.' },
   'number-field': { control: 'NNumberField', props: { label: 'Amount', defaultValue: 2, min: 0, max: 10 } },
   press: {
@@ -75,7 +79,7 @@ const examples: Record<string, Spec> = {
     props: { style: { width: 180, height: 120 }, recipe: { shapes: [{ kind: 'circle', cx: 90, cy: 60, r: 40, color: '#555ee6' }] } }
   },
   textarea: { control: 'NTextarea', props: { label: 'Message', placeholder: 'Enter your message' }, height: 200 },
-  'toggle-button': { control: 'NToggleButton', text: 'Toggle' }
+  'toggle-button': { control: 'NToggleButton', text: 'Pin filter' }
 };
 
 const dialogNames = {
@@ -144,18 +148,24 @@ export function componentPreview(slug: string): ComponentPreview | undefined {
     return {
       height: 198,
       source: componentSource(
-        'NList, NText',
-        `<NList data={['Beginner', 'Advanced']} height={140} itemSize={40}
-          keyExtractor={(item) => item} renderItem={({ item }) => <NText>{item}</NText>} />`
+        'NList, NText, NView',
+        `<NList data={${JSON.stringify(items)}} className="w-full min-w-0" height={140} itemSize={40}
+          keyExtractor={(item) => item.value}
+          renderItem={({ item }) => (
+            <NView className="${listRowClassName}">
+              <NText className="text-sm font-medium">{item.label}</NText>
+            </NView>
+          )} />`
       ),
       render: (
         <Engine.NList
           data={items}
+          className="w-full min-w-0"
           height={140}
           itemSize={40}
           keyExtractor={(item) => item.value}
           renderItem={({ item }) => (
-            <Engine.NView className="mx-1 my-0.5 w-full rounded-lg border border-border bg-surface px-3 py-2">
+            <Engine.NView className={listRowClassName}>
               <Engine.NText className="text-sm font-medium">{item.label}</Engine.NText>
             </Engine.NView>
           )}
@@ -223,11 +233,12 @@ export function componentPreview(slug: string): ComponentPreview | undefined {
       spec.result ? `${spec.control}, NText` : spec.control,
       `<${spec.control}${attrs}${trigger}${child}${feedback}`,
       spec.result ? 'const [pressed, setPressed] = useState(false);' : undefined,
-      Math.max(280, spec.height ?? 0)
+      spec.fillViewport ? 'fill' : Math.max(280, spec.height ?? 0)
     ),
     render: spec.result ? <ActionPreview control={Control} spec={spec} /> : <Control {...spec.props}>{spec.text}</Control>,
     note: spec.note,
-    height: spec.height
+    height: spec.height,
+    fillViewport: spec.fillViewport
   };
 }
 

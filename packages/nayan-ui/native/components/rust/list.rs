@@ -11,6 +11,8 @@ pub(super) struct ListState {
     visible: Option<(i64, i64)>,
     pinned: Option<bool>,
     window_checked_at: f64,
+    pull_start: Option<Pos2>,
+    pull_progress: f32,
 }
 
 #[cfg(test)]
@@ -42,6 +44,47 @@ mod tests {
 
     fn range(doc: &ComponentDocument) -> Value {
         doc.semantics.iter().find(|node| node.id == "list").unwrap().value.clone()
+    }
+
+    #[test]
+    fn explicit_width_bounds_the_scroll_viewport_and_rows() {
+        for native in [false, true] {
+            for variable in [false, true] {
+                let mut doc = ComponentDocument::default();
+                doc.command(&json!({"action":"environment","native":native})).unwrap();
+                doc.set_tree(&json!([{"id":"list","kind":"NList","props":{
+                    "width":180,"height":160,"itemCount":1,"itemSize":40,"variableSize":variable,"accessibilityLabel":"List",
+                    "style":{"paddingLeft":10,"paddingRight":10},
+                    "contentContainerStyle":{"paddingLeft":8,"paddingRight":8}
+                },"children":[{"id":"row","kind":"NListItem","props":{"index":0},"children":[
+                    {"id":"item","kind":"NPress","props":{"className":"w-full","height":40,"accessibilityLabel":"Item"}}
+                ]}]}])).unwrap();
+                frame(&mut doc);
+                let list = doc.semantics.iter().find(|node| node.id == "list").expect("list viewport");
+                let row = doc.semantics.iter().find(|node| node.id == "item").expect("list row");
+                assert!((list.rect[2] - 160.).abs() < 1., "native={native} variable={variable}: {:?}", list.rect);
+                assert!((row.rect[2] - 144.).abs() < 1., "native={native} variable={variable}: {:?}", row.rect);
+            }
+        }
+    }
+
+    #[test]
+    fn css_list_rows_fit_inside_the_list_at_narrow_and_wide_widths() {
+        let mut doc = ComponentDocument::default();
+        doc.command(&json!({"action":"stylesheet","stylesheet":{"rules":[]}})).unwrap();
+        doc.set_tree(&json!([{"id":"list","kind":"NList","props":{
+            "itemCount":1,"itemSize":40,"width":360,"height":160,"style":{"maxWidth":"100%","paddingLeft":10,"paddingRight":10}
+        },"children":[{"id":"row","kind":"NListItem","props":{"index":0},"children":[
+            {"id":"item","kind":"NView","props":{"style":{"width":"100%","height":40}}}
+        ]}]}])).unwrap();
+        for (viewport, width) in [(300., 300.), (480., 360.)] {
+            doc.frame(viewport, 200., 1.).drop_without_applying_deltas();
+            let list = doc.layout_bounds("list").unwrap();
+            let row = doc.layout_bounds("item").unwrap();
+            assert!((list[2] - width).abs() < 1., "{list:?}");
+            assert!((row[0] - list[0] - 10.).abs() < 1., "{row:?}");
+            assert!((row[2] - (width - 20.)).abs() < 1., "{row:?}");
+        }
     }
 
     #[test]
@@ -124,9 +167,7 @@ mod tests {
                     assert_eq!(state.overscroll().y, 0., "coasting pushed the mounted rows away; variable={variable}");
                 }
             }
-            if variable {
-                assert!(doc.events.iter().any(|event| event["value"]["refreshRequested"] == true));
-            }
+            assert!(doc.events.iter().any(|event| event["value"]["refreshRequested"] == true), "variable={variable}");
         }
     }
 
@@ -897,7 +938,42 @@ fn range_at(props: &Value, offset: f32, viewport: f32, initial: bool) -> Value {
 }
 
 impl ListState {
-    pub(super) fn window_notification(&mut self, range: &Value, children: &[Node], now: f64) -> Option<Value> {
+    pub(super) fn update_refresh(&mut self, ui: &egui::Ui, viewport: Rect, offset: f32, props: &Value) -> (bool, f32) {
+        if !ui.is_enabled() || props["canRefresh"] != true || props["refreshing"] == true {
+            self.pull_start = None;
+            self.pull_progress = 0.;
+            return (false, 0.);
+        }
+        ui.input(|input| {
+            let pointer = &input.pointer;
+            if pointer.any_pressed() {
+                self.pull_start = pointer.interact_pos().filter(|pos| offset <= 0.5 && viewport.contains(*pos));
+                self.pull_progress = 0.;
+            }
+            if let (Some(start), Some(point)) = (self.pull_start, pointer.interact_pos()) {
+                self.pull_progress = ((point.y - start.y) / 64.).clamp(0., 1.);
+            }
+            let refresh = pointer.any_released() && self.pull_progress >= 1.;
+            if !pointer.any_down() {
+                self.pull_start = None;
+                self.pull_progress = 0.;
+            }
+            (refresh, self.pull_progress)
+        })
+    }
+
+    pub(super) fn window_notification(&mut self, range: &Value, children: &[Node], now: f64, refresh: bool) -> Option<Value> {
+        let event = self.range_notification(range, children, now);
+        if refresh {
+            let mut event = event.unwrap_or_else(|| range.clone());
+            event["refreshRequested"] = json!(true);
+            Some(event)
+        } else {
+            event
+        }
+    }
+
+    fn range_notification(&mut self, range: &Value, children: &[Node], now: f64) -> Option<Value> {
         if let Some(event) = self.notification(range) {
             self.window_checked_at = now;
             return Some(event);
@@ -1284,7 +1360,10 @@ impl ComponentDocument {
         if !commanded {
             state.prepare_window(&mut range, props["overscan"].as_u64().unwrap_or(6) as usize, 1, scroll_velocity(ui, &output));
         }
-        if let Some(event) = state.window_notification(&range, &node.children, self.elapsed) {
+        let (refresh, pull) = state.update_refresh(ui, output.inner_rect, state.offset, props);
+        let event = state.window_notification(&range, &node.children, self.elapsed, refresh);
+        self.paint_refresh(ui, output.inner_rect, props, pull);
+        if let Some(event) = event {
             self.change(&node.id, event);
         }
         let response = ui.interact(output.inner_rect, egui::Id::unique((&node.id, "list-viewport")), egui::Sense::hover());

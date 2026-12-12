@@ -68,11 +68,11 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
   NLink: ['href', 'children', 'className', 'target', 'rel'],
   NLinkify: ['children', 'className', 'linkStyle', 'onPress', 'text'],
   NList: [
-    'data', 'renderItem', 'keyExtractor', 'height', 'itemSize', 'estimatedItemSize',
+    'data', 'renderItem', 'keyExtractor', 'width', 'height', 'itemSize', 'estimatedItemSize',
     'numColumns', 'onEndReached', 'onEndReachedThreshold', 'ListEmptyComponent', 'onRefresh', 'refreshing',
     'className'
   ],
-  NLoading: ['className', 'accessibilityLabel', 'size', 'color', 'label', 'animating'],
+  NLoading: ['className', 'accessibilityLabel', 'fill', 'width', 'height', 'size', 'color', 'label', 'animating'],
   NMarkdown: ['source', 'children', 'document', 'blockSpacing', 'styles', 'classNames', 'className'],
   NMenuItem: ['title', 'children', 'separator', 'className', 'disabled', 'id', 'onAction'],
   NNumberField: [
@@ -202,6 +202,9 @@ export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<str
     containerClassName: { details: 'Classes for the field container.' },
     helperText: { details: 'A hint shown below the field.' },
     error: { details: 'An error message shown below the field.' }
+  },
+  NLoading: {
+    fill: { defaultValue: 'true' }
   },
   NProgress: {
     value: { details: 'Progress from 0 to 100.', defaultValue: '0' },

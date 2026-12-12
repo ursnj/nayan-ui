@@ -1,12 +1,12 @@
 import { DRAWING_PREVIEW_LAYOUT, DRAWING_PREVIEW_SURFACE, PREVIEW_STACK, PREVIEW_BUTTON } from '@/design/system';
-export function componentSource(imports: string, body: string, state = '', height = 280, pageClassName = 'gap-4 p-5') {
+export function componentSource(imports: string, body: string, state = '', height: number | 'fill' = 280, pageClassName = 'gap-4 p-5') {
   const controls = imports.split(', ');
   // Popups are drawn inside the page surface and need room outside the trigger.
-  const fitContent = !controls.some((name) => ['NDatePicker', 'NSelect', 'NTooltip', 'NScrollView'].includes(name));
+  const fitContent = height !== 'fill' && !controls.some((name) => ['NDatePicker', 'NSelect', 'NTooltip', 'NScrollView'].includes(name));
   const names = [...new Set([...controls, 'NTheme', 'NView'])].join(', ');
   const viewport = fitContent
     ? 'style: { height: previewHeight }, onContentSizeChange: (_, height) => setPreviewHeight(Math.ceil(height))'
-    : `style: { height: ${height} }`;
+    : `style: { height: ${height === 'fill' ? '"100%"' : height} }`;
   return `'use client';
 
 import { ${names} } from 'nayan-ui/components';
@@ -283,7 +283,7 @@ export default function Example() {
   function refresh() {
     if (refreshing) return;
     setRefreshing(true);
-    setTimeout(() => { setUpdates((value) => value + 1); setRefreshing(false); }, 450);
+    setTimeout(() => { setUpdates((value) => value + 1); setRefreshing(false); }, 1200);
   }`,
       246
     )

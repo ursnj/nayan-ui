@@ -124,10 +124,11 @@ export function component<P = ComponentProps>(name: string): ComponentType<P> {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            ...(props.fill ? { flex: 1, alignSelf: 'stretch', width: '100%', minHeight: 0 } : {}),
+            ...(props.fill !== false ? { flex: 1, alignSelf: 'stretch', width: '100%', height: '100%', minHeight: 0 } : {}),
             gap: 8,
             color,
-            ...props.style
+            textAlign: 'center',
+            ...(attributes.style as object | undefined)
           }
         },
         createElement(

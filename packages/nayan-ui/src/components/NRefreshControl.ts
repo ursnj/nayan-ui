@@ -3,6 +3,7 @@
 export interface NRefreshControlProps {
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** Theme token or color of the refresh ring. Defaults to accent. */
   tintColor?: string;
 }
 

@@ -132,7 +132,7 @@ function RefreshDemo() {
     const timer = setTimeout(() => {
       setUpdates((value) => value + 1);
       setRefreshing(false);
-    }, 450);
+    }, 1200);
     return () => clearTimeout(timer);
   }, [refreshing]);
 

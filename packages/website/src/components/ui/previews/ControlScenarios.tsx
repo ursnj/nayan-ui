@@ -217,7 +217,7 @@ export const controlScenarios = {
   linkify: sample('Email and web addresses', element('NLinkify', {}, 'Support: help@example.com · Docs: https://www.nayanui.com/components')),
   loading: sample(
     'Loading inside a card',
-    element('NCard', panel, [
+    element('NCard', { className: `${panel.className} h-36` }, [
       element('NText', label, 'Order history'),
       element('NLoading', { size: 'small', label: 'Fetching orders…', color: 'accent' })
     ]),
@@ -321,7 +321,7 @@ export const controlScenarios = {
   ),
   'toggle-button': sample(
     'Toggle on by default',
-    element('NToggleButton', { defaultValue: true, className: 'rounded-lg bg-accent/15 px-4 py-2' }, 'Show grid')
+    element('NToggleButton', { defaultValue: true, variant: 'outline' }, 'Show grid')
   ),
   tooltip: sample(
     'Explain a disabled action',

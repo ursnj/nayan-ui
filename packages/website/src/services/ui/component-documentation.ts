@@ -141,12 +141,12 @@ export const componentDocumentation = {
   ],
   list: [
     'Use NList for large feeds, result sets, and grids that would be expensive to mount in full. A stable key for each record gives the renderer a way to retain item identity across pagination, sorting, and updates.',
-    'Bound the viewport with height or the surrounding layout and supply the appropriate item size estimate. Use onEndReached for pagination with an in-flight guard, and keep refreshing tied to the actual refresh request. Add an empty state for a completed query with no results.',
+    'Bound the viewport with height or the surrounding layout. Set width for a fixed-width list, or use w-full to fill the parent. Use content container padding for row gutters and supply the appropriate item size estimate.',
     ['scroll-view', 'empty-state']
   ],
   loading: [
     'Use NLoading while an indeterminate operation runs, such as starting the engine or waiting for the first network response. A short label is most useful when the work may take long enough for the user to wonder what is happening.',
-    'Tie animating to the operation and replace the indicator with content or a clear error when it finishes. Provide a meaningful accessibilityLabel. Use NProgress when you can measure completion and NSkeleton when the incoming content’s layout is known.',
+    'The indicator and its label are centered in the remaining visible space. Set fill={false} for an inline indicator. Provide a meaningful accessibilityLabel and replace the indicator with content or a clear error when work finishes.',
     ['progress', 'skeleton']
   ],
   'menu-item': [
@@ -201,7 +201,7 @@ export const componentDocumentation = {
   ],
   'refresh-control': [
     'Use NRefreshControl when pulling down should request fresh data in a scrollable screen. This interaction works well for feeds, inboxes, and activity views that already have a clear first item.',
-    'Supply it through the scroll view’s refreshControl and keep refreshing true until the request completes. Prevent duplicate requests while refreshing, then preserve the current data if the refresh fails. Provide a visible status or retry path when the network is unavailable.',
+    'Pass NRefreshControl to NScrollView or NList and keep refreshing true until the request completes. The ring fills as you pull and spins during the refresh. Use tintColor to match the theme. Provide a visible status or retry path when the network is unavailable.',
     ['scroll-view', 'list']
   ],
   required: [
@@ -306,7 +306,7 @@ export const componentDocumentation = {
   ],
   'toggle-button': [
     'Use NToggleButton for an action with a persistent pressed state, such as enabling bold text or pinning a filter. The selected style should make the current state visible without changing the meaning of the action label.',
-    'Use isSelected with onChange when the state is shared with an editor or another control. For an icon-only toggle, give the action a descriptive accessibilityLabel. Use NSwitch for an immediately applied setting and a radio group for a set of exclusive choices.',
+    'Use isSelected with onChange when an editor or another control shares the state. The default style uses a solid accent when selected. Choose outline or ghost for a quieter appearance. Give an icon-only toggle a descriptive accessibilityLabel.',
     ['switch', 'button-group']
   ],
   tooltip: [

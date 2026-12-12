@@ -252,7 +252,7 @@ export interface ComponentSnapshot {
 }
 
 export interface ComponentLoadingProps extends Omit<ComponentProps, 'size'> {
-  /** Center within the remaining visible area, below any preceding content. */
+  /** Center within the remaining visible area by default. Set false for an inline indicator. */
   fill?: boolean;
   /** Ring diameter in logical points. small=20, medium=32 (default), large=48. */
   size?: 'small' | 'medium' | 'large' | number;

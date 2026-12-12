@@ -240,7 +240,7 @@ function Refresh() {
     const id = setTimeout(() => {
       setUpdates((count) => count + 1);
       setRefreshing(false);
-    }, 500);
+    }, 1200);
     return () => clearTimeout(id);
   }, [refreshing]);
   return (
@@ -338,7 +338,7 @@ export default function Example() {
     const id = setTimeout(() => {
       setUpdates((count) => count + 1);
       setRefreshing(false);
-    }, 500);
+    }, 1200);
     return () => clearTimeout(id);
   }, [refreshing]);
   return (

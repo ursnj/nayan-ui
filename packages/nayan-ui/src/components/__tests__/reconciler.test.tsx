@@ -7,6 +7,7 @@ import { NScrollView } from '../NScrollView';
 import { NTabs } from '../NTabs';
 import { NTabsContent } from '../NTabsContent';
 import { NText } from '../NText';
+import { NToggleButton } from '../NToggleButton';
 import { NView } from '../NView';
 import { createComponentRenderer } from '../reconciler';
 import type { ComponentNode } from '../types';
@@ -179,6 +180,41 @@ test('button group emits connected segments and preserves controlled and uncontr
     await flush();
     expect(selection()).toEqual([false, true, false]);
     expect(onChange.mock.calls).toEqual([['second'], ['second']]);
+  } finally {
+    renderer.dispose();
+    await flush();
+  }
+});
+
+test('toggle button styles and accessibility follow its persisted selection', async () => {
+  let nodes: ComponentNode[] = [];
+  const changed = mock((_value: boolean) => {});
+  const renderer = createComponentRenderer((next) => { nodes = next; }, (error) => { throw error; });
+  const press = () => (renderer.handlers.get(nodes[0]!.id)!.onPress as () => void)();
+  try {
+    renderer.render(<NToggleButton onChange={changed}>Pin filter</NToggleButton>);
+    await flush();
+    expect(nodes[0]?.props._selected).toBe(false);
+    expect(nodes[0]?.props.className).toContain('bg-surface-secondary');
+    press();
+    await flush();
+    expect(nodes[0]?.props._selected).toBe(true);
+    expect(nodes[0]?.props.className).toContain('bg-accent text-accent-foreground');
+    expect(changed.mock.calls).toEqual([[true]]);
+
+    renderer.render(<NToggleButton isSelected={false} onChange={changed} variant="outline">Pin filter</NToggleButton>);
+    await flush();
+    press();
+    await flush();
+    expect(nodes[0]?.props._selected).toBe(false);
+    expect(nodes[0]?.props.className).toContain('bg-transparent');
+    expect(changed.mock.calls).toEqual([[true], [true]]);
+
+    renderer.render(<NToggleButton isSelected disabled onChange={changed}>Pin filter</NToggleButton>);
+    await flush();
+    expect(nodes[0]?.props.disabled).toBe(true);
+    press();
+    expect(changed.mock.calls).toEqual([[true], [true]]);
   } finally {
     renderer.dispose();
     await flush();

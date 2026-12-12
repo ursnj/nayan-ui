@@ -103,8 +103,6 @@ pub(super) struct FlowListState {
     changed_groups: HashSet<usize>,
     measured_groups: HashMap<usize, f32>,
     mounted_columns: Vec<Option<(usize, usize)>>,
-    pull_start: Option<Pos2>,
-    pull_ready: bool,
     pin_end: bool,
 }
 
@@ -651,33 +649,8 @@ impl ComponentDocument {
         if output.content_size.y > height {
             self.register_scroll_target(ui, output.id, output.inner_rect, false);
         }
-        let mut refresh = false;
-        ui.input(|input| {
-            if input.pointer.any_pressed() && state.offset <= 0.5 && p["refreshing"] != true {
-                state.pull_start = input
-                    .pointer
-                    .interact_pos()
-                    .filter(|pos| output.inner_rect.contains(*pos));
-                state.pull_ready = false;
-            }
-            if let (Some(start), Some(pos)) = (state.pull_start, input.pointer.interact_pos()) {
-                if pos.y - start.y > 64. {
-                    state.pull_ready = true;
-                }
-            }
-            if input.pointer.any_released() {
-                refresh = state.pull_ready && p["canRefresh"] == true;
-                state.pull_start = None;
-                state.pull_ready = false;
-            }
-        });
-        if state.pull_ready || p["refreshing"] == true {
-            ui.painter().circle_stroke(
-                output.inner_rect.center_top() + Vec2::new(0., 20.),
-                8.,
-                egui::Stroke::new(2., self.palette.get("accent")),
-            );
-        }
+        let (refresh, pull) = state.callbacks.update_refresh(ui, output.inner_rect, state.offset, p);
+        self.paint_refresh(ui, output.inner_rect, p, pull);
         if requested.is_none() && state.masonry.is_empty() {
             state.callbacks.prepare_window(
                 &mut current,
@@ -686,12 +659,7 @@ impl ComponentDocument {
                 list::scroll_velocity(ui, &output),
             );
         }
-        if let Some(mut event) = state.callbacks.window_notification(&current, &node.children, self.elapsed) {
-            event["refreshRequested"] = json!(refresh);
-            self.change(&node.id, event);
-        } else if refresh {
-            let mut event = current.clone();
-            event["refreshRequested"] = json!(true);
+        if let Some(event) = state.callbacks.window_notification(&current, &node.children, self.elapsed, refresh) {
             self.change(&node.id, event);
         }
         self.flow_lists.insert(node.id.clone(), state);
