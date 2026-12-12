@@ -1,3 +1,4 @@
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import GamesLicensing from "@/components/games/Licensing";
 import JsonLd from "@/components/helpers/JsonLd";
 import {
@@ -38,7 +39,7 @@ export default function GamesLicensingPage() {
   return (
     <>
       <JsonLd data={schemas} />
-      <GamesLicensing />
+      <GamesLicensing topics={<ReferenceTags path="/games/licensing" />} />
     </>
   );
 }

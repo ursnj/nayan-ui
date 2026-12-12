@@ -1,12 +1,15 @@
 import { NView, NText } from 'nayan-ui/components';
 import Link from 'next/link';
 import { DocsIntro } from '@/design/Primitives';
-import { ArrowRight, BarChart3, Boxes, Code2 } from '@/design/Icons';
+import { ArrowRight, Atom, BarChart3, Boxes, Clapperboard, Code2, Gamepad2 } from '@/design/Icons';
 import { ACCENT_SOFT, BUTTON_SMALL, CARD, H4_CARD } from '@/design/system';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
-import { referenceTopics, taggedCharts, taggedComponents, taggedModules, tagsForReference, type TaggedReference } from '@/services/ui/reference-tags';
+import {
+  referenceTopics, taggedCharts, taggedComponents, taggedGameEngine, taggedGames, taggedModules, taggedVideoEditor,
+  tagsForReference, type TaggedReference
+} from '@/services/ui/reference-tags';
 
 const tagNavigation = {
   title: 'Tags',
@@ -15,14 +18,20 @@ const tagNavigation = {
     { title: 'Tags', description: 'Browse by topic.', link: '/tags' },
     { title: 'Nayan Components', description: 'Component and hook reference.', link: '/components' },
     { title: 'Nayan Charts', description: 'Chart examples and typed configuration.', link: '/charts' },
-    { title: 'Nayan Modules', description: 'Engine module reference.', link: '/modules' }
+    { title: 'Nayan Modules', description: 'Engine module reference.', link: '/modules' },
+    { title: 'Nayan Game Engine', description: 'Build and render games.', link: '/game-engine' },
+    { title: 'Nayan Games', description: 'Browse playable games.', link: '/games' },
+    { title: 'Nayan Video Editor', description: 'Edit and export video in the browser.', link: '/video-editor' }
   ]
 };
 
 const kinds = {
-  component: { label: 'Components', icon: Code2 },
-  chart: { label: 'Charts', icon: BarChart3 },
-  module: { label: 'Modules', icon: Boxes }
+  component: { label: 'Components', icon: Code2, entries: taggedComponents },
+  module: { label: 'Modules', icon: Boxes, entries: taggedModules },
+  chart: { label: 'Charts', icon: BarChart3, entries: taggedCharts },
+  engine: { label: 'Game Engine', icon: Atom, entries: taggedGameEngine },
+  game: { label: 'Games', icon: Gamepad2, entries: taggedGames },
+  'video-editor': { label: 'Video Editor', icon: Clapperboard, entries: taggedVideoEditor }
 } as const;
 
 function TagEntries({ entries, showTags = false }: { entries: readonly TaggedReference[]; showTags?: boolean }) {
@@ -99,9 +108,9 @@ export function TagResults({
 export default function Tags() {
   return (
     <Sidebar title="Tags" reference={tagNavigation}>
-      <DocsIntro lead="Browse Nayan UI components, chart types, and engine modules by topic." />
+      <DocsIntro lead="Browse Nayan UI components, modules, charts, game guides, playable games, and video editing workflows by topic." />
       <SubHeader title="Topics">
-        <TagsList tags={referenceTopics.filter(({ setup }) => !setup)} />
+        <TagsList tags={referenceTopics.filter(({ setup, group }) => !setup && !group)} />
       </SubHeader>
       <SubHeader title="React topics">
         <TagsList tags={referenceTopics.filter(({ setup }) => setup?.href === '/react/installation')} />
@@ -109,15 +118,14 @@ export default function Tags() {
       <SubHeader title="React Native topics">
         <TagsList tags={referenceTopics.filter(({ setup }) => setup?.href === '/react-native/installation')} />
       </SubHeader>
-      <SubHeader title="Components">
-        <TagEntries entries={taggedComponents} showTags />
-      </SubHeader>
-      <SubHeader title="Charts">
-        <TagEntries entries={taggedCharts} showTags />
-      </SubHeader>
-      <SubHeader title="Modules">
-        <TagEntries entries={taggedModules} showTags />
-      </SubHeader>
+      {Object.entries(kinds).map(([kind, { label, entries }]) => (
+        <SubHeader title={label} key={kind}>
+          <div className="grid gap-3">
+            <TagsList tags={referenceTopics.filter(({ group }) => group === kind)} />
+            <TagEntries entries={entries} showTags />
+          </div>
+        </SubHeader>
+      ))}
     </Sidebar>
   );
 }

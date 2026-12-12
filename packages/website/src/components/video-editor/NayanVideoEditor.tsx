@@ -12,6 +12,8 @@ import {
   Wand2Icon,
 } from 'nayan-ui/icons/named';
 import { GithubOutline } from '@/design/Icons';
+import TagsList from '@/components/helpers/TagsList';
+import { tagsForReference } from '@/services/ui/reference-tags';
 import {
   CtaPanel,
   FaqList,
@@ -188,6 +190,11 @@ const NayanVideoEditor = () => (
     <Section id="faq" labelledBy="faq-heading">
       <SectionHeader eyebrow="FAQ" id="faq-heading" title="Frequently asked questions" />
       <FaqList faqs={FAQS} />
+    </Section>
+
+    <Section id="topics" labelledBy="topics-heading">
+      <SectionHeader id="topics-heading" title="Video editing topics" />
+      <TagsList tags={tagsForReference('/video-editor')} />
     </Section>
 
     <CtaPanel

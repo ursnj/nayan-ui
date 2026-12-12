@@ -5,7 +5,10 @@ import { dirname, join } from 'node:path';
 import { chartEntries } from '../src/components/reference/chart-reference';
 import { componentReferences } from '../src/services/ui/component-reference';
 import { moduleReferences } from '../src/services/ui/module-reference';
-import { findReferenceTag, referenceTopics, taggedComponents, tagsForReference } from '../src/services/ui/reference-tags';
+import {
+  findReferenceTag, referenceTopics, taggedComponents, taggedGameEngine, taggedGames, taggedModules,
+  taggedVideoEditor, tagsForReference
+} from '../src/services/ui/reference-tags';
 import { toolsSidebarItems } from '../src/services/Utils';
 import { findToolGuide, toolGuides } from '../src/services/tool-guides';
 import { buildToolArticleSchema, buildToolPageMetadata } from '../src/services/tool-seo';
@@ -115,6 +118,35 @@ test('each chart has platform tags that resolve to its guide and collections', (
       expect(findReferenceTag(sku)?.entries.some((entry) => entry.kind === 'chart' && entry.path === path), path).toBe(true);
     }
   }
+});
+
+test('game guides, playable games, and video editor pages have indexed topic links', () => {
+  const paths = new Set(collectPublicPaths());
+  for (const { path } of [...taggedGameEngine, ...taggedGames, ...taggedVideoEditor]) {
+    expect(paths.has(path), path).toBe(true);
+    const topics = tagsForReference(path).filter(({ sku }) => paths.has(`/tags/${sku}`));
+    expect(topics.length, path).toBeGreaterThan(0);
+    for (const { sku } of topics) {
+      expect(findReferenceTag(sku)?.entries.some((entry) => entry.path === path), sku).toBe(true);
+    }
+  }
+  expect(tagsForReference('/games/block-blast').map(({ sku }) => sku)).toContain('puzzle-games');
+  expect(tagAliasDestination('/tags/green-screen-editing')).toBe('/video-editor');
+});
+
+test('module platform tags respect documented platform support', () => {
+  for (const { slug, path, platforms } of moduleReferences) {
+    const tags = tagsForReference(path).map(({ sku }) => sku);
+    const supportsWeb = platforms.some((platform) => platform === 'web');
+    const supportsNative = platforms.some((platform) => platform === 'ios' || platform === 'android');
+    expect(tags.includes('react-modules'), path).toBe(supportsWeb);
+    expect(tags.includes('react-native-modules'), path).toBe(supportsNative);
+    if (supportsWeb) expect(tagAliasDestination(`/tags/react-${slug}-module`)).toBe(path);
+    if (supportsNative) expect(tagAliasDestination(`/tags/react-native-${slug}-module`)).toBe(path);
+  }
+  expect(findReferenceTag('react-modules')?.entries.every(({ kind }) => kind === 'module')).toBe(true);
+  expect(findReferenceTag('react-native-modules')?.entries.every(({ kind }) => kind === 'module')).toBe(true);
+  expect(taggedModules.every(({ path }) => tagsForReference(path).length > 1)).toBe(true);
 });
 
 test('a new dynamic route cannot silently disappear from the sitemap', () => {

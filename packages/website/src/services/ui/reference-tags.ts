@@ -3,6 +3,7 @@ import { componentReferences } from './component-reference';
 import { moduleReferences } from './module-reference';
 import { chartEntries, type ChartEntry } from '@/components/reference/chart-reference';
 import { NATIVE_PLATFORMS, WEB_PLATFORMS, type ReferencePlatform } from './reference-platforms';
+import { catalogTopics, editorFeatureTags, editorTopicEntries, engineTopicEntries, gameTopicEntries, type ReferenceKind } from './reference-topic-catalog';
 
 export type ReferenceTag = { sku: string; text: string };
 type IndexedTag = ReferenceTag & { linksToReference?: true };
@@ -10,7 +11,7 @@ type IndexedTag = ReferenceTag & { linksToReference?: true };
 type Reference = { slug: string; path: string; title: string; description: string };
 
 export type TaggedReference = Reference & {
-  kind: 'component' | 'module' | 'chart';
+  kind: ReferenceKind;
   tags: IndexedTag[];
   nativePath?: string;
 };
@@ -18,7 +19,9 @@ export type TaggedReference = Reference & {
 type TopicDefinition = ReferenceTag & {
   description: string;
   guide: string;
-  slugs: readonly string[];
+  slugs?: readonly string[];
+  paths?: readonly string[];
+  group?: ReferenceKind;
   charts?: readonly ChartEntry['type'][];
 };
 
@@ -402,7 +405,8 @@ const topics: readonly TopicDefinition[] = [
       'Use a pie or donut for one total and a short list of categories. A stacked bar compares multiple totals, and a 100% stacked bar isolates the shares. Use stacked area when the total and contributions change across an ordered domain.',
     slugs: [],
     charts: ['pie', 'donut', 'stackedBar', 'percentStackedBar', 'stackedArea']
-  }
+  },
+  ...catalogTopics
 ];
 
 const platforms = [
@@ -412,6 +416,7 @@ const platforms = [
     targets: WEB_PLATFORMS,
     setup: { href: '/react/installation', label: 'React setup' },
     componentGuide: 'Install nayan-ui in your React app and mount engine controls on a themed browser surface. Check focus and keyboard interactions, then test the layout at the viewport widths your app supports.',
+    moduleGuide: 'Use browser-compatible entry points and prepare the WebAssembly runtime before creating engine resources. Request browser permissions in the action that needs them and check each module’s setup notes.',
     chartGuide: 'Import NChart from nayan-ui/charts and render it inside a bounded NTheme surface. The browser engine uses WebAssembly with WebGPU or WebGL2. Leave the chart width unset to fit the container and give readers an accessible summary of the plotted data.'
   },
   {
@@ -420,6 +425,7 @@ const platforms = [
     targets: NATIVE_PLATFORMS,
     setup: { href: '/react-native/installation', label: 'React Native setup' },
     componentGuide: 'Build a native development client with the required Nayan UI features. Use the React Native API notes where a component differs from its web version, and check touch targets, keyboard behavior, and system insets on iOS and Android.',
+    moduleGuide: 'Rebuild the development client when enabling native engine features or changing Expo permissions. Follow the platform notes for iOS and Android, especially for media, storage, and device services.',
     chartGuide: 'Build a React Native development client with the charts feature included and mount NChart inside a themed screen. Keep the TypeScript data and config types from the chart guide, size the chart for its device viewport, and test it with touch and platform accessibility settings.'
   }
 ] as const;
@@ -428,12 +434,19 @@ const chartTopics = topics.filter(({ charts }) => charts !== undefined);
 const platformChartSku = (prefix: string, topic: string) =>
   `${prefix}-${topic === 'data-visualization' ? 'charts' : topic}`;
 
-const platformTopics = platforms.flatMap(({ prefix, label, setup, componentGuide, chartGuide }) => [
+const platformTopics = platforms.flatMap(({ prefix, label, setup, componentGuide, moduleGuide, chartGuide }) => [
   {
     sku: `${prefix}-components`,
     text: `${label} Components`,
     description: `Browse Nayan UI components and hooks supported by ${label}, with usage notes and typed examples.`,
     guide: componentGuide,
+    setup
+  },
+  {
+    sku: `${prefix}-modules`,
+    text: `${label} Modules`,
+    description: `Browse Nayan UI modules for ${label}, including media, file access, storage, and rendering APIs.`,
+    guide: moduleGuide,
     setup
   },
   ...chartTopics.map(({ sku, text, description, guide }) => ({
@@ -468,6 +481,12 @@ function platformTags(
       const chartName = /\b(chart|plot|curve|trace|bars)$/i.test(title) ? title : `${title} Chart`;
       tags.push({ sku: `${prefix}-${slug}-chart`, text: `${label} ${chartName}`, linksToReference: true });
     }
+    if (kind === 'module') {
+      tags.push(
+        { sku: `${prefix}-modules`, text: `${label} Modules` },
+        { sku: `${prefix}-${slug}-module`, text: `${label} ${title} Module`, linksToReference: true }
+      );
+    }
     for (const { sku } of categoryTags) {
       const topic = platformTopicsBySku.get(platformChartSku(prefix, sku));
       if (topic) tags.push({ sku: topic.sku, text: topic.text });
@@ -493,11 +512,13 @@ function taggedReference(
   legacy: readonly SidebarItem[] = []
 ): TaggedReference {
   const { slug, path, title, description } = reference;
+  const referenceAlias = kind === 'component' || kind === 'chart' || kind === 'module' ? [{ sku: slug, text: title }] : [];
   const tags: IndexedTag[] = [
-    { sku: slug, text: title },
+    ...referenceAlias,
     ...legacy.flatMap(({ tags }) => tags ?? []),
     ...categoryTags.map(({ sku, text }) => ({ sku, text })),
-    ...platformTags(reference, kind, supported, categoryTags)
+    ...platformTags(reference, kind, supported, categoryTags),
+    ...(path === '/video-editor' ? editorFeatureTags.map<IndexedTag>((tag) => ({ ...tag, linksToReference: true })) : [])
   ];
   return {
     slug,
@@ -510,34 +531,39 @@ function taggedReference(
 }
 
 const currentSlugs = new Set<string>(componentReferences.map(({ slug }) => slug));
-const topicsForSlug = (slug: string) => topics.filter(({ slugs }) => slugs.includes(slug));
+const topicsForReference = ({ slug, path }: Reference, chartType?: ChartEntry['type']) =>
+  topics.filter(({ slugs, paths, charts }) => slugs?.includes(slug) || paths?.includes(path) || (chartType && charts?.includes(chartType)));
 
 export const taggedComponents = [
   ...componentReferences.map((entry) =>
-    taggedReference(entry, 'component', topicsForSlug(entry.slug), entry.platforms, legacyBySlug.get(entry.slug))
+    taggedReference(entry, 'component', topicsForReference(entry), entry.platforms, legacyBySlug.get(entry.slug))
   ),
   ...[...legacyBySlug]
     .filter(([slug]) => !currentSlugs.has(slug))
     .map(([slug, items]) => {
       const first = items.find(({ link }) => link.startsWith('/react/')) ?? items[0];
       const supported = items.flatMap(({ link }) => link.startsWith('/react-native/') ? NATIVE_PLATFORMS : WEB_PLATFORMS);
+      const entry = { slug, path: first.link, title: first.title, description: first.description };
       return {
-        ...taggedReference({ slug, path: first.link, title: first.title, description: first.description }, 'component', topicsForSlug(slug), supported, items),
+        ...taggedReference(entry, 'component', topicsForReference(entry), supported, items),
         nativePath: items.find(({ link }) => link !== first.link && link.startsWith('/react-native/'))?.link
       };
     })
 ].sort((first, second) => first.title.localeCompare(second.title));
 
-export const taggedModules = moduleReferences.map((entry) => taggedReference(entry, 'module', topicsForSlug(entry.slug), entry.platforms));
+export const taggedModules = moduleReferences.map((entry) => taggedReference(entry, 'module', topicsForReference(entry), entry.platforms));
 export const taggedCharts = chartEntries.map((entry) =>
-  taggedReference(entry, 'chart', chartTopics.filter(({ charts }) => charts?.includes(entry.type)), entry.platforms)
+  taggedReference(entry, 'chart', topicsForReference(entry, entry.type), entry.platforms)
 );
+export const taggedGameEngine = engineTopicEntries.map((entry) => taggedReference(entry, 'engine', topicsForReference(entry), []));
+export const taggedGames = gameTopicEntries.map((entry) => taggedReference(entry, 'game', topicsForReference(entry), []));
+export const taggedVideoEditor = editorTopicEntries.map((entry) => taggedReference(entry, 'video-editor', topicsForReference(entry), []));
 
 const referencesByPath = new Map<string, TaggedReference>();
 const tagsBySku = new Map<string, ReferenceTag & { entries: TaggedReference[] }>();
 const exactTagsBySku = new Map<string, ReferenceTag & { entries: TaggedReference[] }>();
 
-for (const entry of [...taggedComponents, ...taggedModules, ...taggedCharts]) {
+for (const entry of [...taggedComponents, ...taggedModules, ...taggedCharts, ...taggedGameEngine, ...taggedGames, ...taggedVideoEditor]) {
   referencesByPath.set(entry.path, entry);
   if (entry.kind === 'component') {
     for (const legacy of legacyBySlug.get(entry.slug) ?? []) referencesByPath.set(legacy.link, entry);
@@ -556,11 +582,12 @@ type ReferenceTopic = ReferenceTag & {
   description: string;
   guide: string;
   setup?: { href: string; label: string };
+  group?: ReferenceKind;
   entries: TaggedReference[];
 };
 
 export const referenceTopics: ReferenceTopic[] = [
-  ...topics.map(({ slugs: _slugs, charts: _charts, ...topic }) => topic),
+  ...topics.map(({ slugs: _slugs, paths: _paths, charts: _charts, ...topic }) => topic),
   ...platformTopics
 ]
   .map((topic) => ({

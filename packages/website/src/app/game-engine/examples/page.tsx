@@ -1,3 +1,4 @@
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import { NText, NView } from 'nayan-ui/components';
 import { LOGOS } from "@/components/examples/logo-animation/logos";
 import Link from "next/link";
@@ -79,6 +80,7 @@ export default function ExamplesPage() {
           </NView>
         </Link>
       </NView>
+      <ReferenceTags path="/game-engine/examples" />
     </Sidebar>
   );
 }

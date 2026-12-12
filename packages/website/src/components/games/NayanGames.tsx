@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NView, NImage, NPress, NText } from "nayan-ui/components";
 import { ArrowUpRight, Code2, Gamepad2, Github, Package } from "@/design/Icons";
 import Link from "next/link";
@@ -86,7 +86,7 @@ const GamesCollage = () => (
   </NView>
 );
 
-const GamesMain = () => {
+const GamesMain = ({ topics }: { topics: ReactNode }) => {
   const categories = [...new Set(GAMES_LIST.map((game) => game.category))];
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -134,6 +134,7 @@ const GamesMain = () => {
 
       <Section id="all-games" labelledBy="all-games-heading">
         <SectionHeader id="all-games-heading" title="Game library" />
+        <NView tag="nav" aria-label="Game topics" className="mb-4">{topics}</NView>
         <NView tag="div" className="catalog-controls flex flex-wrap items-center [gap:0.75rem] [margin-bottom:0.75rem]">
           <CatalogSearch label="Search games" value={query} onChange={setQuery} />
           <NView tag="div" className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">

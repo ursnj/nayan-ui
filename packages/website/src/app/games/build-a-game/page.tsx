@@ -1,3 +1,4 @@
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import JsonLd from "@/components/helpers/JsonLd";
 import {
   SITE_URL,
@@ -45,7 +46,7 @@ export default function BuildAGamePage() {
   return (
     <>
       <JsonLd data={schemas} />
-      <BuildAGame />
+      <BuildAGame topics={<ReferenceTags path="/games/build-a-game" />} />
     </>
   );
 }

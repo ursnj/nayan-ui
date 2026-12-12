@@ -5,6 +5,7 @@ import GameDetail from "@/components/games/GameDetail";
 import GameExperience from "@/components/games/GameExperience";
 import JsonLd from "@/components/helpers/JsonLd";
 import { gamesData } from "@/services/GamesData";
+import { tagsForReference } from "@/services/ui/reference-tags";
 import {
   BANNER_HEIGHT,
   BANNER_WIDTH,
@@ -41,6 +42,7 @@ export async function generateMetadata({
       `${game.name} react native`,
       `react native ${game.category.toLowerCase()} game`,
       ...game.tags,
+      ...tagsForReference(`/games/${slug}`).map(({ text }) => text),
       "react native games",
       "nayan ui games",
       "mobile game component",
@@ -111,7 +113,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
       operatingSystem: "iOS, Android, Web",
       contentRating: game.ageRating,
       isAccessibleForFree: true,
-      keywords: game.tags.join(", "),
+      keywords: [...game.tags, ...tagsForReference(`/games/${slug}`).map(({ text }) => text)].join(", "),
     },
     {
       "@context": "https://schema.org",

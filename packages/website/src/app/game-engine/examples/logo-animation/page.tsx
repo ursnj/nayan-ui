@@ -1,3 +1,4 @@
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import { NText, NView } from 'nayan-ui/components';
 import { LOGOS, type LogoId } from "@/components/examples/logo-animation/logos";
 import LogoAnimation from "@/components/examples/logo-animation/LogoAnimation";
@@ -67,6 +68,7 @@ export default function LogoAnimationPage() {
           demonstrate animation with Nayan Game Engine.
         </NText>
       </NView>
+      <ReferenceTags path="/game-engine/examples/logo-animation" />
     </Sidebar>
   );
 }

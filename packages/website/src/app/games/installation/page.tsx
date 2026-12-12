@@ -1,3 +1,4 @@
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import GamesInstallation from "@/components/games/Installation";
 import JsonLd from "@/components/helpers/JsonLd";
 import {
@@ -65,7 +66,7 @@ export default function GamesInstallationPage() {
   return (
     <>
       <JsonLd data={schemas} />
-      <GamesInstallation />
+      <GamesInstallation topics={<ReferenceTags path="/games/installation" />} />
     </>
   );
 }

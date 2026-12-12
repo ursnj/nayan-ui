@@ -1,8 +1,9 @@
 import Games from "@/components/games/NayanGames";
 import { FAQS, FEATURES, STEPS } from "@/components/games/content";
 import JsonLd from "@/components/helpers/JsonLd";
-import { LandingSidebar } from "@/components/helpers/Sidebar";
+import TagsList from "@/components/helpers/TagsList";
 import { GAMES_LIST } from "@/services/GamesData";
+import { referenceTopics } from "@/services/ui/reference-tags";
 import {
   GAMES_URL,
   SITE_NAME,
@@ -76,8 +77,7 @@ export default function GamesPage() {
   return (
     <>
       <JsonLd data={schemas} />
-      <LandingSidebar sections={[["Game library", "#all-games"], ["Features", "#features"], ["How it works", "#how-it-works"], ["FAQ", "#faq"]]} />
-      <Games />
+      <Games topics={<TagsList tags={referenceTopics.filter(({ group }) => group === 'game')} />} />
     </>
   );
 }

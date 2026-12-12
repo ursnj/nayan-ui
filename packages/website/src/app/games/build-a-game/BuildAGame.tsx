@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { NView, NText } from 'nayan-ui/components';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -127,7 +128,7 @@ const HELPER_ROWS: Row[] = [
   ["world.isDisposed", "Guard only spawn, update, scoreboard, audio and React callbacks."],
 ];
 
-const BuildAGame = () => {
+const BuildAGame = ({ topics }: { topics: ReactNode }) => {
   const pathname = usePathname();
   const component: any = getMenuItem(pathname);
 
@@ -223,6 +224,7 @@ const BuildAGame = () => {
         <Code code={registerCode} />
         <Code language="bash" code={verifyCode} />
       </NView>
+      {topics}
     </Sidebar>
   );
 };

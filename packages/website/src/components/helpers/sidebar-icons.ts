@@ -152,14 +152,9 @@ const navigationIcons: Partial<Record<string, Icons.SiteIcon>> = {
   '/charts#installation': Icons.Download,
   '/charts#usage': Icons.Code2,
   '/tags': Icons.Tags,
-  '#what-you-get': Icons.LayoutGrid,
-  '#why': Icons.Lightbulb,
-  '#games': Icons.Gamepad2,
-  '#all-games': Icons.Gamepad2,
-  '#features': Icons.Sparkles,
-  '#how-it-works': Icons.ListChecks,
-  '#destinations': Icons.MonitorPlay,
-  '#faq': Icons.CircleHelp
+  '/game-engine': Icons.Atom,
+  '/games': Icons.Gamepad2,
+  '/video-editor': Icons.Clapperboard
 };
 
 const headingIcons: Partial<Record<string, Icons.SiteIcon>> = {

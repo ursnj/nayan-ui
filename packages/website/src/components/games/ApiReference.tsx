@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { NView, NText } from 'nayan-ui/components';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -76,7 +77,7 @@ const CALLBACK_ROWS: Row[] = [
   ["bannerAd", "A node shown in the results card."],
 ];
 
-const GamesApiReference = () => {
+const GamesApiReference = ({ topics }: { topics: ReactNode }) => {
   const pathname = usePathname();
   const component: any = getMenuItem(pathname);
 
@@ -160,6 +161,7 @@ const GamesApiReference = () => {
           covers them.
         </NText>
       </NView>
+      {topics}
     </Sidebar>
   );
 };

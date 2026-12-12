@@ -5,7 +5,7 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { DocsIntro } from '@/design/Primitives';
 import { BODY, BUTTON_SMALL } from '@/design/system';
-import { tagsForReference } from '@/services/ui/reference-tags';
+import { referenceTopics, tagsForReference } from '@/services/ui/reference-tags';
 import ChartPreview from './ChartPreview';
 import PlatformPills from './PlatformPills';
 import ReferenceDirectory from './ReferenceDirectory';
@@ -51,6 +51,9 @@ export function ChartIndex() {
           <Link href="/tags/react-charts" className={BUTTON_SMALL}>React charts</Link>
           <Link href="/tags/react-native-charts" className={BUTTON_SMALL}>React Native charts</Link>
         </div>
+      </SubHeader>
+      <SubHeader title="Chart topics">
+        <TagsList tags={referenceTopics.filter(({ group }) => group === 'chart')} />
       </SubHeader>
       <SubHeader title="Chart types" action={<Link href="/modules/charts" className={BUTTON_SMALL}>Chart module</Link>}>
         <ReferenceDirectory kind="charts" items={chartDirectory} />

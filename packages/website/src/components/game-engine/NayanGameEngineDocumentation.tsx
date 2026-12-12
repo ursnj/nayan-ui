@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Blocks, Boxes, Code2 } from "@/design/Icons";
 import { DocsIntro } from "@/design/Primitives";
 import Code from "@/components/helpers/Code";
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import Sidebar from "@/components/helpers/Sidebar";
 import SubHeader from "@/components/helpers/SubHeader";
 import { ACCENT_TEXT, CARD, H3_DOC } from "@/design/system";
@@ -117,6 +118,7 @@ export default function NayanGameEngineDocumentation({ guide }: { guide: EngineG
             )}
           </SubHeader>
         ))}
+        <ReferenceTags path={guide.slug === "overview" ? "/game-engine" : `/game-engine/${guide.slug}`} />
         <NView tag="nav"
           aria-label="Related engine guides"
           className="mt-12 grid gap-3 border-t border-default pt-6 sm:grid-cols-2"

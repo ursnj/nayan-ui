@@ -1,15 +1,17 @@
 import JsonLd from "@/components/helpers/JsonLd";
-import { LandingSidebar } from "@/components/helpers/Sidebar";
 import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata } from "@/services/seo";
 import VideoEditor from "@/components/video-editor/NayanVideoEditor";
 import { FAQS, STEPS } from "@/components/video-editor/content";
+import { tagsForReference } from "@/services/ui/reference-tags";
 export const metadata = buildPageMetadata({
   title: "Free Online Nayan Video Editor — No Upload, No Watermark",
   description:
     "Edit video free in your browser. Multi-track timeline, green screen, colour grading, transitions and titles. Exports MP4 up to 4K. Nothing is uploaded — no account, no watermark.",
   path: "/video-editor",
-  keywords:
-    "free online video editor, browser video editor, video editor no upload, video editor no watermark, video editor no sign up, offline video editor, 4k video editor, green screen online, vertical video editor, reels editor, shorts editor, tiktok video editor, open source video editor, nayan ui video editor",
+  keywords: [
+    "free online video editor, video editor no upload, video editor no watermark, offline video editor, reels editor, shorts editor, tiktok video editor, open source video editor",
+    ...tagsForReference("/video-editor").map(({ text }) => text)
+  ].join(", "),
   ogType: "website",
 });
 
@@ -92,7 +94,6 @@ export default function VideoEditorPage() {
   return (
     <>
       <JsonLd data={schemas} />
-      <LandingSidebar sections={[["Features", "#features"], ["How it works", "#how-it-works"], ["Where to use it", "#destinations"], ["FAQ", "#faq"]]} />
       <VideoEditor />
     </>
   );

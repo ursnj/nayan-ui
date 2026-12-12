@@ -1,3 +1,4 @@
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import { NText, NView } from 'nayan-ui/components';
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -56,6 +57,7 @@ export default function PenguinAnimationPage() {
           to create your own characters.
         </NText>
       </NView>
+      <ReferenceTags path="/game-engine/examples/penguin-animation" />
     </Sidebar>
   );
 }
