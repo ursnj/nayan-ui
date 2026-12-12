@@ -12,14 +12,10 @@ function GameBootLoader() {
   if (!game) return null;
   return (
     <NView tag="div"
-      className="absolute inset-0 flex flex-col items-center justify-center bg-background px-6 text-center"
+      className="absolute inset-0 flex flex-col items-center justify-center bg-transparent px-6 text-center"
       role="progressbar"
       aria-label={`${game.title}. Loading`}
     >
-      <NView tag="div" aria-hidden className="pointer-events-none absolute inset-0">
-        <NView tag="div" className="absolute inset-0 bg-gradient-to-b from-indigo-500/[0.07] to-transparent" />
-        <NView tag="div" className="absolute left-1/2 top-1/4 h-64 w-[28rem] max-w-full -translate-x-1/2 rounded-full bg-indigo-500/10 blur-3xl" />
-      </NView>
       <NImage
         src={`/games/${game.gameId}.png`}
         alt=""

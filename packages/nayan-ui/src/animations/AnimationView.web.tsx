@@ -2,6 +2,7 @@
 
 import { reducedMotionQuery } from '../native/reducedMotion.web';
 import { type ComponentPropsWithoutRef, createElement, type ReactElement, type Ref, useRef } from 'react';
+import type { ViewProps } from 'react-native';
 import { browserSpring } from './spring';
 import {
   angleKeys,
@@ -14,7 +15,7 @@ import {
   viewKeys
 } from './view';
 
-export interface AnimationViewProps extends ComponentPropsWithoutRef<'div'> {
+export interface AnimationViewProps extends ComponentPropsWithoutRef<'div'>, Pick<ViewProps, 'accessibilityElementsHidden' | 'importantForAccessibility'> {
   ref?: Ref<AnimationViewRef>;
   initial?: Partial<ViewAnimationValues>;
   animatedStyle?: AnimatedViewStyle;
@@ -60,7 +61,15 @@ function styleValue(key: keyof ViewAnimationValues, value: number): string {
   return String(value);
 }
 
-export function AnimationView({ ref, initial, animatedStyle, style, ...props }: AnimationViewProps): ReactElement {
+export function AnimationView({
+  ref,
+  initial,
+  animatedStyle,
+  style,
+  accessibilityElementsHidden,
+  importantForAccessibility,
+  ...props
+}: AnimationViewProps): ReactElement {
   const element = useRef<HTMLDivElement>(null);
   const reducedMotion = () => !!element.current?.ownerDocument.defaultView?.matchMedia?.(reducedMotionQuery).matches;
   const initialStyle = useRef<React.CSSProperties | null>(null);
@@ -129,5 +138,10 @@ export function AnimationView({ ref, initial, animatedStyle, style, ...props }: 
     reducedMotion
   );
 
-  return createElement('div', { ...props, ref: element, style: { ...style, ...initialStyle.current } });
+  return createElement('div', {
+    ...props,
+    ref: element,
+    'aria-hidden': props['aria-hidden'] ?? (accessibilityElementsHidden || importantForAccessibility === 'no-hide-descendants' ? true : undefined),
+    style: { ...style, ...initialStyle.current }
+  });
 }

@@ -6,7 +6,6 @@ import { ACCENT_SOFT, BUTTON_SMALL, CARD, H4_CARD } from '@/design/system';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
-import { CHARTS_NAME } from '@/services/seo';
 import {
   referenceTopics, taggedCharts, taggedComponents, taggedGameEngine, taggedGames, taggedModules, taggedVideoEditor,
   tagsForReference, type TaggedReference
@@ -18,7 +17,7 @@ const tagNavigation = {
   items: [
     { title: 'Tags', description: 'Browse by topic.', link: '/tags' },
     { title: 'Nayan Components', description: 'Component and hook reference.', link: '/components' },
-    { title: CHARTS_NAME, description: 'Chart examples and typed configuration.', link: '/charts' },
+    { title: 'Charts', description: 'Chart examples and typed configuration.', link: '/charts' },
     { title: 'Nayan Modules', description: 'Engine module reference.', link: '/modules' },
     { title: 'Nayan Game Engine', description: 'Build and render games.', link: '/game-engine' },
     { title: 'Nayan Games', description: 'Browse playable games.', link: '/games' },

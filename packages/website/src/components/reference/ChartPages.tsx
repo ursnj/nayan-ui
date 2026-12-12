@@ -23,7 +23,7 @@ export const chartOverview = {
 
 function navigation(currentPath?: string) {
   return {
-    title: CHARTS_NAME,
+    title: 'Charts',
     href: '/charts',
     currentPath,
     items: [
