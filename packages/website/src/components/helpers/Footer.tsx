@@ -1,51 +1,58 @@
-import { Github, Package } from '@/design/Icons';
 import Link from 'next/link';
 import { NImage, NText, NView } from 'nayan-ui/components';
+import { ArrowUpRight, BookOpen, Code2, Link2, Map } from '@/design/Icons';
 import { SectionDivider } from '@/design/Primitives';
-import { CONTAINER, PILL_INTERACTIVE } from '@/design/system';
+import { CONTAINER } from '@/design/system';
 import { REPO_URL } from '@/services/seo';
 
 const GROUPS = [
   {
     title: 'Documentation',
+    icon: BookOpen,
     links: [
-      { label: 'Game Engine', href: '/game-engine' },
       { label: 'Components', href: '/components' },
+      { label: 'Charts', href: '/charts' },
       { label: 'Modules', href: '/modules' },
-      { label: 'Playground', href: '/playground' },
+      { label: 'Game Engine', href: '/game-engine' },
+      { label: 'Topics and tags', href: '/tags' }
+    ]
+  },
+  {
+    title: 'Guides',
+    icon: Code2,
+    links: [
       { label: 'React installation', href: '/react/installation' },
       { label: 'React components', href: '/react/components' },
       { label: 'React Native installation', href: '/react-native/installation' },
-      { label: 'React Native components', href: '/react-native/components' },
-      { label: 'Component and module tags', href: '/tags' }
+      { label: 'React Native components', href: '/react-native/components' }
     ]
   },
   {
     title: 'Explore',
+    icon: Map,
     links: [
-      { label: 'Video Editor', href: '/video-editor' },
+      { label: 'Playground', href: '/playground' },
       { label: 'Games', href: '/games' },
-      { label: 'Tools', href: '/tools' },
+      { label: 'Video Editor', href: '/video-editor' },
+      { label: 'Developer Tools', href: '/tools' },
       { label: 'Sitemap generator', href: '/tools/sitemap-generator' },
       { label: 'Robots.txt generator', href: '/tools/robots-generator' }
     ]
   },
   {
-    title: 'Project',
+    title: 'Quick links',
+    icon: Link2,
     links: [
-      { label: 'Contributing', href: '/contributions' },
-      { label: 'GitHub', href: REPO_URL, external: true }
+      { label: 'npm (nayan-ui)', href: 'https://www.npmjs.com/package/nayan-ui' },
+      { label: 'GitHub', href: REPO_URL },
+      { label: 'Nayan UI website', href: '/' },
+      { label: 'Contribute', href: '/contributions' },
+      { label: 'Report an issue', href: `${REPO_URL}/issues` }
     ]
   }
 ];
 
-const PACKAGES = [
-  { label: 'nayan-ui', href: 'https://www.npmjs.com/package/nayan-ui' },
-  { label: 'cli', href: 'https://www.npmjs.com/package/@nayan-ui/cli' },
-  { label: 'ai', href: 'https://www.npmjs.com/package/@nayan-ui/ai' }
-];
-
-const linkClass = 'text-sm text-muted transition-colors hover:text-accent';
+const linkClass = 'rounded-sm text-sm leading-snug text-muted transition-colors hover:text-accent hover:underline';
 
 const Footer = () => {
   const year = new Date().getFullYear();
@@ -53,70 +60,57 @@ const Footer = () => {
   return (
     <NView tag="footer" className="site-footer [background:radial-gradient(ellipse_at_6%_6%,_color-mix(in_srgb,_var(--accent)_10%,_transparent),_transparent_66%),_var(--surface-secondary)]">
       <SectionDivider />
-      <NView tag="div" className={`${CONTAINER} py-14`}>
-        <NView tag="div" className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8">
-          <NView tag="div" className="sm:col-span-2">
+      <NView tag="div" className={`${CONTAINER} py-8 sm:py-12`}>
+        <NView tag="div" className="grid gap-8 lg:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)] lg:gap-10">
+          <NView tag="div">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <NImage src="/logo.webp" alt="" width={32} height={32} className="h-8 w-8 object-contain" loading="lazy" />
               <NText tag="span" className="text-lg font-bold tracking-[-0.045em] text-foreground">Nayan UI</NText>
             </Link>
 
-            <NText tag="p" className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
+            <NText tag="p" className="mt-3 max-w-[32ch] text-sm leading-relaxed text-muted">
               Open source tools for building interfaces and 3D games with React and React Native.
             </NText>
-
-            <NView tag="div" className="mt-5">
-              <NText tag="p" className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
-                <Package aria-hidden className="h-3.5 w-3.5" />
-                On npm
-              </NText>
-              <NView tag="ul" className="flex flex-wrap gap-1.5">
-                {PACKAGES.map((pkg) => (
-                  <NView tag="li" key={pkg.label}>
-                    <Link href={pkg.href} target="_blank" rel="noopener noreferrer" className={`${PILL_INTERACTIVE} font-mono`}>
-                      {pkg.label}
-                    </Link>
-                  </NView>
-                ))}
-              </NView>
-            </NView>
-
-            <Link
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-default bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-default/50"
-            >
-              <Github aria-hidden className="h-4 w-4" />
-              Star on GitHub
-            </Link>
           </NView>
 
-          {GROUPS.map((group) => (
-            <NView tag="nav" key={group.title} aria-label={`Footer ${group.title.toLowerCase()}`}>
-              <NText tag="h2" className="mb-3 text-xs font-semibold uppercase tracking-wider text-foreground">
-                {group.title}
-              </NText>
-              <NView tag="ul" className="space-y-2.5">
-                {group.links.map((link) => (
-                  <NView tag="li" key={link.href}>
-                    <Link href={link.href} {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={linkClass}>
-                      {link.label}
-                    </Link>
-                  </NView>
-                ))}
+          <NView tag="div" className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 md:grid-cols-4">
+            {GROUPS.map(({ title, icon: Icon, links }) => (
+              <NView tag="nav" key={title} aria-label={`Footer ${title.toLowerCase()}`}>
+                <NText tag="h2" className="mb-2.5 flex items-start gap-1.5 text-sm font-semibold leading-snug text-foreground">
+                  <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                  {title}
+                </NText>
+                <NView tag="ul" className="grid gap-1.5">
+                  {links.map(({ href, label }) => {
+                    const external = href.startsWith('https://');
+
+                    return (
+                      <NView tag="li" key={href}>
+                        <Link
+                          href={href}
+                          target={external ? '_blank' : undefined}
+                          rel={external ? 'noopener noreferrer' : undefined}
+                          className={`${linkClass} inline-flex min-h-6 items-center gap-1`}
+                        >
+                          {label}
+                          {external && <ArrowUpRight aria-hidden className="h-3 w-3 shrink-0" />}
+                        </Link>
+                      </NView>
+                    );
+                  })}
+                </NView>
               </NView>
-            </NView>
-          ))}
+            ))}
+          </NView>
         </NView>
 
         <NView
           tag="div"
-          className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-default pt-6 text-sm text-muted sm:flex-row"
+          className="mt-8 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-border pt-4 text-sm text-muted sm:mt-10"
         >
           <NText tag="p">© {year} Nayan UI</NText>
-          <NView tag="div" className="flex items-center gap-4">
-            <Link href={REPO_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <NView tag="div" className="flex items-center gap-3">
+            <Link href={`${REPO_URL}/blob/main/packages/nayan-ui/LICENSE`} target="_blank" rel="noopener noreferrer" className={linkClass}>
               MIT License
             </Link>
             <NText tag="span" aria-hidden>·</NText>
