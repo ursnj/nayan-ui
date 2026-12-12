@@ -70,3 +70,48 @@ fn bars_group_around_the_original_x_and_invalid_data_keeps_the_previous_chart() 
     doc.set_tree(&json!([])).unwrap();
     assert!(doc.charts.is_empty());
 }
+
+#[test]
+fn additional_chart_types_accept_their_documented_series_and_render() {
+    let examples = [
+        ("lollipop", json!({"points":[[1,4],[2,-1],[3,6]]})),
+        ("bubble", json!({"points":[[1,4,1],[2,2,4],[3,6,9]]})),
+        ("band", json!({"points":[[1,2,4],[2,3,5],[3,1,6]]})),
+        ("stackedArea", json!({"points":[[1,4],[2,2],[3,6]]})),
+        ("rangeBar", json!({"points":[[1,2,4],[2,-3,5],[3,1,6]]})),
+        ("percentStackedBar", json!({"points":[[1,4],[2,2],[3,6]]})),
+        ("quiver", json!({"points":[[1,1,0,2],[3,3,1,-1]]})),
+        ("ecdf", json!({"values":[1,1,3,5]})),
+        ("dotPlot", json!({"values":[1,1,3,5]})),
+        ("rug", json!({"values":[1,2,3,5]})),
+        ("lorenz", json!({"values":[1,2,3,5]})),
+        ("wireframe3d", json!({"x":[1,2,3],"y":[1,2],"z":[1,2,3,4,5,6]})),
+    ];
+    let mut doc = ComponentDocument::default();
+    for (kind, mut series) in examples {
+        series["name"] = json!("Samples");
+        let mut document = tree(kind, "#c04080");
+        document[0]["children"][0]["props"]["series"] = json!([series]);
+        doc.set_tree(&document).unwrap_or_else(|error| panic!("{kind}: {error}"));
+        let mut frame = Frame::prepare(&mut doc, 390., 400., 1., false);
+        frame.textures.clear();
+        assert!(!frame.jobs.is_empty(), "{kind} must render");
+    }
+}
+
+#[test]
+fn percent_stacked_bars_normalize_each_category_independently() {
+    let mut document = tree("percentStackedBar", "#c04080");
+    document[0]["children"][0]["props"]["series"][1]["points"][1][1] = json!(4);
+    let mut doc = ComponentDocument::default();
+    doc.set_tree(&document).unwrap();
+    let Chart::Cartesian(chart) = &doc.charts["orders"] else {
+        panic!("expected Cartesian chart");
+    };
+    let [first, second] = chart.series.as_slice() else {
+        panic!("expected two series");
+    };
+    assert!((first.bars[0].value + second.bars[0].value - 100.).abs() < 1e-12);
+    assert_eq!(second.bars[1].base_offset, Some(50.));
+    assert_eq!(second.bars[1].value, 50.);
+}

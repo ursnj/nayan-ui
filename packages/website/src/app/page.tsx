@@ -1,4 +1,5 @@
 import JsonLd from '@/components/helpers/JsonLd';
+import { LandingSidebar } from '@/components/helpers/Sidebar';
 import Home from '@/components/home/Home';
 import { PRODUCTS } from '@/components/home/Showcase';
 import { TOOL_COUNT } from '@/services/Counts';
@@ -46,6 +47,7 @@ export default function HomePage() {
   return (
     <>
       <JsonLd data={homePageSchema} />
+      <LandingSidebar sections={[['Explore Nayan UI', '#what-you-get'], ['Features', '#why'], ['Games spotlight', '#games']]} />
       <Home />
     </>
   );

@@ -1,12 +1,12 @@
 "use client";
 
-import { ReactNode, useMemo, useState } from "react";
-import { Menu, Search, X } from "@/design/Icons";
+import { ReactNode, useMemo, useRef, useState } from "react";
+import { Code2, Menu, Search, X } from "@/design/Icons";
 import { NInput, NPress, NText, NView } from "nayan-ui/components";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Breadcrumb } from "@/design/Primitives";
-import { H1 } from "@/design/system";
+import { CONTAINER, H1 } from "@/design/system";
 import { getSidebarItems, type SidebarItem } from "@/services/Utils";
 import { resolvePagePath } from "@/services/site-routes";
 
@@ -26,6 +26,70 @@ const SECTION_LABELS: Record<string, string> = {
   "game-engine": "Nayan Game Engine",
   tools: "Tools",
 };
+
+const playgroundItem: SidebarItem = {
+  title: "Playground",
+  description: "Write engine code and run it live in the browser",
+  link: "/playground",
+  icon: Code2
+};
+
+const browsePagesClass = "inline-flex flex-row items-center gap-2 rounded-lg border border-default bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-default/50";
+
+function SidebarLink({ item, active, onNavigate }: { item: SidebarItem; active?: boolean; onNavigate?: () => void }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.link}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-colors ${
+        active ? "bg-accent/10 font-semibold text-accent" : "text-muted hover:bg-default/50 hover:text-foreground"
+      }`}
+    >
+      {Icon && (
+        <Icon aria-hidden className={`h-4 w-4 shrink-0 transition-colors ${active ? "text-accent" : "text-muted/60 group-hover:text-foreground"}`} />
+      )}
+      <NText tag="span" className="truncate">{item.title}</NText>
+    </Link>
+  );
+}
+
+/** Give landing pages access to section navigation without reducing their content width. */
+export function LandingSidebar({ sections }: { sections: [title: string, link: string][] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const close = () => dialog.current?.close();
+
+  return (
+    <NView tag="div" className={`${CONTAINER} pt-3`}>
+      <NPress onPress={() => dialog.current?.showModal()} aria-haspopup="dialog" aria-controls="landing-sidebar" className={browsePagesClass}>
+        <Menu aria-hidden className="h-4 w-4" />
+        Browse pages
+      </NPress>
+      <NView
+        tag="dialog"
+        ref={dialog}
+        id="landing-sidebar"
+        aria-labelledby="landing-sidebar-title"
+        onClick={(event) => { if (event.target === event.currentTarget) close(); }}
+        className="fixed inset-y-0 left-0 right-auto m-0 h-full max-h-none w-64 max-w-[85vw] border-r border-border bg-surface p-0 text-foreground backdrop:bg-black/50"
+      >
+        <NView tag="div" className="p-3">
+          <NView tag="div" className="mb-2 flex items-center justify-between border-b border-border pb-2">
+            <NText tag="h2" id="landing-sidebar-title" className="px-2.5 text-sm font-semibold">Page navigation</NText>
+            <NPress onPress={close} aria-label="Close page navigation" className="rounded-lg p-2 hover:bg-default/50">
+              <X aria-hidden className="h-4 w-4" />
+            </NPress>
+          </NView>
+          <NView tag="nav" aria-label="Page navigation">
+            <SidebarLink item={playgroundItem} onNavigate={close} />
+            {sections.map(([title, link]) => <SidebarLink key={link} item={{ title, link, description: "" }} onNavigate={close} />)}
+          </NView>
+        </NView>
+      </NView>
+    </NView>
+  );
+}
 
 /** Counts the non-heading items that belong to a heading (until the next heading). */
 const countChildren = (items: SidebarItem[], headingIndex: number) => {
@@ -89,8 +153,6 @@ const SidebarNav = ({
         </NText>
       ) : (
         items.map((item, index) => {
-          const Icon = item.icon;
-
           if (item.isHeading) {
             const childCount = countChildren(allItems, allItems.indexOf(item));
             return (
@@ -110,31 +172,7 @@ const SidebarNav = ({
             );
           }
 
-          const active = pathname === item.link;
-          return (
-            <Link
-              key={item.link}
-              href={item.link}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-colors ${
-                active
-                  ? "bg-accent/10 font-semibold text-accent"
-                  : "text-muted hover:bg-default/50 hover:text-foreground"
-              }`}
-            >
-              {Icon ? (
-                <Icon
-                  className={`h-4 w-4 shrink-0 transition-colors ${
-                    active
-                      ? "text-accent"
-                      : "text-muted/60 group-hover:text-foreground"
-                  }`}
-                />
-              ) : null}
-              <NText tag="span" className="truncate">{item.title}</NText>
-            </Link>
-          );
+          return <SidebarLink key={item.link} item={item} active={pathname === item.link} onNavigate={onNavigate} />;
         })
       )}
     </NView>
@@ -144,7 +182,8 @@ const SidebarNav = ({
 const Sidebar = (props: Props) => {
   const routePath = usePathname();
   const pathname = props.reference?.currentPath ?? resolvePagePath(routePath);
-  const sidebarItems = props.reference?.items ?? getSidebarItems(pathname);
+  const referenceItems = props.reference?.items;
+  const sidebarItems = useMemo(() => [playgroundItem, ...(referenceItems ?? getSidebarItems(pathname))], [referenceItems, pathname]);
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -200,7 +239,7 @@ const Sidebar = (props: Props) => {
             <NPress
               onPress={() => setMobileOpen((open) => !open)}
               aria-expanded={mobileOpen}
-              className="inline-flex flex-row items-center gap-2 rounded-lg border border-default bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-default/50"
+              className={browsePagesClass}
             >
               <Menu className="h-4 w-4" />
               Browse pages

@@ -1,5 +1,6 @@
 //! Charts on the component renderer's egui surface.
 mod advanced;
+mod extra;
 use super::{ComponentDocument, Node, style, theme};
 use egui::{Color32, Rect, Sense, Ui, UiBuilder};
 use egui_plot::{AxisHints, Bar, BarChart, Legend, LegendGrouping, Line, Plot, PlotPoint, PlotPoints, Points};
@@ -22,6 +23,7 @@ enum ChartType {
     Bar,
     HorizontalBar,
     StackedBar,
+    PercentStackedBar,
     Scatter,
 }
 
@@ -49,6 +51,13 @@ pub(super) struct Cartesian {
     #[serde(rename = "type", default)]
     kind: ChartType,
     series: Vec<Series>,
+    #[serde(flatten)]
+    options: CartesianOptions,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CartesianOptions {
     #[serde(default)]
     x_label: String,
     #[serde(default)]
@@ -63,10 +72,34 @@ impl Cartesian {
         if chart.series.len() > 32 || chart.series.iter().map(|series| series.points.len()).sum::<usize>() > 50_000 {
             return Err("NChart supports at most 32 series and 50,000 points".into());
         }
-        if matches!(chart.kind, ChartType::Bar | ChartType::HorizontalBar | ChartType::StackedBar) {
+        if chart.kind == ChartType::PercentStackedBar {
+            chart.normalize_bars()?;
+        }
+        if matches!(
+            chart.kind,
+            ChartType::Bar | ChartType::HorizontalBar | ChartType::StackedBar | ChartType::PercentStackedBar
+        ) {
             chart.group_bars();
         }
         Ok(chart)
+    }
+
+    fn normalize_bars(&mut self) -> Result<(), String> {
+        let mut totals: HashMap<u64, f64> = HashMap::new();
+        for point in self.series.iter().flat_map(|series| &series.points) {
+            let total = totals.entry(position_key(point.x)).or_default();
+            *total += point.y;
+            if point.y < 0. || !total.is_finite() {
+                return Err("NChart percentStackedBar requires non-negative values and finite totals".into());
+            }
+        }
+        for point in self.series.iter_mut().flat_map(|series| &mut series.points) {
+            let total = totals[&position_key(point.x)];
+            if total > 0. {
+                point.y = point.y / total * 100.;
+            }
+        }
+        Ok(())
     }
 
     fn group_bars(&mut self) {
@@ -78,7 +111,7 @@ impl Cartesian {
             .filter(|gap| gap.is_finite() && *gap > 0.)
             .min_by(f64::total_cmp)
             .unwrap_or(1.);
-        let stacked = self.kind == ChartType::StackedBar;
+        let stacked = matches!(self.kind, ChartType::StackedBar | ChartType::PercentStackedBar);
         let count = if stacked {
             1.
         } else {
@@ -94,8 +127,7 @@ impl Cartesian {
                 .map(|point| {
                     let bar = Bar::new(point.x + offset, point.y).width(slot * 0.9);
                     if stacked {
-                        let x = if point.x == 0. { 0 } else { point.x.to_bits() };
-                        let total = &mut totals.entry(x).or_default()[usize::from(point.y < 0.)];
+                        let total = &mut totals.entry(position_key(point.x)).or_default()[usize::from(point.y < 0.)];
                         let base = *total;
                         *total += point.y;
                         bar.base_offset(base)
@@ -108,10 +140,60 @@ impl Cartesian {
     }
 
     fn paint(&self, ui: &mut Ui, id: &str, size: egui::Vec2, palette: &theme::Palette, style: &style::Style, font_scale: f32) {
+        let mut plot = self.options.plot(id, size, palette, style, font_scale);
+        if self.options.legend(self.series.len()) {
+            plot = plot.legend(Legend::default().follow_insertion_order(true).grouping(LegendGrouping::ById));
+        }
+        if self.kind == ChartType::Area {
+            plot = plot.include_y(0.);
+        }
+        if self.kind == ChartType::PercentStackedBar {
+            plot = plot.include_y(100.);
+        }
+        plot.show(ui, |plot| {
+            for (index, series) in self.series.iter().enumerate().filter(|(_, series)| !series.points.is_empty()) {
+                let color = series_color(series.color.as_deref(), palette, index);
+                let points = PlotPoints::Borrowed(&series.points);
+                match (self.kind, series.points.len()) {
+                    (ChartType::Bar | ChartType::HorizontalBar | ChartType::StackedBar | ChartType::PercentStackedBar, _) => {
+                        let bars = BarChart::new(&series.name, series.bars.clone()).id(index).color(color);
+                        plot.bar_chart(if self.kind == ChartType::HorizontalBar {
+                            bars.horizontal()
+                        } else {
+                            bars
+                        });
+                    }
+                    (ChartType::Scatter, _) | (_, 1) => {
+                        plot.points(Points::new(&series.name, points).id(index).color(color).radius(3.));
+                    }
+                    (ChartType::Line | ChartType::Area, _) => {
+                        let line = Line::new(&series.name, points).id(index).color(color).width(2.);
+                        plot.line(if self.kind == ChartType::Area {
+                            line.fill(0.).fill_alpha(0.2)
+                        } else {
+                            line
+                        });
+                    }
+                }
+            }
+        });
+    }
+}
+
+fn position_key(x: f64) -> u64 {
+    if x == 0. { 0 } else { x.to_bits() }
+}
+
+impl CartesianOptions {
+    fn legend(&self, count: usize) -> bool {
+        self.show_legend.unwrap_or(count > 1)
+    }
+
+    fn plot<'a>(&self, id: &str, size: egui::Vec2, palette: &theme::Palette, style: &style::Style, font_scale: f32) -> Plot<'a> {
         let scale = if font_scale > 0. { font_scale } else { 1. };
         let tick_font = egui::FontId::new((style.text_size.unwrap_or(12.) * scale).clamp(1., 128.), style.font_family());
         let tick_color = palette.get("muted");
-        let mut plot = Plot::new(id)
+        Plot::new(id)
             .width(size.x)
             .height(size.y)
             .min_size(egui::Vec2::ZERO)
@@ -137,40 +219,7 @@ impl Cartesian {
                     .label(self.y_label.as_str())
                     .tick_label_color(tick_color)
                     .tick_label_font(tick_font),
-            ]);
-        if self.show_legend.unwrap_or(self.series.len() > 1) {
-            plot = plot.legend(Legend::default().follow_insertion_order(true).grouping(LegendGrouping::ById));
-        }
-        if self.kind == ChartType::Area {
-            plot = plot.include_y(0.);
-        }
-        plot.show(ui, |plot| {
-            for (index, series) in self.series.iter().enumerate().filter(|(_, series)| !series.points.is_empty()) {
-                let color = series_color(series.color.as_deref(), palette, index);
-                let points = PlotPoints::Borrowed(&series.points);
-                match (self.kind, series.points.len()) {
-                    (ChartType::Bar | ChartType::HorizontalBar | ChartType::StackedBar, _) => {
-                        let bars = BarChart::new(&series.name, series.bars.clone()).id(index).color(color);
-                        plot.bar_chart(if self.kind == ChartType::HorizontalBar {
-                            bars.horizontal()
-                        } else {
-                            bars
-                        });
-                    }
-                    (ChartType::Scatter, _) | (_, 1) => {
-                        plot.points(Points::new(&series.name, points).id(index).color(color).radius(3.));
-                    }
-                    (ChartType::Line | ChartType::Area, _) => {
-                        let line = Line::new(&series.name, points).id(index).color(color).width(2.);
-                        plot.line(if self.kind == ChartType::Area {
-                            line.fill(0.).fill_alpha(0.2)
-                        } else {
-                            line
-                        });
-                    }
-                }
-            }
-        });
+            ])
     }
 }
 
@@ -182,13 +231,17 @@ fn series_color(color: Option<&str>, palette: &theme::Palette, index: usize) -> 
 
 pub(super) enum Chart {
     Cartesian(Cartesian),
+    Extra(Box<extra::Chart>),
     Advanced(Box<advanced::Chart>),
 }
 
 impl Chart {
     fn parse(props: &Value) -> Result<Self, String> {
         match props.get("type").and_then(Value::as_str) {
-            None | Some("line" | "area" | "bar" | "horizontalBar" | "stackedBar" | "scatter") => Cartesian::parse(props).map(Self::Cartesian),
+            None | Some("line" | "area" | "bar" | "horizontalBar" | "stackedBar" | "percentStackedBar" | "scatter") => {
+                Cartesian::parse(props).map(Self::Cartesian)
+            }
+            Some(kind) if let Some(kind) = extra::Kind::from_name(kind) => extra::Chart::parse(kind, props).map(|chart| Self::Extra(Box::new(chart))),
             Some(kind) => advanced::Chart::parse(kind, props).map(|chart| Self::Advanced(Box::new(chart))),
         }
     }
@@ -232,6 +285,7 @@ impl ComponentDocument {
             chart_ui.set_opacity(style.opacity);
             match chart {
                 Chart::Cartesian(chart) => chart.paint(&mut chart_ui, &node.id, plot_rect.size(), &self.palette, style, self.font_scale),
+                Chart::Extra(chart) => chart.paint(&mut chart_ui, &node.id, plot_rect.size(), &self.palette, style, self.font_scale),
                 Chart::Advanced(chart) => chart.paint(&mut chart_ui, &node.id, plot_rect.size(), &self.palette, style, self.font_scale),
             }
         }

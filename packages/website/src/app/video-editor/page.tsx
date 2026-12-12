@@ -1,4 +1,5 @@
 import JsonLd from "@/components/helpers/JsonLd";
+import { LandingSidebar } from "@/components/helpers/Sidebar";
 import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata } from "@/services/seo";
 import VideoEditor from "@/components/video-editor/NayanVideoEditor";
 import { FAQS, STEPS } from "@/components/video-editor/content";
@@ -91,6 +92,7 @@ export default function VideoEditorPage() {
   return (
     <>
       <JsonLd data={schemas} />
+      <LandingSidebar sections={[["Features", "#features"], ["How it works", "#how-it-works"], ["Where to use it", "#destinations"], ["FAQ", "#faq"]]} />
       <VideoEditor />
     </>
   );

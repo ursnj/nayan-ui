@@ -13,10 +13,10 @@ import { useTheme } from "@/components/helpers/ThemeProvider";
 const NAV = [
   { label: "Home", href: "/" },
   { label: "Components", href: "/components" },
+  { label: "Charts", href: "/charts" },
   { label: "Modules", href: "/modules" },
   { label: "Game Engine", href: "/game-engine" },
   { label: "Games", href: "/games" },
-  { label: "Playground", href: "/playground" },
   { label: "Video Editor", href: "/video-editor" },
 ];
 

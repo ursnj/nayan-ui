@@ -29,7 +29,7 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
     'children', 'value', 'defaultValue', 'onValueChange', 'orientation', 'autoPlay',
     'interval', 'showIndicators', 'indicatorPlacement', 'className'
   ],
-  NChart: ['type', 'series', 'xLabel', 'yLabel', 'showLegend', 'showGrid', 'width', 'height', 'className', 'accessibilityLabel'],
+  NChart: ['data', 'config', 'width', 'height', 'className', 'style', 'id', 'testID', 'accessibilityLabel'],
   NCheck: [
     'id', 'className', 'labelClassName', 'disabled', 'checked', 'defaultChecked',
     'onChange', 'children', 'required', 'label'
@@ -160,7 +160,13 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
   ]
 };
 
-export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<string, { details?: string; defaultValue?: string }>>> = {
+type AttributeNote = { type?: string; details?: string; defaultValue?: string };
+
+export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<string, AttributeNote>>> = {
+  NChart: {
+    data: { type: 'NChartData', details: 'Required with config. The chart type determines the series or grid format.' },
+    config: { type: 'NChartConfig', details: 'Required with data. Set type to select the chart and its available options.' }
+  },
   useNSystemBars: {
     options: { details: 'Set the system bar appearance or pass false to restore the surrounding theme settings.' },
     navigation: { details: 'Limit the override to the focused screen using a React Navigation-compatible focus source.' }

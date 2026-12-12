@@ -29,9 +29,8 @@ const examples: Record<string, Spec> = {
     height: 280,
     props: {
       accessibilityLabel: 'Weekly orders increased from 24 to 51',
-      xLabel: 'Week',
-      yLabel: 'Orders',
-      series: [
+      config: { type: 'line', xLabel: 'Week', yLabel: 'Orders' },
+      data: [
         {
           name: 'Orders',
           points: [

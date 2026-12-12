@@ -2,7 +2,7 @@
 use super::{series_color, style, theme};
 use crisol_plot::{
     Icons, Theme,
-    plot::{self, LegendPosition, Plot, Plot3D, Plot3DState, PlotColors, PlotConfig, PlotState, Series, Series3D},
+    plot::{self, LegendPosition, Plot, Plot3D, Plot3DState, PlotColors, PlotConfig, PlotState, Series, Series3D, Surface3DConfig},
 };
 use egui::{Color32, Ui, Vec2};
 use serde::Deserialize;
@@ -78,6 +78,7 @@ pub(in crate::components) struct Chart {
     data: Data,
     options: Options,
     donut: bool,
+    wireframe: bool,
     icons: Icons,
 }
 
@@ -101,7 +102,7 @@ impl Chart {
             return Err("NChart has too many series or values".into());
         }
         let options = Options::deserialize(props).map_err(|error| format!("Invalid NChart: {error}"))?;
-        let data = if matches!(kind, "line3d" | "scatter3d" | "bar3d" | "surface3d") {
+        let data = if matches!(kind, "line3d" | "scatter3d" | "bar3d" | "surface3d" | "wireframe3d") {
             Data::Spatial(spatial(kind, series)?, Plot3DState::default())
         } else {
             Data::Planar(planar(kind, props, &options, series)?, PlotState::default())
@@ -110,6 +111,7 @@ impl Chart {
             data,
             options,
             donut: kind == "donut",
+            wireframe: kind == "wireframe3d",
             icons: Icons::new(),
         })
     }
@@ -172,6 +174,13 @@ impl Chart {
                     .toolbar(false)
                     .grid(grid)
                     .legend(legend(traces.len()));
+                if self.wireframe {
+                    plot = plot.surface(Surface3DConfig {
+                        wireframe: true,
+                        opacity: 0.,
+                        color_scale: false,
+                    });
+                }
                 for trace in traces {
                     plot = plot.series(trace.series.clone().color(series_color(trace.color.as_deref(), palette, trace.index)));
                 }
@@ -326,12 +335,12 @@ fn spatial(kind: &str, series: &[Value]) -> Result<Vec<Trace<Series3D<'static>>>
                 "line3d" => Series3D::line(name, points()?),
                 "scatter3d" => Series3D::scatter(name, points()?),
                 "bar3d" => Series3D::bars(name, points()?),
-                "surface3d" => {
+                "surface3d" | "wireframe3d" => {
                     let x: Vec<f64> = read(data, "x")?;
                     let y: Vec<f64> = read(data, "y")?;
                     let z: Vec<f64> = read(data, "z")?;
                     if x.len() < 2 || y.len() < 2 || x.len() * y.len() != z.len() || !x.is_sorted_by(|a, b| a < b) || !y.is_sorted_by(|a, b| a < b) {
-                        return Err("NChart surface3d requires increasing coordinates and a height for each grid cell".into());
+                        return Err(format!("NChart {kind} requires increasing coordinates and a height for each grid cell"));
                     }
                     Series3D::surface(name, x, y, z)
                 }

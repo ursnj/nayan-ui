@@ -124,11 +124,9 @@ export const controlScenarios = {
   chart: sample(
     'Compare online and store orders',
     element('NChart', {
-      type: 'bar',
       accessibilityLabel: 'Online orders exceeded store orders in all three months',
-      xLabel: 'Month',
-      yLabel: 'Orders',
-      series: [
+      config: { type: 'bar', xLabel: 'Month', yLabel: 'Orders' },
+      data: [
         {
           name: 'Online',
           color: 'accent',

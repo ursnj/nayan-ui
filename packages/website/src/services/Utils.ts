@@ -1866,12 +1866,6 @@ export const engineSidebarItems: SidebarItem[] = [
   engineSidebarItem("overview", "Overview", Gamepad2),
   { title: "Components", description: "Engine UI controls and hooks", link: "/components", icon: Grid3x3 },
   { title: "Modules", description: "Engine module entry points", link: "/modules", icon: FileCode },
-  {
-    title: "Playground",
-    description: "Write engine code and run it live in the browser",
-    link: "/playground",
-    icon: Code2,
-  },
   engineSidebarItem("installation", "Installation", Settings),
   engineSidebarItem("first-game", "Build Your First Game", Gamepad2),
   engineSidebarItem("react", "React Quickstart", AppWindow),

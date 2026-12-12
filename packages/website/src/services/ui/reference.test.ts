@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import * as engineComponents from 'nayan-ui/components';
 import enginePackage from 'nayan-ui/package.json';
+import { chartEntries, chartExampleCode } from '@/components/reference/chart-reference';
 import { componentPreview } from '@/components/ui/ComponentExamples';
 import { additionalExample } from '@/components/ui/previews/AdditionalExamples';
 import { componentReferences, legacyComponentAlternatives } from './component-reference';
@@ -134,7 +135,27 @@ test('each reference entry has valid example code for the built engine package',
       examples.push([`${slug}-variation-${index + 1}-${variation.filename ?? 'Example.tsx'}`, variation.code]);
     }
   }
+  expect(exampleDiagnostics(examples)).toBe('');
+}, 15_000);
 
+test('all chart examples use the typed public data and config API', () => {
+  const examples: [string, string][] = chartEntries.map((entry) => [`chart-${entry.slug}.tsx`, chartExampleCode(entry)]);
+  examples.push(['chart-type-errors.tsx', `import { NChart, type NChartConfig, type NChartData } from 'nayan-ui/charts';
+
+const barData: NChartData<'bar'> = [{ name: 'Orders', points: [[1, 12]] }];
+const gaugeConfig: NChartConfig<'gauge'> = { type: 'gauge' };
+// @ts-expect-error Gauge config requires gauge data.
+export const mismatched = <NChart config={gaugeConfig} data={barData} />;
+// @ts-expect-error Radar config requires labels.
+export const missingLabels: NChartConfig<'radar'> = { type: 'radar' };
+// @ts-expect-error Candles require x, open, high, low, and close.
+export const incompleteCandle: NChartData<'candlestick'> = [{ name: 'Price', points: [[1, 15, 18, 12]] }];
+// @ts-expect-error Bins belong to histogram and density chart configs.
+export const invalidOption: NChartConfig<'line'> = { type: 'line', bins: 10 };`]);
+  expect(exampleDiagnostics(examples)).toBe('');
+}, 15_000);
+
+function exampleDiagnostics(examples: [string, string][]) {
   const options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
@@ -156,11 +177,9 @@ test('each reference entry has valid example code for the built engine package',
   };
   const program = ts.createProgram([...sources.keys()], options, host);
   const diagnostics = ts.getPreEmitDiagnostics(program);
-  expect(
-    ts.formatDiagnosticsWithColorAndContext(diagnostics, {
-      getCurrentDirectory: () => root,
-      getCanonicalFileName: (file) => file,
-      getNewLine: () => '\n'
-    })
-  ).toBe('');
-}, 15_000);
+  return ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+    getCurrentDirectory: () => root,
+    getCanonicalFileName: (file) => file,
+    getNewLine: () => '\n'
+  });
+}

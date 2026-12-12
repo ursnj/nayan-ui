@@ -10,7 +10,7 @@ import type { ReferencePlatform } from '@/services/ui/reference-platforms';
 import PlatformPills from './PlatformPills';
 
 interface Props {
-  kind: 'components' | 'hooks' | 'modules';
+  kind: 'components' | 'hooks' | 'charts' | 'modules';
   items: { path: string; title: string; description: string; api: string; platforms: readonly ReferencePlatform[] }[];
 }
 

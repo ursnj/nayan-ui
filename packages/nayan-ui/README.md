@@ -155,33 +155,41 @@ Render trend, statistical, financial, radial, and 3D charts inside an engine UI 
 Import `NChart` from `nayan-ui/charts` or `nayan-ui/components`.
 
 ```tsx
-import { NChart } from 'nayan-ui/charts';
+import { NChart, type NChartConfig, type NChartData } from 'nayan-ui/charts';
 import { NTheme } from 'nayan-ui/components';
+
+const data: NChartData<'bar'> = [
+  { name: 'Revenue', points: [[1, 12], [2, 18], [3, 24]] }
+];
+const config: NChartConfig<'bar'> = {
+  type: 'bar',
+  xLabel: 'Month',
+  yLabel: 'Revenue ($ thousands)'
+};
 
 export function RevenueChart() {
   return (
     <NTheme defaultTheme="system" surface={{ style: { height: 300 } }}>
       <NChart
-        type="bar"
+        data={data}
+        config={config}
         className="rounded-xl border border-border bg-surface p-3"
         accessibilityLabel="Revenue rose from $12,000 in January to $24,000 in March"
-        xLabel="Month"
-        yLabel="Revenue ($ thousands)"
-        series={[{ name: 'Revenue', points: [[1, 12], [2, 18], [3, 24]] }]}
       />
     </NTheme>
   );
 }
 ```
 
-Cartesian series use numeric `[x, y]` points. Specialized charts accept the
+Set the chart type in `config.type` to select the data format and available
+options. Cartesian series use numeric `[x, y]` points. Specialized charts accept the
 data their geometry needs, such as `[x, open, high, low, close]` rows for
 candlesticks or an `x` and `y` grid with row-major `z` values for a 3D surface.
 Each series can override its theme color with a theme token or a CSS color.
 Use `height` or shared style utilities to resize the chart. Supply an
 `accessibilityLabel` that summarizes the data.
 
-[Chart gallery](https://www.nayanui.com/components#charts)
+[Chart reference](https://www.nayanui.com/charts)
 
 Charts share the existing engine surface. iOS uses Metal. Android uses Vulkan
 with an OpenGL ES fallback. The browser runs the chart in WebAssembly and uses

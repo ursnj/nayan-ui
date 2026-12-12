@@ -4,6 +4,7 @@ export {
   NChart,
   type NChartCandle,
   type NChartConfig,
+  type NChartData,
   type NChartDataProps,
   type NChartPoint,
   type NChartPoint3D,

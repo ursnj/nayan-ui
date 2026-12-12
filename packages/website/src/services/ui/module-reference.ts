@@ -523,21 +523,28 @@ export function Clip({ uri }: { uri: string }) {
     title: 'Charts',
     entry: './charts',
     description: 'Render themed 2D and 3D charts through the shared Rust and wgpu renderer.',
-    code: `import { NChart } from 'nayan-ui/charts';
+    code: `import { NChart, type NChartConfig, type NChartData } from 'nayan-ui/charts';
 import { NTheme } from 'nayan-ui/components';
+
+const data: NChartData<'line'> = [
+  { name: 'Orders', points: [[1, 24], [2, 37], [3, 32], [4, 51]] }
+];
+const config: NChartConfig<'line'> = { type: 'line', xLabel: 'Week', yLabel: 'Orders' };
 
 export function OrdersChart() {
   return (
     <NTheme surface={{ style: { height: 300 } }}>
-      <NChart xLabel="Week" yLabel="Orders" accessibilityLabel="Orders rose from 24 to 51 over four weeks"
-        series={[{ name: 'Orders', points: [[1, 24], [2, 37], [3, 32], [4, 51]] }]} />
+      <NChart data={data} config={config} accessibilityLabel="Orders rose from 24 to 51 over four weeks" />
     </NTheme>
   );
 }`,
     note: 'Explicit engine feature profiles need charts. The default profile already includes it.',
-    details: ['Charts inherit the active theme. Draw them inside NTheme or ComponentsRoot.'],
+    details: [
+      'Charts inherit the active theme. Draw them inside NTheme or ComponentsRoot.',
+      'Set config.type to select the data format and available chart options.'
+    ],
     guide: '/components/chart',
-    related: [{ label: 'Chart gallery', href: '/components#charts' }]
+    related: [{ label: 'Chart reference', href: '/charts' }]
   },
   {
     slug: 'markdown',

@@ -759,8 +759,9 @@ export function ControlledClip({ uri }: { uri: string }) {
 
 export function OrderComparison() {
   return (
-    <NChart type="bar" yLabel="Orders" accessibilityLabel="Online orders exceeded store orders in both months"
-      series={[
+    <NChart config={{ type: 'bar', yLabel: 'Orders' }}
+      accessibilityLabel="Online orders exceeded store orders in both months"
+      data={[
         { name: 'Online', color: 'accent', points: [[1, 28], [2, 42]] },
         { name: 'Store', color: 'success', points: [[1, 18], [2, 23]] }
       ]} />

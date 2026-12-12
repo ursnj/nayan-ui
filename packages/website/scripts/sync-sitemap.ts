@@ -9,6 +9,7 @@ import { referenceTopics } from '../src/services/ui/reference-tags';
 import { SITE_URL } from '../src/services/seo';
 import { canonicalPageAliases } from '../src/services/site-routes';
 import { allToolTopics } from '../src/services/tool-topics';
+import { chartEntries } from '../src/components/reference/chart-reference';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = join(ROOT, 'src/app');
@@ -46,6 +47,8 @@ export function collectPublicPaths(app = APP): string[] {
       moduleReferences.forEach(({ slug, path }) => {
         if (slug !== 'games') paths.add(path);
       });
+    } else if (route === '/charts/[type]') {
+      chartEntries.forEach(({ path }) => paths.add(path));
     } else if (route === '/games/[slug]') {
       Object.keys(gamesData).forEach((slug) => paths.add(`/games/${slug}`));
     } else if (route !== '/tags/[tag]' && route !== '/tools/topics/[topic]' && !ALIAS_ROUTES.has(route)) {
