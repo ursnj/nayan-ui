@@ -7,6 +7,7 @@ import { createKeyboardInput, type KeyboardInputMode } from "nayan-ui";
 import {
   DEFAULT_GAME_SETTINGS,
   type GAME_IDS,
+  type GameCompletionMetrics,
   type GameSettings,
   loadGameComponent,
 } from "nayan-games/services";
@@ -14,6 +15,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, Download, Keyboard, Settings, Smartp
 import Link from "next/link";
 import { useTheme } from "@/components/helpers/ThemeProvider";
 import { KBD } from "@/design/system";
+import { getGameLevel, recordGameWin } from "@/lib/GameProgress";
 import { shareGameScreenshot } from "@/lib/GameSharing";
 import { resolveSiteGameTheme } from "@/lib/GameTheme";
 import GamePopover from "./GamePopover";
@@ -77,6 +79,31 @@ const GameSession = memo(function GameSession({
   const surface = useRef<HTMLDivElement>(null);
   const [showKeys, setShowKeys] = useState(false);
   const [showDownload, setShowDownload] = useState(false);
+  const [level, setLevel] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const refreshLevel = async () => {
+      const next = await getGameLevel(gameId).catch(() => 1);
+      if (active) setLevel((current) => Math.max(current ?? 1, next));
+    };
+    void refreshLevel();
+    window.addEventListener("focus", refreshLevel);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshLevel);
+    };
+  }, [gameId]);
+
+  const finishGame = useCallback(async ({ status }: GameCompletionMetrics) => {
+    if (status !== "win") return;
+    try {
+      const next = await recordGameWin(gameId);
+      setLevel((current) => Math.max(current ?? 1, next));
+    } catch {
+      setLevel((current) => (current ?? 1) + 1);
+    }
+  }, [gameId]);
 
   // Share a screenshot of the game, as Playtua's web player does: from the HUD's share button and the
   // game-over card. The game pauses once the frame is captured, until the share sheet closes.
@@ -201,6 +228,7 @@ const GameSession = memo(function GameSession({
               paused,
               theme: settings.theme ?? siteTheme,
             }}
+            onEndGame={finishGame}
             onSettingsChange={changeSettings}
             onShare={shareGame}
             onShareScreenshot={shareGame}
@@ -214,22 +242,35 @@ const GameSession = memo(function GameSession({
 
       <NView tag="div"
         ref={toolbar}
-        className="pointer-events-none absolute inset-x-0 z-10 flex h-11 items-center justify-between min-[900px]:h-[68px]"
+        className="pointer-events-none absolute inset-x-0 z-10 flex h-11 items-center justify-between gap-1.5 max-[360px]:h-[60px] sm:gap-3 min-[900px]:h-[68px]"
         style={{
           top: 15,
           paddingLeft: "max(16px, env(safe-area-inset-left))",
           paddingRight: "max(16px, env(safe-area-inset-right))",
         }}
       >
-        <Link
-          href="/games"
-          aria-label="All games"
-          title="All games"
-          className={GAME_TOOLBAR_BUTTON}
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-        </Link>
-        <NView tag="div" className="flex items-center gap-2">
+        <NView tag="div" className="flex min-w-0 items-center gap-1.5 sm:gap-3 min-[900px]:max-w-[calc(50vw-17rem)]">
+          <Link
+            href="/games"
+            aria-label="All games"
+            title="All games"
+            className={GAME_TOOLBAR_BUTTON}
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Link>
+          <NView tag="div"
+            className="pointer-events-auto min-w-0 [text-shadow:0_1px_6px_var(--background)]"
+            title={level === null ? title : `${title}, Level ${level}`}
+          >
+            <NText tag="span" className="line-clamp-2 wrap-anywhere text-[13px] leading-[14px] font-semibold text-foreground max-[360px]:line-clamp-3 sm:text-base sm:leading-tight">
+              {title}
+            </NText>
+            <NText tag="span" className="block min-h-3.5 truncate text-[11px] leading-tight font-semibold text-muted sm:text-xs" aria-live="polite">
+              {level === null ? "" : `Level ${level}`}
+            </NText>
+          </NView>
+        </NView>
+        <NView tag="div" className="flex shrink-0 items-center gap-1 sm:gap-2">
           <NView tag="button"
             type="button"
             onClick={onShowInfo}
