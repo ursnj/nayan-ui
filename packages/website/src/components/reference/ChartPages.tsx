@@ -52,6 +52,10 @@ export function ChartIndex() {
           Use NChartData and NChartConfig with that type when defining data and configuration outside JSX.
         </p>
         <Code code={chartUsageCode} filename="OrdersChart.tsx" language="tsx" />
+        <p className={BODY}>
+          Leave width unset to fit the available space, and give the chart a height in logical pixels. The chart follows the active NTheme palette.
+          A series can use a semantic color such as accent or success, and accessibilityLabel can summarize the data and its main takeaway.
+        </p>
         <Link href="/components/chart" className={BUTTON_SMALL}>NChart component API</Link>
       </SubHeader>
     </Sidebar>

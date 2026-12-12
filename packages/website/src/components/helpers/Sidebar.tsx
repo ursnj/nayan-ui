@@ -9,6 +9,7 @@ import { Breadcrumb } from "@/design/Primitives";
 import { CONTAINER, H1 } from "@/design/system";
 import { getSidebarItems, type SidebarItem } from "@/services/Utils";
 import { resolvePagePath } from "@/services/site-routes";
+import { sidebarItemIcon } from "./sidebar-icons";
 
 interface Props {
   title?: string;
@@ -37,7 +38,7 @@ const playgroundItem: SidebarItem = {
 const browsePagesClass = "inline-flex flex-row items-center gap-2 rounded-lg border border-default bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-default/50";
 
 function SidebarLink({ item, active, onNavigate }: { item: SidebarItem; active?: boolean; onNavigate?: () => void }) {
-  const Icon = item.icon;
+  const Icon = sidebarItemIcon(item);
   return (
     <Link
       href={item.link}
@@ -47,9 +48,7 @@ function SidebarLink({ item, active, onNavigate }: { item: SidebarItem; active?:
         active ? "bg-accent/10 font-semibold text-accent" : "text-muted hover:bg-default/50 hover:text-foreground"
       }`}
     >
-      {Icon && (
-        <Icon aria-hidden className={`h-4 w-4 shrink-0 transition-colors ${active ? "text-accent" : "text-muted/60 group-hover:text-foreground"}`} />
-      )}
+      <Icon aria-hidden className={`h-4 w-4 shrink-0 transition-colors ${active ? "text-accent" : "text-muted/60 group-hover:text-foreground"}`} />
       <NText tag="span" className="truncate">{item.title}</NText>
     </Link>
   );
@@ -154,13 +153,15 @@ const SidebarNav = ({
       ) : (
         items.map((item, index) => {
           if (item.isHeading) {
+            const Icon = sidebarItemIcon(item);
             const childCount = countChildren(allItems, allItems.indexOf(item));
             return (
               <NView tag="div"
                 key={item.link || `heading-${index}`}
                 className="flex items-center justify-between px-2.5 pb-1 pt-3 first:pt-0"
               >
-                <NText tag="span" className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <NText tag="span" className="flex min-w-0 items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
                   {item.navTitle ?? item.title}
                 </NText>
                 {childCount > 0 ? (

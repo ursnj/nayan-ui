@@ -2,7 +2,7 @@
 use super::{series_color, style, theme};
 use crisol_plot::{
     Icons, Theme,
-    plot::{self, LegendPosition, Plot, Plot3D, Plot3DState, PlotColors, PlotConfig, PlotState, Series, Series3D, Surface3DConfig},
+    plot::{self, LegendPosition, Plot, Plot3D, Plot3DConfig, Plot3DState, PlotColors, PlotConfig, PlotState, Series, Series3D, Surface3DConfig},
 };
 use egui::{Color32, Ui, Vec2};
 use serde::Deserialize;
@@ -96,6 +96,14 @@ fn number_count(value: &Value) -> usize {
 }
 
 impl Chart {
+    pub(super) fn reuse_view(&mut self, previous: &mut Self) {
+        match (&mut self.data, &mut previous.data) {
+            (Data::Planar(_, state), Data::Planar(_, previous)) => std::mem::swap(state, previous),
+            (Data::Spatial(_, state), Data::Spatial(_, previous)) => std::mem::swap(state, previous),
+            _ => {}
+        }
+    }
+
     pub(super) fn parse(kind: &str, props: &Value) -> Result<Self, String> {
         let series = props["series"].as_array().ok_or("NChart needs a series array")?;
         if series.len() > 32 || number_count(&props["series"]) + number_count(&props["grid"]) > 150_000 {
@@ -129,21 +137,22 @@ impl Chart {
             }
         };
         let size_of = (style.text_size.unwrap_or(12.) * if scale > 0. { scale } else { 1. }).clamp(7., 24.);
+        let colors = PlotColors {
+            canvas: Some(Color32::TRANSPARENT),
+            background: Some(Color32::TRANSPARENT),
+            frame: Some(palette.get("border")),
+            grid: Some(palette.get("border")),
+            text: style.foreground.or_else(|| Some(palette.get("foreground"))),
+            tick_text: Some(palette.get("muted")),
+            selection: Some(palette.get("accent")),
+        };
         match &mut self.data {
             Data::Planar(traces, state) => {
                 let mut config = PlotConfig {
                     tick_size: size_of,
                     label_size: size_of,
                     legend_size: size_of,
-                    colors: PlotColors {
-                        canvas: Some(Color32::TRANSPARENT),
-                        background: Some(Color32::TRANSPARENT),
-                        frame: Some(palette.get("border")),
-                        grid: Some(palette.get("border")),
-                        text: style.foreground.or_else(|| Some(palette.get("foreground"))),
-                        tick_text: Some(palette.get("muted")),
-                        selection: Some(palette.get("accent")),
-                    },
+                    colors,
                     ..Default::default()
                 };
                 if self.donut {
@@ -166,6 +175,13 @@ impl Chart {
             }
             Data::Spatial(traces, state) => {
                 let mut plot = Plot3D::new(id)
+                    .config(Plot3DConfig {
+                        tick_size: size_of,
+                        label_size: size_of,
+                        legend_size: size_of,
+                        colors,
+                        ..Default::default()
+                    })
                     .width(size.x)
                     .height(size.y)
                     .x_label(axes.0)
@@ -380,5 +396,56 @@ fn apply_palette(ui: &Ui, palette: &theme::Palette) {
         crisol_plot::theme::apply_tokens(ctx, &tokens);
         ctx.set_style_of(egui::Theme::Light, light);
         ctx.set_style_of(egui::Theme::Dark, dark);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Chart, Data};
+    use crate::components::{ComponentDocument, chart};
+    use crisol_plot::plot::Camera3D;
+    use serde_json::json;
+
+    fn chart_state(document: &mut ComponentDocument) -> &mut Chart {
+        match document.charts.get_mut("chart") {
+            Some(chart::Chart::Advanced(chart)) => chart,
+            _ => panic!("expected an advanced chart"),
+        }
+    }
+
+    #[test]
+    fn retains_camera_on_theme_and_display_updates_but_refits_new_data() {
+        let mut document = ComponentDocument::default();
+        let mut tree = json!([{"id":"theme","kind":"NTheme","props":{"theme":"light"},"children":[
+            {"id":"chart","kind":"NChart","props":{"type":"line3d","series":[{"name":"Path","points":[[0,0,0],[1,2,3]]}]}}
+        ]}]);
+        document.set_tree(&tree).unwrap();
+        let camera = Camera3D::default().orbit(egui::vec2(45., 20.));
+        let Data::Spatial(_, state) = &mut chart_state(&mut document).data else {
+            panic!("expected a 3D plot")
+        };
+        state.set_camera(camera);
+
+        tree[0]["props"]["theme"] = json!("dark");
+        tree[0]["children"][0]["props"]["height"] = json!(320);
+        document.set_tree(&tree).unwrap();
+        let Data::Spatial(_, state) = &chart_state(&mut document).data else {
+            panic!("expected a 3D plot")
+        };
+        assert_eq!(state.camera(), Some(camera));
+
+        tree[0]["children"][0]["props"]["showGrid"] = json!(false);
+        document.set_tree(&tree).unwrap();
+        let Data::Spatial(_, state) = &chart_state(&mut document).data else {
+            panic!("expected a 3D plot")
+        };
+        assert_eq!(state.camera(), Some(camera));
+
+        tree[0]["children"][0]["props"]["series"][0]["points"][1] = json!([2, 4, 6]);
+        document.set_tree(&tree).unwrap();
+        let Data::Spatial(_, state) = &chart_state(&mut document).data else {
+            panic!("expected a 3D plot")
+        };
+        assert_eq!(state.camera(), None);
     }
 }

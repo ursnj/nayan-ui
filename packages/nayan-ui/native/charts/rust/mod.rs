@@ -247,19 +247,46 @@ impl Chart {
     }
 }
 
-pub(super) fn collect(nodes: &[Node]) -> Result<HashMap<String, Chart>, String> {
-    fn visit(nodes: &[Node], charts: &mut HashMap<String, Chart>) -> Result<(), String> {
+pub(super) fn sync(nodes: &[Node], previous: &[Node], charts: &mut HashMap<String, Chart>) -> Result<(), String> {
+    fn collect<'a>(nodes: &'a [Node], charts: &mut HashMap<&'a str, &'a Value>) {
         for node in nodes {
             if node.kind == "NChart" {
-                charts.insert(node.id.clone(), Chart::parse(&node.props)?);
+                charts.insert(&node.id, &node.props);
             }
-            visit(&node.children, charts)?;
+            collect(&node.children, charts);
         }
-        Ok(())
     }
-    let mut charts = HashMap::new();
-    visit(nodes, &mut charts)?;
-    Ok(charts)
+
+    const DATA: &[&str] = &["type", "series", "grid", "origin", "step", "bins", "labels"];
+    const DISPLAY: &[&str] = &["xLabel", "yLabel", "zLabel", "showGrid", "showLegend"];
+    let mut next = HashMap::new();
+    let mut old = HashMap::new();
+    collect(nodes, &mut next);
+    collect(previous, &mut old);
+
+    // Parse every changed chart before altering the active charts. Invalid updates
+    // leave all of the last valid plots, including their interaction state, intact.
+    let mut replacements = Vec::new();
+    for (&id, &props) in &next {
+        let same_data = old
+            .get(id)
+            .is_some_and(|previous| DATA.iter().all(|key| previous.get(key) == props.get(key)));
+        if same_data && DISPLAY.iter().all(|key| old[id].get(key) == props.get(key)) {
+            continue;
+        }
+        replacements.push((id.to_owned(), Chart::parse(props)?, same_data));
+    }
+
+    for (id, mut chart, same_data) in replacements {
+        if same_data {
+            if let (Chart::Advanced(updated), Some(Chart::Advanced(previous))) = (&mut chart, charts.get_mut(&id)) {
+                updated.reuse_view(previous);
+            }
+        }
+        charts.insert(id, chart);
+    }
+    charts.retain(|id, _| next.contains_key(id.as_str()));
+    Ok(())
 }
 
 impl ComponentDocument {

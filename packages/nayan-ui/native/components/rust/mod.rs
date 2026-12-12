@@ -487,7 +487,7 @@ impl ComponentDocument {
         validate(&tree, 0, &mut ids)?;
         #[cfg(feature = "charts")]
         {
-            self.charts = chart::collect(&tree)?;
+            chart::sync(&tree, &self.tree, &mut self.charts)?;
         }
         fn sync_inputs(nodes: &[Node], values: &mut HashMap<String, Value>, platform: &mut HashSet<String>) {
             for node in nodes {
@@ -860,6 +860,16 @@ impl ComponentDocument {
                 delta: Vec2::new(numeric(v, &["x"], 0.) as f32, numeric(v, &["y"], 0.) as f32),
                 modifiers: Modifiers::NONE,
             }),
+            "zoom" => {
+                let scale = numeric(v, &["scale"], 1.);
+                if scale.is_finite() && scale > 0. && scale != 1. {
+                    self.input.push(Event::PointerMoved(Pos2::new(
+                        numeric(v, &["x"], 0.) as f32,
+                        numeric(v, &["y"], 0.) as f32,
+                    )));
+                    self.input.push(Event::Zoom(scale.clamp(0.1, 10.) as f32));
+                }
+            }
             "cancel" => self.touch(3, 0., 0.),
             #[cfg(any(target_arch = "wasm32", test))]
             "submit" => {

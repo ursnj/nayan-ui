@@ -185,9 +185,11 @@ Set the chart type in `config.type` to select the data format and available
 options. Cartesian series use numeric `[x, y]` points. Specialized charts accept the
 data their geometry needs, such as `[x, open, high, low, close]` rows for
 candlesticks or an `x` and `y` grid with row-major `z` values for a 3D surface.
-Each series can override its theme color with a theme token or a CSS color.
-Use `height` or shared style utilities to resize the chart. Supply an
-`accessibilityLabel` that summarizes the data.
+Charts follow the active `NTheme` palette and fill the available width when
+`width` is unset. Set `height` to fit the surface. Each series can use a
+semantic theme token such as `accent` or `success`, or a CSS color.
+Use `config.showGrid` and `config.showLegend` to control those features where
+the chart supports them. Supply an `accessibilityLabel` that summarizes the data.
 
 [Chart reference](https://www.nayanui.com/charts)
 

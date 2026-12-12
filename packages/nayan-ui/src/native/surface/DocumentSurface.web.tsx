@@ -80,7 +80,11 @@ function DocumentSurfaceView<Change>({
           b = points[1]!;
         const distance = Math.hypot(a.x - b.x, a.y - b.y);
         const center = [(a.x + b.x) / 2, (a.y + b.y) / 2];
-        if (oldDistance > 0) drawing.transform(center[0]! - oldCenter[0]!, center[1]! - oldCenter[1]!, distance / oldDistance);
+        if (oldDistance > 0) {
+          const scale = distance / oldDistance;
+          if (drawing.zoom) drawing.zoom(scale, center[0]!, center[1]!);
+          else drawing.transform(center[0]! - oldCenter[0]!, center[1]! - oldCenter[1]!, scale);
+        }
         oldDistance = distance;
         oldCenter = center;
       } else drawing.transform(p.x - previous.x, p.y - previous.y);

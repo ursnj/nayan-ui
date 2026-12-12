@@ -257,6 +257,10 @@ export class ComponentDocument implements DocumentSurface<ComponentSurfaceChange
     this.dispatch({ action: 'scroll', x, y });
   }
 
+  zoom(scale: number, x: number, y: number) {
+    this.dispatch({ action: 'zoom', scale, x, y });
+  }
+
   pointer(x: number, y: number) {
     this.dispatch({ action: 'pointer', x, y });
   }
