@@ -112,7 +112,8 @@ async function loadRecipes(root: string, files: readonly string[]) {
   postcss.parse(compiled.css).walkRules((rule) => {
     if (rule.parent?.type !== 'root') return;
     const first = selectorParser().astSync(rule.selector).first as selectorParser.Container;
-    if (first.nodes.length === 1 && first.first.type === 'class') bodies.set((first.first as selectorParser.ClassName).value, rule.nodes.join(';') + ';');
+    const child = first.first as selectorParser.Node;
+    if (first.nodes.length === 1 && child.type === 'class') bodies.set((child as selectorParser.ClassName).value, rule.nodes.join(';') + ';');
   });
   const body = (utilities: string) =>
     tokens(utilities)
