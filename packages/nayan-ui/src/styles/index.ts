@@ -170,8 +170,8 @@ export async function buildStyles(options: EngineStylesOptions) {
   const rules: unknown[] = [];
   function selector(value: string): CompiledSelector[] {
     const result: CompiledSelector[] = [];
-    selectorParser((selectors) => {
-      selectors.each((sel) => {
+    selectorParser((selectors: any) => {
+      selectors.each((sel: any) => {
         const parts: SelectorPart[] = [];
         let current: SelectorPart = { tests: [], relation: ' ' };
         const flush = () => {
@@ -180,7 +180,7 @@ export async function buildStyles(options: EngineStylesOptions) {
             current = { tests: [], relation: ' ' };
           }
         };
-        sel.each((token) => {
+        sel.each((token: any) => {
           if (token.type === 'combinator') {
             flush();
             current.relation = token.value.trim() || ' ';
@@ -201,10 +201,10 @@ export async function buildStyles(options: EngineStylesOptions) {
               return;
             }
             if (token.value === ':where' || token.value === ':is' || token.value === ':not') {
-              current.tests.push([token.value.slice(1) as 'where' | 'is' | 'not', token.nodes?.flatMap((n) => selector(n.toString())) ?? []]);
+              current.tests.push([token.value.slice(1) as 'where' | 'is' | 'not', token.nodes?.flatMap((n: any) => selector(n.toString())) ?? []]);
               return;
             }
-            current.tests.push(['pseudo', token.value.slice(1), token.nodes?.map((n) => n.toString()).join('') || '']);
+            current.tests.push(['pseudo', token.value.slice(1), token.nodes?.map((n: any) => n.toString()).join('') || '']);
           }
         });
         flush();
