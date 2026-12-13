@@ -2,7 +2,7 @@
 
 import { PREVIEW_STACK, PREVIEW_BUTTON, PREVIEW_FIELD } from '@/design/system';
 import { useEffect, useId, useRef, useState } from 'react';
-import { NBadge, NButton, NCard, NCheck, NChip, NDatePicker, NInput, NLink, NList, NMenuItem, NPress, NText, NView } from 'nayan-ui/components';
+import { NBadge, NButton, NCard, NCheck, NDatePicker, NInput, NLink, NList, NMenuItem, NPress, NText, NView } from 'nayan-ui/components';
 import { componentSource } from '@/services/ui/component-examples';
 import { avatarInitialsClass, breadcrumbOverview, element, sample } from './ControlScenarios';
 import SwitchRows, { switchSource } from './SwitchRows';
@@ -182,7 +182,7 @@ function TagGroup() {
       <NView className={row}>
         {tags.map((label) => (
           <NPress key={label} accessibilityLabel={`Remove ${label}`} onPress={() => setTags(tags.filter((tag) => tag !== label))}>
-            <NChip className="rounded-full bg-default px-3 py-2">{label} ×</NChip>
+            <NBadge variant="secondary" className="rounded-full bg-default px-3 py-2">{label} ×</NBadge>
           </NPress>
         ))}
       </NView>
@@ -409,12 +409,12 @@ export default function Example() {
   'tag-group': {
     render: <TagGroup />,
     source: componentSource(
-      'NButton, NChip, NPress',
+      'NBadge, NButton, NPress',
       `<NView className="${row}">
             {tags.map((label) => (
               <NPress key={label} accessibilityLabel={\`Remove \${label}\`}
                 onPress={() => setTags(tags.filter((tag) => tag !== label))}>
-                <NChip className="rounded-full bg-default px-3 py-2">{label} ×</NChip>
+                <NBadge variant="secondary" className="rounded-full bg-default px-3 py-2">{label} ×</NBadge>
               </NPress>
             ))}
           </NView>

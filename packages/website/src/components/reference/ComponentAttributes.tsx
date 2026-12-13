@@ -13,7 +13,7 @@ type Symbol = keyof typeof reference.components;
 type Api = (typeof reference.components)[Symbol];
 const nativeApis: Partial<Record<Symbol, Api>> = reference.native;
 
-function AttributeTable({ rows, label, showPresence = false }: { rows: number[]; label: string; showPresence?: boolean }) {
+export function AttributeTable({ rows, label, showPresence = false }: { rows: readonly number[]; label: string; showPresence?: boolean }) {
   return (
     <NView tag="div" className="overflow-x-auto rounded-xl border border-default bg-surface">
       <NView tag="table" className="w-full text-left text-sm">

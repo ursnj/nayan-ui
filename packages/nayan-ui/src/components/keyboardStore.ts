@@ -11,6 +11,7 @@ export interface KeyboardState {
 interface FieldGroup {
   ids: readonly string[];
   focus: (id: string) => void;
+  dismiss?: (requestedId?: string) => void;
 }
 export const idleKeyboard: KeyboardState = /* @__PURE__ */ Object.freeze({
   visible: false,
@@ -24,7 +25,14 @@ export class KeyboardStore {
   private active: { group: symbol; id: string } | null = null;
   private state = idleKeyboard;
   private listeners = new Set<() => void>();
+  private dismissHost?: () => void;
   constructor(private dismissNative: () => void) {}
+  registerDismiss(dismiss: () => void) {
+    this.dismissHost = dismiss;
+    return () => {
+      if (this.dismissHost === dismiss) this.dismissHost = undefined;
+    };
+  }
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => {
@@ -50,8 +58,8 @@ export class KeyboardStore {
     this.state = next;
     for (const listener of this.listeners) listener();
   }
-  register(group: symbol, focus: FieldGroup['focus']) {
-    this.groups.set(group, { ids: [], focus });
+  register(group: symbol, focus: FieldGroup['focus'], dismiss?: FieldGroup['dismiss']) {
+    this.groups.set(group, { ids: [], focus, dismiss });
     return () => {
       this.groups.delete(group);
       if (this.active?.group === group) {
@@ -65,8 +73,8 @@ export class KeyboardStore {
     if (!entry) return;
     entry.ids = ids;
     if (this.active?.group === group && !ids.includes(this.active.id)) {
-      this.active = null;
-      this.dismissNative();
+      this.dismiss();
+      return;
     }
     this.publish();
   }
@@ -105,8 +113,13 @@ export class KeyboardStore {
     return true;
   };
   dismiss = () => {
+    const requested = this.active;
     this.active = null;
+    for (const [group, fields] of this.groups) {
+      fields.dismiss?.(requested?.group === group ? requested.id : undefined);
+    }
     this.publish();
-    this.dismissNative();
+    if (this.dismissHost) this.dismissHost();
+    else this.dismissNative();
   };
 }

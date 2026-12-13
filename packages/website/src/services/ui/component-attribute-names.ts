@@ -29,11 +29,11 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
     'children', 'value', 'defaultValue', 'onValueChange', 'orientation', 'autoPlay',
     'interval', 'showIndicators', 'indicatorPlacement', 'className'
   ],
+  NChart: ['data', 'config', 'width', 'height', 'className', 'style', 'id', 'testID', 'accessibilityLabel'],
   NCheck: [
     'id', 'className', 'labelClassName', 'disabled', 'checked', 'defaultChecked',
     'onChange', 'children', 'required', 'label'
   ],
-  NChip: ['children', 'size', 'color', 'variant', 'className'],
   NCode: ['code', 'children', 'className'],
   NConfirm: [
     'isOpen', 'description', 'title', 'className', 'titleClassName', 'descriptionClassName',
@@ -68,11 +68,11 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
   NLink: ['href', 'children', 'className', 'target', 'rel'],
   NLinkify: ['children', 'className', 'linkStyle', 'onPress', 'text'],
   NList: [
-    'data', 'renderItem', 'keyExtractor', 'height', 'itemSize', 'estimatedItemSize',
+    'data', 'renderItem', 'keyExtractor', 'width', 'height', 'itemSize', 'estimatedItemSize',
     'numColumns', 'onEndReached', 'onEndReachedThreshold', 'ListEmptyComponent', 'onRefresh', 'refreshing',
     'className'
   ],
-  NLoading: ['className', 'accessibilityLabel', 'size', 'color', 'label', 'animating'],
+  NLoading: ['className', 'accessibilityLabel', 'fill', 'width', 'height', 'size', 'color', 'label', 'animating'],
   NMarkdown: ['source', 'children', 'document', 'blockSpacing', 'styles', 'classNames', 'className'],
   NMenuItem: ['title', 'children', 'separator', 'className', 'disabled', 'id', 'onAction'],
   NNumberField: [
@@ -146,6 +146,7 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
     'children', 'className', 'style', 'fillViewport', 'viewportStyle', 'surface', 'active', 'keyboard',
     'safeArea', 'showsVerticalScrollIndicator', 'background', 'onContentSizeChange', 'onError'
   ],
+  NPageBackgroundProvider: ['value', 'children'],
   useNSystemBars: ['options', 'navigation'],
   NToggleButton: [
     'children', 'isSelected', 'defaultSelected', 'disabled', 'variant', 'size',
@@ -159,7 +160,16 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
   ]
 };
 
-export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<string, { details?: string; defaultValue?: string }>>> = {
+type AttributeNote = { type?: string; details?: string; defaultValue?: string };
+
+export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<string, AttributeNote>>> = {
+  NPageBackgroundProvider: {
+    value: { details: 'A color string or background recipe for descendant page surfaces.' }
+  },
+  NChart: {
+    data: { type: 'NChartData', details: 'Required with config. The chart type determines the series or grid format.' },
+    config: { type: 'NChartConfig', details: 'Required with data. Set type to select the chart and its available options.' }
+  },
   useNSystemBars: {
     options: { details: 'Set the system bar appearance or pass false to restore the surrounding theme settings.' },
     navigation: { details: 'Limit the override to the focused screen using a React Navigation-compatible focus source.' }
@@ -184,12 +194,7 @@ export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<str
   },
   NBadge: {
     color: { details: 'Use default, accent, success, warning, or danger.', defaultValue: 'default' },
-    variant: { details: 'Use primary, secondary, or soft.', defaultValue: 'soft' },
-    size: { details: 'Use sm, md, or lg.', defaultValue: 'md' }
-  },
-  NChip: {
-    color: { details: 'Use default, accent, success, warning, or danger.', defaultValue: 'default' },
-    variant: { details: 'Use primary, secondary, tertiary, or soft.', defaultValue: 'secondary' },
+    variant: { details: 'Use primary, secondary, tertiary, or soft.', defaultValue: 'soft' },
     size: { details: 'Use sm, md, or lg.', defaultValue: 'md' }
   },
   NInput: {
@@ -197,6 +202,9 @@ export const componentAttributeNotes: Partial<Record<ComponentSymbol, Record<str
     containerClassName: { details: 'Classes for the field container.' },
     helperText: { details: 'A hint shown below the field.' },
     error: { details: 'An error message shown below the field.' }
+  },
+  NLoading: {
+    fill: { defaultValue: 'true' }
   },
   NProgress: {
     value: { details: 'Progress from 0 to 100.', defaultValue: '0' },

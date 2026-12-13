@@ -8,6 +8,29 @@ import { type AnimationViewRef, type SharedValue, useAnimatedStyle, useSharedVal
 const dom = await installReactTestEnvironment();
 afterAll(() => dom.cleanup());
 
+test('browser animation views map native accessibility hiding to aria-hidden', async () => {
+  const container = document.createElement('div');
+  const root = dom.createRoot(container);
+  try {
+    await act(() => root.render(<AnimationView accessibilityElementsHidden />));
+    const view = container.firstElementChild!;
+    expect(view.getAttribute('aria-hidden')).toBe('true');
+    expect(view.hasAttribute('accessibilityelementshidden')).toBe(false);
+
+    await act(() => root.render(<AnimationView importantForAccessibility="no-hide-descendants" />));
+    expect(view.getAttribute('aria-hidden')).toBe('true');
+    expect(view.hasAttribute('importantforaccessibility')).toBe(false);
+
+    await act(() => root.render(<AnimationView accessibilityElementsHidden={false} importantForAccessibility="auto" />));
+    expect(view.hasAttribute('aria-hidden')).toBe(false);
+
+    await act(() => root.render(<AnimationView aria-hidden={false} accessibilityElementsHidden />));
+    expect(view.getAttribute('aria-hidden')).toBe('false');
+  } finally {
+    await act(() => root.unmount());
+  }
+});
+
 test('shared values animate independent browser tracks without React renders', async () => {
   const container = document.createElement('div');
   const root = dom.createRoot(container);

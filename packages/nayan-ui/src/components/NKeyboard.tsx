@@ -3,7 +3,7 @@
 import { type ReactNode, useContext, useState, useSyncExternalStore } from 'react';
 import { dismissKeyboard, KeyboardHost, type KeyboardHostStyle, KeyboardToolbarHost } from './KeyboardHost';
 import { KeyboardStore } from './keyboardStore';
-import { ComponentThemeContext, KeyboardContext } from './theme/contexts';
+import { ComponentThemeContext, KeyboardContext, KeyboardToolbarContext } from './theme/contexts';
 import { ComponentRenderContext } from './ThemeContext';
 
 export interface KeyboardToolbarHostProps {
@@ -71,7 +71,7 @@ function KeyboardRoot({ children, enabled = true, toolbar = true, keyboardVertic
         style={style}
         toolbar={toolbar ? <KeyboardToolbar label={doneLabel} /> : null}
       >
-        {children}
+        <KeyboardToolbarContext.Provider value={enabled && toolbar}>{children}</KeyboardToolbarContext.Provider>
       </KeyboardHost>
     </KeyboardContext.Provider>
   );

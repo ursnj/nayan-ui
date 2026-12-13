@@ -91,6 +91,17 @@ impl Document {
         scale: f32,
     ) -> tf::Size<f32> {
         let item = &self.boxes[index];
+        #[cfg(feature = "charts")]
+        if item.node.kind == "NChart" {
+            let width = match available.width {
+                tf::AvailableSpace::Definite(width) => width.min(240.),
+                _ => 240.,
+            };
+            return tf::Size {
+                width: known.width.unwrap_or(width),
+                height: known.height.unwrap_or(super::super::chart::DEFAULT_HEIGHT),
+            };
+        }
         if matches!(item.node.kind.as_str(), "NPattern" | "NConfetti") {
             return tf::Size {
                 width: known.width.unwrap_or(0.),

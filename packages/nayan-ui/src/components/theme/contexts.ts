@@ -9,6 +9,7 @@ export const ComponentThemeContext = /* @__PURE__ */ createContext<ComponentThem
 export const SystemBarsDepthContext = /* @__PURE__ */ createContext(0);
 export const DrawerContext = /* @__PURE__ */ createContext<NDrawerControls | null>(null);
 export const KeyboardContext = /* @__PURE__ */ createContext<KeyboardStore | null>(null);
+export const KeyboardToolbarContext = /* @__PURE__ */ createContext(false);
 export const PageContext = /* @__PURE__ */ createContext<{ portal(id: string, element: ReactNode): void } | null>(null);
 export const PageContentInsetsContext = /* @__PURE__ */ createContext<{ insets: SafeAreaInsets; edges: SafeAreaEdges } | null>(null);
 export const SafeAreaInsetsContext = /* @__PURE__ */ createContext<SafeAreaInsets | null>(null);
@@ -24,6 +25,7 @@ export const themeContexts = [
   DrawerContext,
   PresentationGestureContext,
   KeyboardContext,
+  KeyboardToolbarContext,
   PageContext,
   PageContentInsetsContext,
   SafeAreaInsetsContext,

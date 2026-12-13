@@ -499,7 +499,7 @@ export async function readAloud(text: string) {
     slug: 'uuid',
     title: 'UUID',
     entry: './uuid',
-    description: 'Generate stable identifiers for local records.',
+    description: 'Prepare the UUID module and generate stable identifiers for records created in React and React Native apps.',
     code: `import { prepareUuid, uuid } from 'nayan-ui/uuid';
 
 export async function createRecord(name: string) {
@@ -517,6 +517,34 @@ export async function createRecord(name: string) {
 export function Clip({ uri }: { uri: string }) {
   return <VideoPlayer source={uri} controls contentFit="contain" style={{ height: 240 }} />;
 }`
+  },
+  {
+    slug: 'charts',
+    title: 'Charts',
+    entry: './charts',
+    description: 'Render themed 2D and 3D charts through the shared Rust and wgpu renderer.',
+    code: `import { NChart, type NChartConfig, type NChartData } from 'nayan-ui/charts';
+import { NTheme } from 'nayan-ui/components';
+
+const data: NChartData<'line'> = [
+  { name: 'Orders', points: [[1, 24], [2, 37], [3, 32], [4, 51]] }
+];
+const config: NChartConfig<'line'> = { type: 'line', xLabel: 'Week', yLabel: 'Orders' };
+
+export function OrdersChart() {
+  return (
+    <NTheme surface={{ style: { height: 300 } }}>
+      <NChart data={data} config={config} accessibilityLabel="Orders rose from 24 to 51 over four weeks" />
+    </NTheme>
+  );
+}`,
+    note: 'Explicit engine feature profiles need charts. The default profile already includes it.',
+    details: [
+      'Charts inherit the active theme. Draw them inside NTheme or ComponentsRoot.',
+      'Set config.type to select the data format and available chart options.'
+    ],
+    guide: '/components/chart',
+    related: [{ label: 'Chart reference', href: '/charts' }]
   },
   {
     slug: 'markdown',
@@ -596,7 +624,7 @@ export function DoneIcon() {
     slug: 'icon-components',
     title: 'Individual Icon Components',
     entry: './icons/components/*',
-    description: 'Import one icon component by its kebab-case name.',
+    description: 'Import a single icon by its kebab-case name. The example renders SparklesIcon with an explicit size and no icon catalog lookup.',
     code: `import { SparklesIcon } from 'nayan-ui/icons/components/sparkles';
 
 export function FeaturedIcon() {

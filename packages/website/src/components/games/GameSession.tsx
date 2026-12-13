@@ -7,13 +7,15 @@ import { createKeyboardInput, type KeyboardInputMode } from "nayan-ui";
 import {
   DEFAULT_GAME_SETTINGS,
   type GAME_IDS,
+  type GameCompletionMetrics,
   type GameSettings,
   loadGameComponent,
 } from "nayan-games/services";
-import { ArrowLeft, BookOpen, Keyboard, Settings } from "@/design/Icons";
+import { ArrowLeft, ArrowUpRight, BookOpen, Download, Keyboard, Settings, Smartphone } from "@/design/Icons";
 import Link from "next/link";
 import { useTheme } from "@/components/helpers/ThemeProvider";
 import { KBD } from "@/design/system";
+import { getGameLevel, recordGameWin } from "@/lib/GameProgress";
 import { shareGameScreenshot } from "@/lib/GameSharing";
 import { resolveSiteGameTheme } from "@/lib/GameTheme";
 import GamePopover from "./GamePopover";
@@ -40,6 +42,11 @@ const DRAG_GAMES = new Set([
   "space-fighter",
 ]);
 const SWIPE_GAMES = new Set(["game-2048", "snake-3d", "pac-man", "maze-runner", "crossy-road"]);
+
+const PLAYTUA_DOWNLOADS = [
+  { store: "App Store", devices: "iPhone and iPad", href: "https://apps.apple.com/US/app/id6753124815" },
+  { store: "Google Play", devices: "Android", href: "https://play.google.com/store/apps/details?id=com.worklage.playtura" },
+];
 
 /** Below this width the toolbar sits above the scoreboard; above it, beside it. */
 const WIDE_LAYOUT = 900;
@@ -71,6 +78,32 @@ const GameSession = memo(function GameSession({
 
   const surface = useRef<HTMLDivElement>(null);
   const [showKeys, setShowKeys] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
+  const [level, setLevel] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const refreshLevel = async () => {
+      const next = await getGameLevel(gameId).catch(() => 1);
+      if (active) setLevel((current) => Math.max(current ?? 1, next));
+    };
+    void refreshLevel();
+    window.addEventListener("focus", refreshLevel);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshLevel);
+    };
+  }, [gameId]);
+
+  const finishGame = useCallback(async ({ status }: GameCompletionMetrics) => {
+    if (status !== "win") return;
+    try {
+      const next = await recordGameWin(gameId);
+      setLevel((current) => Math.max(current ?? 1, next));
+    } catch {
+      setLevel((current) => (current ?? 1) + 1);
+    }
+  }, [gameId]);
 
   // Share a screenshot of the game, as Playtua's web player does: from the HUD's share button and the
   // game-over card. The game pauses once the frame is captured, until the share sheet closes.
@@ -98,7 +131,7 @@ const GameSession = memo(function GameSession({
     return () => window.clearTimeout(timer);
   }, [shareStatus]);
 
-  const paused = panelOpen || showKeys || sharePaused;
+  const paused = panelOpen || showDownload || showKeys || sharePaused;
   const settingsOpen = settings.isVisible;
 
   const focusSurface = useCallback(() => {
@@ -180,10 +213,11 @@ const GameSession = memo(function GameSession({
 
   return (
     <NView tag="div" className="relative flex h-full w-full overflow-hidden">
+      {/* The packaged loader needs a full-height, transparent surface inside its web animation wrapper. */}
       <NView tag="div"
         ref={surface}
         tabIndex={0}
-        className="nyn-game-surface [&_[data-engine-keyboard-cursor]]:invisible [touch-action:none] [-webkit-user-select:none] [user-select:none] [-webkit-tap-highlight-color:transparent] relative flex h-full w-full overflow-hidden outline-none"
+        className="nyn-game-surface [&_[data-testid=game-loading]]:h-full [&_[data-testid=game-loading]]:bg-transparent! [&_[data-engine-keyboard-cursor]]:invisible [touch-action:none] [-webkit-user-select:none] [user-select:none] [-webkit-tap-highlight-color:transparent] relative flex h-full w-full overflow-hidden outline-none"
         aria-label={`${title} game`}
       >
         {Game ? (
@@ -194,6 +228,7 @@ const GameSession = memo(function GameSession({
               paused,
               theme: settings.theme ?? siteTheme,
             }}
+            onEndGame={finishGame}
             onSettingsChange={changeSettings}
             onShare={shareGame}
             onShareScreenshot={shareGame}
@@ -207,22 +242,35 @@ const GameSession = memo(function GameSession({
 
       <NView tag="div"
         ref={toolbar}
-        className="pointer-events-none absolute inset-x-0 z-10 flex h-11 items-center justify-between min-[900px]:h-[68px]"
+        className="pointer-events-none absolute inset-x-0 z-10 flex h-11 items-center justify-between gap-1.5 max-[360px]:h-[60px] sm:gap-3 min-[900px]:h-[68px]"
         style={{
           top: 15,
           paddingLeft: "max(16px, env(safe-area-inset-left))",
           paddingRight: "max(16px, env(safe-area-inset-right))",
         }}
       >
-        <Link
-          href="/games"
-          aria-label="All games"
-          title="All games"
-          className={GAME_TOOLBAR_BUTTON}
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-        </Link>
-        <NView tag="div" className="flex items-center gap-2">
+        <NView tag="div" className="flex min-w-0 items-center gap-1.5 sm:gap-3 min-[900px]:max-w-[calc(50vw-17rem)]">
+          <Link
+            href="/games"
+            aria-label="All games"
+            title="All games"
+            className={GAME_TOOLBAR_BUTTON}
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+          </Link>
+          <NView tag="div"
+            className="pointer-events-auto min-w-0 [text-shadow:0_1px_6px_var(--background)]"
+            title={level === null ? title : `${title}, Level ${level}`}
+          >
+            <NText tag="span" className="line-clamp-2 wrap-anywhere text-[13px] leading-[14px] font-semibold text-foreground max-[360px]:line-clamp-3 sm:text-base sm:leading-tight">
+              {title}
+            </NText>
+            <NText tag="span" className="block min-h-3.5 truncate text-[11px] leading-tight font-semibold text-muted sm:text-xs" aria-live="polite">
+              {level === null ? "" : `Level ${level}`}
+            </NText>
+          </NView>
+        </NView>
+        <NView tag="div" className="flex shrink-0 items-center gap-1 sm:gap-2">
           <NView tag="button"
             type="button"
             onClick={onShowInfo}
@@ -234,6 +282,32 @@ const GameSession = memo(function GameSession({
           >
             <BookOpen size={20} aria-hidden="true" />
           </NView>
+          <GamePopover
+            title="Download Playtua"
+            icon={<Download size={20} aria-hidden="true" />}
+            onOpenChange={setShowDownload}
+          >
+            <NText tag="p">Play offline with the Playtua app.</NText>
+            <NView tag="ul" className="mt-3 grid gap-2">
+              {PLAYTUA_DOWNLOADS.map(({ store, devices, href }) => (
+                <NView tag="li" key={store}>
+                  <Link
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-foreground transition-colors hover:border-accent/40 hover:bg-surface-secondary"
+                  >
+                    <Smartphone size={18} aria-hidden="true" className="shrink-0 text-accent" />
+                    <NText tag="span" className="min-w-0 flex-1">
+                      <NText tag="span" className="block font-semibold">{store}</NText>
+                      <NText tag="span" className="block text-xs text-muted">{devices}</NText>
+                    </NText>
+                    <ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+                  </Link>
+                </NView>
+              ))}
+            </NView>
+          </GamePopover>
           <GamePopover
             title="Keyboard controls"
             icon={<Keyboard size={20} aria-hidden="true" />}

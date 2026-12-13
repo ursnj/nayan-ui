@@ -7,6 +7,8 @@ export interface DocumentSurface<Change> {
   input(phase: 0 | 1 | 2 | 3, x: number, y: number, pressure?: number): unknown;
   cancel(): unknown;
   transform(dx: number, dy: number, scale?: number): unknown;
+  /** Zoom an interactive component around a point in surface coordinates. */
+  zoom?(scale: number, x: number, y: number): void;
   /** Restore UI hover targeting before a batched wheel event, including after pointer release. */
   pointer?(x: number, y: number): void;
   invalidateView(): unknown;

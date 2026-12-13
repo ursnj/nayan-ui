@@ -28,13 +28,18 @@ public final class EngineKeyboardView extends ReactViewGroup implements ViewTree
   private int reportedInset = -1;
   private int reportedHeight = -1;
   private int reportedViewportHeight = -1;
+  private boolean reportedAnimating;
+  private boolean reportedToolbarVisible;
+  private int dismissRequest;
+  private int navigationInset;
   private int fullWindowBottom;
   private int windowWidth;
 
   public EngineKeyboardView(ReactContext context) {
     super(context);
     ViewCompat.setOnApplyWindowInsetsListener(this, (view, insets) -> {
-      target = insets.getInsets(IME).bottom;
+      target = insets.isVisible(IME) ? insets.getInsets(IME).bottom : 0;
+      navigationInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
       if (animations.isEmpty()) current = target;
       return insets;
     });
@@ -50,7 +55,10 @@ public final class EngineKeyboardView extends ReactViewGroup implements ViewTree
         return insets;
       }
       @Override public void onEnd(@NonNull WindowInsetsAnimationCompat animation) {
-        if (animations.remove(animation) && animations.isEmpty()) current = target;
+        if (animations.remove(animation) && animations.isEmpty()) {
+          current = target;
+          invalidate();
+        }
       }
     });
   }
@@ -63,6 +71,17 @@ public final class EngineKeyboardView extends ReactViewGroup implements ViewTree
   void setKeyboardOffset(float offset) {
     keyboardOffset = Float.isFinite(offset) ? offset : -1;
     invalidate();
+  }
+
+  void setKeyboardDismissRequest(int request) {
+    if (request == dismissRequest) return;
+    dismissRequest = request;
+    if (request <= 0) return;
+    View editor = findFocus();
+    if (editor == null) return;
+    var insetsController = ViewCompat.getWindowInsetsController(editor);
+    if (insetsController != null) insetsController.hide(IME);
+    editor.clearFocus();
   }
 
   @Override protected void onAttachedToWindow() {
@@ -110,16 +129,22 @@ public final class EngineKeyboardView extends ReactViewGroup implements ViewTree
     positionDock(overlap(current));
     int inset = overlap(target);
     int height = keyboardEnabled ? target : 0;
-    if (inset == reportedInset && height == reportedHeight && viewportHeight == reportedViewportHeight) return true;
+    boolean animating = keyboardEnabled && !animations.isEmpty();
+    float density = getResources().getDisplayMetrics().density;
+    // Use the visible IME as well as its destination. Suggestions can occupy an inset
+    // even while a hardware keyboard is doing the typing.
+    boolean toolbarVisible = Math.min(height, current) - navigationInset >= 80 * density;
+    if (inset == reportedInset && height == reportedHeight && viewportHeight == reportedViewportHeight && animating == reportedAnimating && toolbarVisible == reportedToolbarVisible) return true;
     ReactContext context = (ReactContext) getContext();
     var dispatcher = UIManagerHelper.getEventDispatcherForReactTag(context, getId());
     if (dispatcher != null) {
       reportedInset = inset;
       reportedHeight = height;
       reportedViewportHeight = viewportHeight;
-      float density = getResources().getDisplayMetrics().density;
+      reportedAnimating = animating;
+      reportedToolbarVisible = toolbarVisible;
       double duration = animations.stream().mapToLong(WindowInsetsAnimationCompat::getDurationMillis).max().orElse(0);
-      dispatcher.dispatchEvent(new KeyboardFrame(UIManagerHelper.getSurfaceId(this), getId(), inset / density, height / density, viewportHeight / density, Math.max(0, duration)));
+      dispatcher.dispatchEvent(new KeyboardFrame(UIManagerHelper.getSurfaceId(this), getId(), inset / density, height / density, viewportHeight / density, Math.max(0, duration), animating, toolbarVisible));
     }
     return true;
   }
@@ -129,12 +154,16 @@ public final class EngineKeyboardView extends ReactViewGroup implements ViewTree
     private final double height;
     private final double viewportHeight;
     private final double duration;
-    KeyboardFrame(int surface, int view, double inset, double height, double viewportHeight, double duration) {
+    private final boolean animating;
+    private final boolean toolbarVisible;
+    KeyboardFrame(int surface, int view, double inset, double height, double viewportHeight, double duration, boolean animating, boolean toolbarVisible) {
       super(surface, view);
       this.inset = inset;
       this.height = height;
       this.viewportHeight = viewportHeight;
       this.duration = duration;
+      this.animating = animating;
+      this.toolbarVisible = toolbarVisible;
     }
     @Override public String getEventName() { return "topKeyboardFrame"; }
     @Override protected WritableMap getEventData() {
@@ -143,6 +172,8 @@ public final class EngineKeyboardView extends ReactViewGroup implements ViewTree
       data.putDouble("height", height);
       data.putDouble("viewportHeight", viewportHeight);
       data.putDouble("duration", duration);
+      data.putBoolean("animating", animating);
+      data.putBoolean("toolbarVisible", toolbarVisible);
       return data;
     }
   }

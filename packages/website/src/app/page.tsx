@@ -2,10 +2,10 @@ import JsonLd from '@/components/helpers/JsonLd';
 import Home from '@/components/home/Home';
 import { PRODUCTS } from '@/components/home/Showcase';
 import { TOOL_COUNT } from '@/services/Counts';
-import { SITE_URL, buildPageMetadata } from '@/services/seo';
+import { SITE_NAME, SITE_URL, buildPageMetadata, platformPageTitle } from '@/services/seo';
 
 export const metadata = buildPageMetadata({
-  title: 'Nayan UI for React and React Native',
+  title: platformPageTitle(SITE_NAME),
   description: `Build UI and 3D games for web, iOS and Android. Explore shared modules, try live components, play 50+ games and browse ${TOOL_COUNT} developer guides.`,
   path: '/',
   keywords:

@@ -5,6 +5,129 @@
     <loc>https://www.nayanui.com</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/area</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/band</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/bar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/bar-3d</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/box-plot</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/bubble</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/candlestick</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/contour</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/density-heatmap</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/density-histogram</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/donut</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/dot-plot</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/ecdf</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/error-bar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/gauge</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/heatmap</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/histogram</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/horizontal-bar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/line</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/line-3d</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/lollipop</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/lorenz</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/percent-stacked-bar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/pie</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/polar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/quiver</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/radar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/range-bar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/rug</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/scatter</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/scatter-3d</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/smith</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/spline</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/stacked-area</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/stacked-bar</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/step</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/surface-3d</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/violin</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/waterfall</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/charts/wireframe-3d</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/components</loc>
   </url>
   <url>
@@ -38,10 +161,10 @@
     <loc>https://www.nayanui.com/components/carousel</loc>
   </url>
   <url>
-    <loc>https://www.nayanui.com/components/checkbox</loc>
+    <loc>https://www.nayanui.com/components/chart</loc>
   </url>
   <url>
-    <loc>https://www.nayanui.com/components/chip</loc>
+    <loc>https://www.nayanui.com/components/checkbox</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/components/code</loc>
@@ -117,6 +240,9 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/components/page</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/components/page-background-provider</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/components/pattern</loc>
@@ -291,12 +417,6 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/procedural-worlds</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/game-engine/react</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/game-engine/react-native</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/recipes</loc>
@@ -530,6 +650,9 @@
     <loc>https://www.nayanui.com/modules/capture</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/modules/charts</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/modules/clipboard</loc>
   </url>
   <url>
@@ -633,12 +756,6 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/playground</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/react</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/react-native</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/react-native/accordion</loc>
@@ -750,9 +867,6 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/react/checkbox-group</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/react/chip</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/react/components</loc>
@@ -887,37 +1001,160 @@
     <loc>https://www.nayanui.com/tags</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/3d-browser-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/3d-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/accessible-interfaces</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/action-games</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/actions</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/actions-and-selection</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/arcade-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/area-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/bar-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/board-and-card-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/browser-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/browser-video-editing</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/classic-browser-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/comparison-charts</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/data-storage</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/data-visualization</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/date-and-time-controls</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/developer-documentation</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/device-services</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/distribution-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/engine-runtime-setup</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/feedback</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/field-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/file-and-document-workflows</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/financial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/form-inputs</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/form-validation</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/forms</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/frequency-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/game-animation-and-effects</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/game-code-examples</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/game-development</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/game-engine-guides</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/game-engine-setup</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/game-physics-and-input</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/game-rendering</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/gridded-data-charts</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/icon-libraries</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/identity-and-permissions</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/images</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/interactive-surfaces</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/keyboard-and-focus</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/layout-and-safe-areas</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/layouts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/line-charts</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/lists-and-scrolling</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/loading-and-empty-states</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/matching-and-merging-games</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/media</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/media-capture</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/media-export-and-sharing</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/media-playback</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/motion</loc>
@@ -926,16 +1163,187 @@
     <loc>https://www.nayanui.com/tags/navigation</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/nayan-games-integration</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/offline-app-data</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/overlays</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/part-to-whole-charts</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tags/platform-integration</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/procedural-game-content</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/puzzle-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/racing-and-runner-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/radial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-3d-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-area-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-bar-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-comparison-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-components</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-distribution-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-field-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-financial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-frequency-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-gridded-data-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-line-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-modules</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-3d-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-area-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-bar-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-comparison-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-components</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-distribution-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-field-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-financial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-frequency-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-gridded-data-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-line-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-modules</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-part-to-whole-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-radial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-scatter-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-time-series-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-native-uncertainty-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-part-to-whole-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-radial-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-scatter-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-time-series-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/react-uncertainty-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/reflex-and-timing-games</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/rendering-and-styling</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/responsive-layout</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/scatter-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/screen-navigation</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/selection-controls</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/strategy-games</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/text-content</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/tags/theme-and-styling</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/time-series-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/typography-and-graphics</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/uncertainty-charts</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/video-and-audio-editing</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/virtualized-content</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/tags/visual-design</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/tags/word-and-number-games</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/tools</loc>

@@ -301,9 +301,9 @@ export const legacyScenarios = {
   'tag-group': sample(
     'Read-only topic tags',
     e('NView', row, [
-      e('NChip', { className: 'rounded-full bg-accent/15 px-3 py-1 text-sm' }, 'Design'),
-      e('NChip', { className: 'rounded-full bg-default px-3 py-1 text-sm' }, 'Accessibility'),
-      e('NChip', { className: 'rounded-full bg-default px-3 py-1 text-sm' }, 'Release notes')
+      e('NBadge', { variant: 'secondary', className: 'rounded-full bg-accent/15 px-3 py-1 text-sm' }, 'Design'),
+      e('NBadge', { variant: 'secondary', className: 'rounded-full bg-default px-3 py-1 text-sm' }, 'Accessibility'),
+      e('NBadge', { variant: 'secondary', className: 'rounded-full bg-default px-3 py-1 text-sm' }, 'Release notes')
     ])
   ),
   'time-field': browser(

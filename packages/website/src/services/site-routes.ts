@@ -1,5 +1,9 @@
 export const canonicalPageAliases = {
   '/game-engine/playground': '/playground',
+  '/game-engine/react': '/react/installation',
+  '/game-engine/react-native': '/react-native/installation',
+  '/react': '/react/components',
+  '/react-native': '/react-native/components',
   '/react/tags': '/tags',
   '/react-native/tags': '/tags'
 } as const;
@@ -44,4 +48,9 @@ export function resolvePagePath(pathname: string): string {
   if (page) return page.destination;
   const section = sectionAliases.find(({ source }) => path === source || path.startsWith(`${source}/`));
   return section ? section.destination + path.slice(section.source.length) : path;
+}
+
+export function canonicalPagePath(pathname: string): string {
+  const path = resolvePagePath(pathname);
+  return canonicalPageAliases[path as keyof typeof canonicalPageAliases] ?? path;
 }

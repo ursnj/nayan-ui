@@ -6,6 +6,7 @@ const values = { react: React, 'react/jsx-runtime': jsx, 'nayan-ui/components': 
 const loaders = {
   'nayan-ui': () => import('nayan-ui'),
   'nayan-ui/animations': () => import('nayan-ui/animations'),
+  'nayan-ui/charts': () => import('nayan-ui/charts'),
   'nayan-ui/drawing': () => import('nayan-ui/drawing'),
   'nayan-ui/games': () => import('nayan-ui/games'),
   'nayan-ui/icons/catalog': () => import('nayan-ui/icons/catalog'),

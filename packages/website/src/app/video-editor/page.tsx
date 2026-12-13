@@ -1,14 +1,17 @@
 import JsonLd from "@/components/helpers/JsonLd";
-import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata } from "@/services/seo";
+import { SITE_URL, VIDEO_EDITOR_NAME, buildBreadcrumbSchema, buildPageMetadata, platformPageTitle } from "@/services/seo";
 import VideoEditor from "@/components/video-editor/NayanVideoEditor";
 import { FAQS, STEPS } from "@/components/video-editor/content";
+import { tagsForReference } from "@/services/ui/reference-tags";
 export const metadata = buildPageMetadata({
-  title: "Free Online Nayan Video Editor — No Upload, No Watermark",
+  title: platformPageTitle(VIDEO_EDITOR_NAME, "the Web"),
   description:
     "Edit video free in your browser. Multi-track timeline, green screen, colour grading, transitions and titles. Exports MP4 up to 4K. Nothing is uploaded — no account, no watermark.",
   path: "/video-editor",
-  keywords:
-    "free online video editor, browser video editor, video editor no upload, video editor no watermark, video editor no sign up, offline video editor, 4k video editor, green screen online, vertical video editor, reels editor, shorts editor, tiktok video editor, open source video editor, nayan ui video editor",
+  keywords: [
+    "free online video editor, video editor no upload, video editor no watermark, offline video editor, reels editor, shorts editor, tiktok video editor, open source video editor",
+    ...tagsForReference("/video-editor").map(({ text }) => text)
+  ].join(", "),
   ogType: "website",
 });
 
@@ -17,11 +20,12 @@ const PAGE_URL = `${SITE_URL}/video-editor`;
 const schemas = [
   buildBreadcrumbSchema([
     { name: "Home", url: SITE_URL },
-    { name: "Nayan Video Editor", url: PAGE_URL },
+    { name: VIDEO_EDITOR_NAME, url: PAGE_URL },
   ]),
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
+    "@id": `${PAGE_URL}#software`,
     name: "Nayan Video Editor",
     // The name it shipped under, kept so searches for it still land here.
     alternateName: ["Nayan Editor", "Nayan UI Free Online Nayan Video Editor"],

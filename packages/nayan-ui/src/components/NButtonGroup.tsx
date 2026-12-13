@@ -31,8 +31,8 @@ export interface NButtonGroupProps<T = string> extends Omit<ComponentControlProp
 
 const sizes = {
   sm: { padding: 'px-2 py-1.5', text: 'text-xs' },
-  md: { padding: 'px-3 py-2.5', text: 'text-sm' },
-  lg: { padding: 'px-4 py-3', text: 'text-base' }
+  md: { padding: 'px-2 py-2', text: 'text-sm' },
+  lg: { padding: 'px-3 py-2.5', text: 'text-base' }
 };
 
 function option(item: unknown): item is ComponentOption {
@@ -82,13 +82,13 @@ export function NButtonGroup<T = string>({
 
   if (!choices.length) return null;
   return (
-    <NView className="w-full gap-2">
+    <NView className="min-w-0 w-full gap-2">
       {label && <NText className={`text-sm font-medium ${labelClassName ?? ''}`}>{label}</NText>}
       <NView
         {...props}
         role="group"
         accessibilityLabel={accessibilityLabel ?? props['aria-label'] ?? ariaLabel ?? label ?? 'Options'}
-        className={`flex min-w-0 flex-row items-stretch gap-0 rounded-full bg-default ${className}`}
+        className={`flex w-full min-w-0 flex-row items-stretch gap-0 rounded-full border border-default bg-surface-secondary ${className}`}
       >
         {choices.map((item, index) => {
           const entry = option(item) ? item : undefined;
@@ -99,6 +99,8 @@ export function NButtonGroup<T = string>({
           const first = index === 0;
           const last = index === choices.length - 1;
           const edge = `${first ? 'rounded-l-full' : ''} ${last ? 'rounded-r-full' : ''}`;
+          const background = active ? (inactive ? 'bg-accent/15' : 'bg-accent') : inactive ? '' : 'hover:bg-default';
+          const foreground = inactive ? 'text-muted' : active ? 'text-accent-foreground' : 'text-surface-secondary-foreground';
           const content = renderButton ? renderButton(item, active, index) : renderItem ? renderItem(item, index) : (entry?.label ?? String(item));
 
           return (
@@ -108,14 +110,14 @@ export function NButtonGroup<T = string>({
               disabled={inactive}
               aria-pressed={active}
               accessibilityState={{ selected: active, disabled: inactive }}
-              className={`flex min-w-0 flex-1 flex-row items-center justify-center rounded-none ${edge} ${scale.padding} ${scale.text} font-medium disabled:opacity-50 ${active ? 'bg-accent/15 text-accent' : 'text-foreground hover:bg-surface-secondary'} ${buttonClassName}`}
+              className={`flex min-w-0 flex-1 flex-row items-center justify-center rounded-none ${edge} ${scale.padding} ${scale.text} font-medium ${background} ${foreground} ${buttonClassName}`}
               onPress={() => {
                 if (controlled === undefined) setUncontrolled(() => selection);
                 (onChange ?? onValueChange)?.(selection);
               }}
             >
               {typeof content === 'string' || typeof content === 'number' ? (
-                <NText className={`text-center font-medium ${scale.text}`}>{content}</NText>
+                <NText className={`min-w-0 text-center font-medium ${scale.text}`}>{content}</NText>
               ) : (
                 content
               )}

@@ -111,8 +111,9 @@ async function loadRecipes(root: string, files: readonly string[]) {
   const bodies = new Map<string, string>();
   postcss.parse(compiled.css).walkRules((rule) => {
     if (rule.parent?.type !== 'root') return;
-    const first = selectorParser().astSync(rule.selector).first;
-    if (first.nodes.length === 1 && first.first.type === 'class') bodies.set(first.first.value, rule.nodes.join(';') + ';');
+    const first: { nodes: { type: string; value: string }[] } = selectorParser().astSync(rule.selector).first as any;
+    const child = first.nodes[0];
+    if (first.nodes.length === 1 && child?.type === 'class') bodies.set(child.value, rule.nodes.join(';') + ';');
   });
   const body = (utilities: string) =>
     tokens(utilities)
@@ -169,8 +170,8 @@ export async function buildStyles(options: EngineStylesOptions) {
   const rules: unknown[] = [];
   function selector(value: string): CompiledSelector[] {
     const result: CompiledSelector[] = [];
-    selectorParser((selectors) => {
-      selectors.each((sel) => {
+    selectorParser((selectors: any) => {
+      selectors.each((sel: any) => {
         const parts: SelectorPart[] = [];
         let current: SelectorPart = { tests: [], relation: ' ' };
         const flush = () => {
@@ -179,7 +180,7 @@ export async function buildStyles(options: EngineStylesOptions) {
             current = { tests: [], relation: ' ' };
           }
         };
-        sel.each((token) => {
+        sel.each((token: any) => {
           if (token.type === 'combinator') {
             flush();
             current.relation = token.value.trim() || ' ';

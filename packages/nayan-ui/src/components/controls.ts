@@ -1,5 +1,18 @@
 'use client';
 
+export {
+  NChart,
+  type NChartCandle,
+  type NChartConfig,
+  type NChartData,
+  type NChartDataProps,
+  type NChartPoint,
+  type NChartPoint3D,
+  type NChartProps,
+  type NChartSeries,
+  type NChartType
+} from '../charts';
+
 export type {
   ComponentProps,
   ComponentThemeColor,
@@ -10,7 +23,7 @@ export type {
   ComponentTextChange
 } from './types';
 export { NTheme, type NThemeProps, useNSystemBars, type SystemBarsOptions, type SystemBarsNavigation } from './NTheme';
-export { NPage, type NPageProps } from './NPage';
+export { NPage, type NPageBackground, NPageBackgroundProvider, type NPageProps } from './NPage';
 export type { NThemeContext } from './contextBridge';
 export { useNTheme, type NThemeState } from './useNTheme';
 export type { NThemeFonts } from './theme/fonts';
@@ -38,7 +51,6 @@ export { NNumberField, type NNumberFieldProps } from './NNumberField';
 export { NProgress, type NProgressProps } from './NProgress';
 export { NLoading, type NLoadingProps } from './NLoading';
 export { NDivider, type NDividerProps } from './NDivider';
-export { NChip, type NChipProps } from './NChip';
 export { NBadge, type NBadgeProps } from './NBadge';
 export { NRequired, type NRequiredProps } from './NRequired';
 export { NKbd, type NKbdProps } from './NKbd';

@@ -149,6 +149,55 @@ export function FadeButton() {
 
 [Animations guide](https://www.nayanui.com/modules/animations)
 
+### Charts
+
+Render trend, statistical, financial, radial, and 3D charts inside an engine UI surface.
+Import `NChart` from `nayan-ui/charts` or `nayan-ui/components`.
+
+```tsx
+import { NChart, type NChartConfig, type NChartData } from 'nayan-ui/charts';
+import { NTheme } from 'nayan-ui/components';
+
+const data: NChartData<'bar'> = [
+  { name: 'Revenue', points: [[1, 12], [2, 18], [3, 24]] }
+];
+const config: NChartConfig<'bar'> = {
+  type: 'bar',
+  xLabel: 'Month',
+  yLabel: 'Revenue ($ thousands)'
+};
+
+export function RevenueChart() {
+  return (
+    <NTheme defaultTheme="system" surface={{ style: { height: 300 } }}>
+      <NChart
+        data={data}
+        config={config}
+        className="rounded-xl border border-border bg-surface p-3"
+        accessibilityLabel="Revenue rose from $12,000 in January to $24,000 in March"
+      />
+    </NTheme>
+  );
+}
+```
+
+Set the chart type in `config.type` to select the data format and available
+options. Cartesian series use numeric `[x, y]` points. Specialized charts accept the
+data their geometry needs, such as `[x, open, high, low, close]` rows for
+candlesticks or an `x` and `y` grid with row-major `z` values for a 3D surface.
+Charts follow the active `NTheme` palette and fill the available width when
+`width` is unset. Set `height` to fit the surface. Each series can use a
+semantic theme token such as `accent` or `success`, or a CSS color.
+Use `config.showGrid` and `config.showLegend` to control those features where
+the chart supports them. Supply an `accessibilityLabel` that summarizes the data.
+
+[Chart reference](https://www.nayanui.com/charts)
+
+Charts share the existing engine surface. iOS uses Metal. Android uses Vulkan
+with an OpenGL ES fallback. The browser runs the chart in WebAssembly and uses
+WebGPU or WebGL2. Custom engine builds need the `charts` feature, which includes
+`components`. The default build includes both.
+
 ### Markdown
 
 Render Markdown in an app and parse its optional JSON front matter. Server builds need access to the packaged WASM asset.

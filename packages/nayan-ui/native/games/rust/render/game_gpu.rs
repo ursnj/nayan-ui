@@ -1960,6 +1960,11 @@ impl Target {
         self.game.backdrop_dirty = true;
     }
 
+    #[cfg(target_os = "android")]
+    pub(in crate::render) fn take_backdrop(&mut self) -> Option<Overlay> {
+        self.game.backdrop.take()
+    }
+
     /// Makes the render targets, shadow map and instance buffers this frame needs.
     fn prepare(&mut self, gpu: &Gpu, frame: &Frame, used: usize) {
         let device = &gpu.device;

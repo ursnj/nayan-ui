@@ -3,6 +3,7 @@ const supported = new Set([
   'games',
   'drawing',
   'components',
+  'charts',
   'markdown',
   'storage',
   'uuid',

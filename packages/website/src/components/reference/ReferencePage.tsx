@@ -10,10 +10,11 @@ import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';
 import { EngineComponentExample } from '@/components/ui/ComponentExamples';
 import { componentReferences } from '@/services/ui/component-reference';
+import { componentDocumentation } from '@/services/ui/component-documentation';
 import { moduleReferences } from '@/services/ui/module-reference';
-import { tagsForReference } from '@/services/ui/reference-tags';
+import { tagsForReference, tagsForSection } from '@/services/ui/reference-tags';
 import { referenceEntrySchemas } from '@/services/ui/reference-entry';
-import { REPO_URL } from '@/services/seo';
+import { COMPONENTS_NAME, REPO_URL, platformPageTitle } from '@/services/seo';
 import ReferenceDirectory from './ReferenceDirectory';
 import ComponentAttributes from './ComponentAttributes';
 import PlatformPills from './PlatformPills';
@@ -23,7 +24,7 @@ type ReferenceEntry = (typeof componentReferences)[number] | (typeof moduleRefer
 
 export const referenceGroups = {
   components: {
-    title: 'Nayan Components',
+    title: COMPONENTS_NAME,
     description: 'Try controls, layout primitives and hooks in live previews, then copy engine code for React and React Native.',
     importPath: 'nayan-ui/components'
   },
@@ -53,6 +54,7 @@ function referenceNavigation(group: Group, currentPath?: string) {
     items: [
       { title: 'Overview', description, link: href },
       ...(group === 'components' ? [
+        { title: 'Charts', description: 'Browse supported chart types.', link: '/charts' },
         { title: 'Hooks', description: 'Browse hook references.', link: '/components#hooks' },
         { title: 'React components', description: 'Browse the React component catalog.', link: '/react/components' },
         { title: 'React Native components', description: 'Browse the React Native component catalog.', link: '/react-native/components' }
@@ -74,8 +76,14 @@ export function ReferenceIndex({ group }: { group: Group }) {
       : "import { prepareUuid, uuid } from 'nayan-ui/modules';\n\nexport async function newId() {\n  await prepareUuid();\n  return uuid();\n}";
 
   return (
-    <Sidebar title={title} reference={referenceNavigation(group)}>
+    <Sidebar title={platformPageTitle(title)} reference={referenceNavigation(group)}>
       <DocsIntro lead={description} />
+      <SubHeader title="Topics">
+        <TagsList tags={tagsForSection(group === 'components' ? 'component' : 'module')} />
+      </SubHeader>
+      {group === 'components' && (
+        <Link href="/charts" className={`${BUTTON_SMALL} mb-4 w-fit`}>Browse charts</Link>
+      )}
       {group === 'modules' && (
         <NText tag="p" className="mb-4 text-sm text-muted">
           These examples track nayan-ui {enginePackage.version}. Check the installed package version when using a new entry point.
@@ -105,6 +113,7 @@ export function ReferenceIndex({ group }: { group: Group }) {
 export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
   const group = 'symbol' in entry ? 'components' : 'modules';
   const module = 'symbol' in entry ? moduleReferences.find(({ slug }) => slug === entry.module) : undefined;
+  const [useCase, implementation, relatedComponents] = 'symbol' in entry ? componentDocumentation[entry.slug] : [];
 
   return (
     <Sidebar title={entry.title} beforeTitle={<PlatformPills platforms={entry.platforms} />} reference={referenceNavigation(group, entry.path)}>
@@ -117,6 +126,15 @@ export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
             <NText tag="span" className="ml-2 break-all font-mono text-xs">{entry.importPath}</NText>
           </NText>
           <EngineComponentExample slug={entry.slug} path={entry.path} />
+          {entry.slug === 'chart' && (
+            <Link href="/charts" className={BUTTON_SMALL}>Browse chart types and demos</Link>
+          )}
+          <SubHeader title="Usage guidance">
+            <NView tag="div" className="grid gap-3">
+              <NText tag="p" className="leading-relaxed text-muted">{useCase}</NText>
+              <NText tag="p" className="leading-relaxed text-muted">{implementation}</NText>
+            </NView>
+          </SubHeader>
           {entry.slug === 'theme' && (
             <SubHeader title="Share a theme across platforms" id="shared-starter-theme">
               <NText tag="p" className="mb-3 text-sm text-muted">
@@ -126,6 +144,13 @@ export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
             </SubHeader>
           )}
           <ComponentAttributes symbol={entry.symbol} />
+          <SubHeader title="Related components">
+            <NView tag="nav" aria-label="Related components" className="flex flex-wrap gap-2">
+              {componentReferences
+                .filter(({ slug }) => relatedComponents?.some((related) => related === slug))
+                .map(({ path, title }) => <Link key={path} href={path} className={BUTTON_SMALL}>{title}</Link>)}
+            </NView>
+          </SubHeader>
           {module && (
             <Link href={module.path} className="mb-3 block text-sm font-medium text-accent hover:underline">
               {module.title} module

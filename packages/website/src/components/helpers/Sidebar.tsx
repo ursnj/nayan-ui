@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useMemo, useState } from "react";
-import { Menu, Search, X } from "@/design/Icons";
+import { Code2, Menu, Search, X } from "@/design/Icons";
 import { NInput, NPress, NText, NView } from "nayan-ui/components";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,6 +9,7 @@ import { Breadcrumb } from "@/design/Primitives";
 import { H1 } from "@/design/system";
 import { getSidebarItems, type SidebarItem } from "@/services/Utils";
 import { resolvePagePath } from "@/services/site-routes";
+import { sidebarItemIcon } from "./sidebar-icons";
 
 interface Props {
   title?: string;
@@ -26,6 +27,31 @@ const SECTION_LABELS: Record<string, string> = {
   "game-engine": "Nayan Game Engine",
   tools: "Tools",
 };
+
+const playgroundItem: SidebarItem = {
+  title: "Playground",
+  description: "Write engine code and run it live in the browser",
+  link: "/playground",
+  icon: Code2
+};
+
+
+function SidebarLink({ item, active, onNavigate }: { item: SidebarItem; active?: boolean; onNavigate?: () => void }) {
+  const Icon = sidebarItemIcon(item);
+  return (
+    <Link
+      href={item.link}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-colors ${
+        active ? "bg-accent/10 font-semibold text-accent" : "text-muted hover:bg-default/50 hover:text-foreground"
+      }`}
+    >
+      <Icon aria-hidden className={`h-4 w-4 shrink-0 transition-colors ${active ? "text-accent" : "text-muted/60 group-hover:text-foreground"}`} />
+      <NText tag="span" className="truncate">{item.title}</NText>
+    </Link>
+  );
+}
 
 /** Counts the non-heading items that belong to a heading (until the next heading). */
 const countChildren = (items: SidebarItem[], headingIndex: number) => {
@@ -89,16 +115,16 @@ const SidebarNav = ({
         </NText>
       ) : (
         items.map((item, index) => {
-          const Icon = item.icon;
-
           if (item.isHeading) {
+            const Icon = sidebarItemIcon(item);
             const childCount = countChildren(allItems, allItems.indexOf(item));
             return (
               <NView tag="div"
                 key={item.link || `heading-${index}`}
                 className="flex items-center justify-between px-2.5 pb-1 pt-3 first:pt-0"
               >
-                <NText tag="span" className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <NText tag="span" className="flex min-w-0 items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
                   {item.navTitle ?? item.title}
                 </NText>
                 {childCount > 0 ? (
@@ -110,31 +136,7 @@ const SidebarNav = ({
             );
           }
 
-          const active = pathname === item.link;
-          return (
-            <Link
-              key={item.link}
-              href={item.link}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-colors ${
-                active
-                  ? "bg-accent/10 font-semibold text-accent"
-                  : "text-muted hover:bg-default/50 hover:text-foreground"
-              }`}
-            >
-              {Icon ? (
-                <Icon
-                  className={`h-4 w-4 shrink-0 transition-colors ${
-                    active
-                      ? "text-accent"
-                      : "text-muted/60 group-hover:text-foreground"
-                  }`}
-                />
-              ) : null}
-              <NText tag="span" className="truncate">{item.title}</NText>
-            </Link>
-          );
+          return <SidebarLink key={item.link} item={item} active={pathname === item.link} onNavigate={onNavigate} />;
         })
       )}
     </NView>
@@ -144,7 +146,8 @@ const SidebarNav = ({
 const Sidebar = (props: Props) => {
   const routePath = usePathname();
   const pathname = props.reference?.currentPath ?? resolvePagePath(routePath);
-  const sidebarItems = props.reference?.items ?? getSidebarItems(pathname);
+  const referenceItems = props.reference?.items;
+  const sidebarItems = useMemo(() => [playgroundItem, ...(referenceItems ?? getSidebarItems(pathname))], [referenceItems, pathname]);
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -168,12 +171,13 @@ const Sidebar = (props: Props) => {
 
   const section = pathname.split("/")[1];
   const sectionLabel = props.reference?.title ?? SECTION_LABELS[section];
+  const sectionHref = props.reference?.href ?? `/${section}`;
+  const isSectionHome = pathname === sectionHref;
 
   const breadcrumb: { label: string; href?: string }[] = [{ label: "Home", href: "/" }];
-  // A section's own landing page (e.g. "Nayan Game Engine" at /game-engine) shows its title once.
-  if (sectionLabel && sectionLabel !== props.title)
-    breadcrumb.push({ label: sectionLabel, href: props.reference?.href ?? `/${section}` });
-  if (props.title) breadcrumb.push({ label: props.title });
+  if (sectionLabel && !isSectionHome && sectionLabel !== props.title)
+    breadcrumb.push({ label: sectionLabel, href: sectionHref });
+  if (props.title) breadcrumb.push({ label: (isSectionHome ? sectionLabel : undefined) ?? props.title });
 
   return (
     <NView tag="div" className={`mx-auto w-full max-w-[82rem] p-3${props.componentDocumentation ? " component-documentation [max-width:78rem] [padding:1.5rem_1rem] [&_.browser-frame-dots_>_span]:[background:var(--default)] [&_.site-docs-heading_h1]:[font-size:clamp(1.875rem,_3vw,_2.25rem)] [&_.site-docs-heading_h1]:[letter-spacing:-0.045em] lg:[&_>_div]:[grid-template-columns:17.5rem_minmax(0,_1fr)] lg:[&_>_div]:[gap:2rem]" : ""}`}>
@@ -200,10 +204,10 @@ const Sidebar = (props: Props) => {
             <NPress
               onPress={() => setMobileOpen((open) => !open)}
               aria-expanded={mobileOpen}
-              className="inline-flex flex-row items-center gap-2 rounded-lg border border-default bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-default/50"
+              aria-label="Documentation navigation"
+              className="inline-grid size-11 place-items-center rounded-lg border border-default bg-surface text-foreground transition-colors hover:bg-default/50"
             >
-              <Menu className="h-4 w-4" />
-              Browse pages
+              <Menu aria-hidden className="h-4 w-4" />
             </NPress>
           </NView>
 

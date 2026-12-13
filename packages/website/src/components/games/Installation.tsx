@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { NText, NView } from 'nayan-ui/components';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -57,7 +58,7 @@ const KEYBOARD_ROWS: Row[] = [
   ["pointer", "Arrows / WASD move a cursor, Space selects (hold to drag): every other game."],
 ];
 
-const GamesInstallation = () => {
+const GamesInstallation = ({ topics }: { topics: ReactNode }) => {
   const pathname = usePathname();
   const component: any = getMenuItem(pathname);
 
@@ -252,6 +253,7 @@ const GamesInstallation = () => {
         </Link>
         .
       </NText>
+      {topics}
     </Sidebar>
   );
 };

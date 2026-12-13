@@ -1,3 +1,4 @@
+import ReferenceTags from "@/components/helpers/ReferenceTags";
 import ApiReference from "@/components/games/ApiReference";
 import JsonLd from "@/components/helpers/JsonLd";
 import {
@@ -46,7 +47,7 @@ export default function ApiReferencePage() {
   return (
     <>
       <JsonLd data={schemas} />
-      <ApiReference />
+      <ApiReference topics={<ReferenceTags path="/games/api-reference" />} />
     </>
   );
 }

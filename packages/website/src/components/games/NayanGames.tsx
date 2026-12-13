@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NView, NImage, NPress, NText } from "nayan-ui/components";
 import { ArrowUpRight, Code2, Gamepad2, Github, Package } from "@/design/Icons";
 import Link from "next/link";
@@ -27,7 +27,7 @@ import {
 import { GAME_CATEGORY_COUNT } from "@/services/Counts";
 import { GAMES_LIST } from "@/services/GamesData";
 import { FAQS, FEATURES, STEPS } from "./content";
-import { REPO_URL } from "@/services/seo";
+import { GAMES_NAME, REPO_URL, platformPageTitle } from "@/services/seo";
 
 /**
  * Where the list was scrolled when a game was opened. A game screen locks page scrolling while it
@@ -86,7 +86,7 @@ const GamesCollage = () => (
   </NView>
 );
 
-const GamesMain = () => {
+const GamesMain = ({ topics }: { topics: ReactNode }) => {
   const categories = [...new Set(GAMES_LIST.map((game) => game.category))];
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -112,8 +112,8 @@ const GamesMain = () => {
       <PageHero
         tone="peach"
         media={<GamesCollage />}
-        breadcrumb={[{ label: "Home", href: "/" }, { label: "Nayan Games" }]}
-        title="Nayan Games"
+        breadcrumb={[{ label: "Home", href: "/" }, { label: GAMES_NAME }]}
+        title={platformPageTitle(GAMES_NAME)}
         titleAccent="Play right in your browser"
         lead="Pick a puzzle, race through a city or play an arcade round. With access to the private Nayan Games package, you can also add games to a React or React Native app."
         actions={
@@ -134,6 +134,7 @@ const GamesMain = () => {
 
       <Section id="all-games" labelledBy="all-games-heading">
         <SectionHeader id="all-games-heading" title="Game library" />
+        <NView tag="nav" aria-label="Game topics" className="mb-4">{topics}</NView>
         <NView tag="div" className="catalog-controls flex flex-wrap items-center [gap:0.75rem] [margin-bottom:0.75rem]">
           <CatalogSearch label="Search games" value={query} onChange={setQuery} />
           <NView tag="div" className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">

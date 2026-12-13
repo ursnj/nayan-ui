@@ -181,7 +181,7 @@ export function ListBridge<T>({
     ]
   );
 
-  const props = { ...container, ...geometry, id, style: container.style };
+  const props = { ...container, ...geometry, id, style: container.style, refreshTintColor: refresh?.tintColor };
   const baseline = useMemo(() => {
     const plan = runtime.planList(id, geometry);
     if (masonry && !plan.ranges) throw new Error('NList masonry requires an engine build with masonry support.');

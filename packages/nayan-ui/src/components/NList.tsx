@@ -2,6 +2,7 @@
 
 import { type ComponentType, createElement, type ReactElement, type ReactNode, type Ref } from 'react';
 import { ListBridge } from './ListBridge';
+import type { NRefreshControlProps } from './NRefreshControl';
 import type { ComponentProps } from './types';
 
 export interface NListRef<T = unknown> {
@@ -28,7 +29,7 @@ export interface NListProps<T> extends Pick<ComponentProps, 'id' | 'className' |
   masonry?: boolean;
   contentContainerClassName?: string;
   contentContainerStyle?: ComponentProps['style'];
-  refreshControl?: import('react').ReactElement<{ refreshing?: boolean; onRefresh?: () => void; tintColor?: string }>;
+  refreshControl?: ReactElement<NRefreshControlProps>;
   contentInsetAdjustmentBehavior?: string;
   automaticallyAdjustContentInsets?: boolean;
   scrollsToTop?: boolean;

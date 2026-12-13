@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { NText, NView } from 'nayan-ui/components';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,7 +37,7 @@ const ACKNOWLEDGMENTS: { name: string; href: string; use: string }[] = [
   },
 ];
 
-const GamesLicensing = () => {
+const GamesLicensing = ({ topics }: { topics: ReactNode }) => {
   const pathname = usePathname();
   const component: any = getMenuItem(pathname);
 
@@ -122,6 +123,7 @@ const GamesLicensing = () => {
           </NView>
         </NView>
       </NView>
+      {topics}
     </Sidebar>
   );
 };

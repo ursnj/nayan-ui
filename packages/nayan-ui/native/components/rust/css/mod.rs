@@ -515,9 +515,16 @@ impl Document {
             }
         }
         let inherited = css.clone();
-        if self.boxes[i].node.kind == "NLoading" && self.boxes[i].node.props["fill"] == true {
+        if self.boxes[i].node.kind == "NLoading" && super::loading::fills_area(&self.boxes[i].node.props) {
             for (property, value) in [("flex-grow", "1"), ("flex-basis", "0px"), ("min-height", "0px"), ("width", "100%")] {
                 css.insert(property.into(), value.into());
+            }
+        }
+        if matches!(self.boxes[i].node.kind.as_str(), "NList" | "NLoading") {
+            for property in ["width", "height"] {
+                if let Some(value) = self.boxes[i].node.props[property].as_f64() {
+                    css.insert(property.into(), format!("{value}px"));
+                }
             }
         }
         if let Some(color) = self.boxes[i].node.props["color"].as_str() {

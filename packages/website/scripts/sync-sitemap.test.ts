@@ -2,14 +2,20 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { chartEntries } from '../src/components/reference/chart-reference';
 import { componentReferences } from '../src/services/ui/component-reference';
 import { moduleReferences } from '../src/services/ui/module-reference';
-import { findReferenceTag, referenceTopics, tagsForReference } from '../src/services/ui/reference-tags';
+import {
+  findReferenceTag, referenceTopics, taggedComponents, taggedGameEngine, taggedGames, taggedModules,
+  taggedVideoEditor, tagsForReference
+} from '../src/services/ui/reference-tags';
 import { toolsSidebarItems } from '../src/services/Utils';
 import { findToolGuide, toolGuides } from '../src/services/tool-guides';
 import { buildToolArticleSchema, buildToolPageMetadata } from '../src/services/tool-seo';
-import { allToolTopics, toolTopicForTags, toolTopics, toolWorkflowTopicsForTags } from '../src/services/tool-topics';
-import { SITE_URL } from '../src/services/seo';
+import { allToolTopics, tagsForToolPath, toolTopicForTags, toolTopics, toolWorkflowTopicsForTags } from '../src/services/tool-topics';
+import { MINIMUM_PAGE_TAGS } from '../src/services/page-tags';
+import { SITE_URL, buildPageMetadata, seoBannerImage } from '../src/services/seo';
+import { canonicalPageAliases, canonicalPagePath } from '../src/services/site-routes';
 import { tagAliasDestination } from '../src/proxy';
 import { collectPublicPaths, renderSitemap } from './sync-sitemap';
 
@@ -53,19 +59,32 @@ test('the sitemap lists curated topics and leaves legacy tag URLs available as a
     'tools/tags/[tag]/page.tsx': 'export default function Tag() {}'
   });
   const paths = collectPublicPaths(root);
-  expect(paths.filter((path) => path.includes('/tags/'))).toEqual(['/tags/forms']);
+  expect(paths.filter((path) => path.includes('/tags/'))).toEqual([
+    '/tags/accessible-interfaces', '/tags/forms', '/tags/react-components', '/tags/react-native-components'
+  ]);
   expect(tagAliasDestination('/tags/react-button')).toBe('/components/button');
   expect(tagAliasDestination('/react/tags/react-button/')).toBe('/react/button');
   expect(tagAliasDestination('/react-native/tags/react-native-accordion')).toBe('/react-native/accordion');
   expect(tagAliasDestination('/tools/tags/merge-pdf')).toBe('/tools/merge-pdf');
   expect(tagAliasDestination('/tags/forms')).toBeUndefined();
+  expect(tagAliasDestination('/tags/react-charts')).toBeUndefined();
+  expect(tagAliasDestination('/tags/react-area-chart')).toBe('/charts/area');
+  expect(tagAliasDestination('/tags/react-native-area-chart')).toBe('/charts/area');
   expect(tagAliasDestination('/tools/tags/missing-tag')).toBeUndefined();
   expect(tagAliasDestination('/tags/bad%ZZ')).toBeUndefined();
 });
 
 test('every engine reference has a topic and both platform docs share the same component tags', () => {
   const topics = new Set(referenceTopics.map(({ sku }) => sku));
-  for (const { path } of [...componentReferences, ...moduleReferences]) {
+  for (const { path } of taggedComponents) {
+    const tags = tagsForReference(path);
+    expect(tags.filter(({ sku }) => topics.has(sku)).length, path).toBeGreaterThanOrEqual(2);
+    for (const { sku } of tags.filter((tag) => !tag.href && !topics.has(tag.sku))) {
+      expect(tagAliasDestination(`/tags/${sku}`), sku).toBe(path);
+    }
+    expect(new Set(tags.map(({ sku }) => sku)).size).toBe(tags.length);
+  }
+  for (const { path } of moduleReferences) {
     const tags = tagsForReference(path);
     expect(tags.some(({ sku }) => topics.has(sku))).toBe(true);
     expect(new Set(tags.map(({ sku }) => sku)).size).toBe(tags.length);
@@ -74,9 +93,73 @@ test('every engine reference has a topic and both platform docs share the same c
   expect(tagsForReference('/react/button')).toEqual(buttonTags);
   expect(tagsForReference('/react-native/button')).toEqual(buttonTags);
   expect(buttonTags.map(({ sku }) => sku)).toEqual(expect.arrayContaining(['forms', 'actions']));
+  for (const { slug, path, platforms } of componentReferences) {
+    const tags = tagsForReference(path).map(({ sku }) => sku);
+    expect(tags.includes(`react-${slug}`), path).toBe(platforms.some((platform) => platform === 'web'));
+    expect(tags.includes(`react-native-${slug}`), path).toBe(platforms.some((platform) => platform === 'ios' || platform === 'android'));
+  }
   expect(findReferenceTag('game-development')?.entries.map(({ path }) => path)).toEqual(
     expect.arrayContaining(['/components/game-view', '/modules/games'])
   );
+});
+
+test('each chart has platform tags that resolve to its guide and collections', () => {
+  const paths = new Set(collectPublicPaths());
+  for (const { path, slug } of chartEntries) {
+    const tags = tagsForReference(path);
+    const exactAliases = [`react-${slug}-chart`, `react-native-${slug}-chart`];
+    expect(tags.map(({ sku }) => sku), path).toEqual(expect.arrayContaining([
+      'data-visualization', 'react-charts', 'react-native-charts', ...exactAliases
+    ]));
+    for (const sku of exactAliases) {
+      expect(tagAliasDestination(`/tags/${sku}`), sku).toBe(path);
+      expect(paths.has(`/tags/${sku}`), sku).toBe(false);
+    }
+    for (const { sku } of tags.filter((tag) => !tag.href && !exactAliases.includes(tag.sku))) {
+      expect(paths.has(`/tags/${sku}`), sku).toBe(true);
+      expect(findReferenceTag(sku)?.entries.some((entry) => entry.kind === 'chart' && entry.path === path), path).toBe(true);
+    }
+  }
+});
+
+test('game guides, playable games, and video editor pages have indexed topic links', () => {
+  const paths = new Set(collectPublicPaths());
+  for (const { path } of [...taggedGameEngine, ...taggedGames, ...taggedVideoEditor]) {
+    expect(paths.has(canonicalPagePath(path)), path).toBe(true);
+    const topics = tagsForReference(path).filter(({ sku }) => paths.has(`/tags/${sku}`));
+    expect(topics.length, path).toBeGreaterThan(0);
+    for (const { sku } of topics) {
+      expect(findReferenceTag(sku)?.entries.some((entry) => entry.path === path), sku).toBe(true);
+    }
+  }
+  expect(tagsForReference('/games/block-blast').map(({ sku }) => sku)).toContain('puzzle-games');
+  expect(tagAliasDestination('/tags/green-screen-editing')).toBe('/video-editor');
+});
+
+test('module platform tags respect documented platform support', () => {
+  for (const { slug, path, platforms } of moduleReferences) {
+    const tags = tagsForReference(path).map(({ sku }) => sku);
+    const supportsWeb = platforms.some((platform) => platform === 'web');
+    const supportsNative = platforms.some((platform) => platform === 'ios' || platform === 'android');
+    expect(tags.includes('react-modules'), path).toBe(supportsWeb);
+    expect(tags.includes('react-native-modules'), path).toBe(supportsNative);
+    if (supportsWeb) expect(tagAliasDestination(`/tags/react-${slug}-module`)).toBe(path);
+    if (supportsNative) expect(tagAliasDestination(`/tags/react-native-${slug}-module`)).toBe(path);
+  }
+  expect(findReferenceTag('react-modules')?.entries.every(({ kind }) => kind === 'module')).toBe(true);
+  expect(findReferenceTag('react-native-modules')?.entries.every(({ kind }) => kind === 'module')).toBe(true);
+  expect(taggedModules.every(({ path }) => tagsForReference(path).length > 1)).toBe(true);
+});
+
+test('each listed catalog and detail page has at least 20 distinct tags', () => {
+  const paths = collectPublicPaths().filter((path) => /^\/(components|modules|charts|game-engine|games|video-editor|tools)(\/|$)/.test(path));
+
+  for (const path of paths) {
+    const tags = path.startsWith('/tools') ? tagsForToolPath(path) : tagsForReference(path);
+    const labels = new Set(tags.map(({ text }) => text.trim().toLowerCase()));
+    expect(labels.size, path).toBeGreaterThanOrEqual(MINIMUM_PAGE_TAGS);
+    expect(labels.size, path).toBe(tags.length);
+  }
 });
 
 test('a new dynamic route cannot silently disappear from the sitemap', () => {
@@ -132,6 +215,22 @@ test('only the canonical playground address is listed', () => {
   expect(paths).toContain('/playground');
   expect(paths).not.toContain('/game-engine/playground');
   expect(paths).not.toContain('/playground/types');
+});
+
+test('duplicate routes use the same canonical in page metadata and the sitemap', () => {
+  const paths = new Set(collectPublicPaths());
+  for (const [alias, canonical] of Object.entries(canonicalPageAliases)) {
+    const metadata = buildPageMetadata({ title: 'Alias', description: 'Canonical route check.', path: alias });
+    expect(paths.has(alias), alias).toBe(false);
+    expect(paths.has(canonical), canonical).toBe(true);
+    expect(metadata.alternates?.canonical).toBe(SITE_URL + canonical);
+    expect(metadata.openGraph && 'url' in metadata.openGraph && metadata.openGraph.url).toBe(SITE_URL + canonical);
+  }
+});
+
+test('social metadata declares the sizes of the selected preview images', () => {
+  expect(seoBannerImage('/games/boxing-arena')).toMatchObject({ width: 512, height: 512 });
+  expect(seoBannerImage('/games/block-blast')).toMatchObject({ width: 1200, height: 630 });
 });
 
 test('published guides and canonical topic pages are indexed alongside the unified reference', () => {

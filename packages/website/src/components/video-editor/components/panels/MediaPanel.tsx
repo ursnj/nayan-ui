@@ -126,7 +126,7 @@ export const MediaPanel = () => {
 
       {importing > 0 && (
         <NView tag="div" className="flex items-center gap-1 px-3 pb-2 text-[11px] text-muted">
-          <NLoading size="small" className="p-0" />
+          <NLoading fill={false} size="small" className="p-0" />
           Importing {importing} file{importing > 1 ? "s" : ""}…
         </NView>
       )}

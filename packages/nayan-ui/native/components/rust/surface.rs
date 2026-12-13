@@ -8,6 +8,7 @@ use std::sync::Arc;
 pub(crate) struct Surface {
     document: ComponentDocument,
     event_revision: u64,
+    viewport_height: Option<f32>,
 }
 
 #[cfg(test)]
@@ -35,6 +36,27 @@ mod tests {
 
         surface.invalidate();
         assert!(!surface.take_frame_update().unwrap().1);
+    }
+
+    #[test]
+    fn the_scroll_viewport_can_resize_without_changing_the_drawable() {
+        let mut surface = Surface::default();
+        surface
+            .document
+            .set_tree(&json!([
+                {"id":"spacer","kind":"NView","props":{"height":360}},
+                {"id":"field","kind":"NInput"}
+            ]))
+            .unwrap();
+        let field_visible = |surface: &mut Surface| {
+            surface.frame(360., 700., 2., false).textures.clear();
+            surface.document.semantics.iter().any(|node| node.id == "field")
+        };
+        assert!(field_visible(&mut surface));
+        surface.command(&json!({"op":"componentViewport","height":300})).unwrap();
+        assert!(!field_visible(&mut surface));
+        surface.command(&json!({"op":"componentViewport","height":0})).unwrap();
+        assert!(field_visible(&mut surface));
     }
 }
 
@@ -74,6 +96,11 @@ impl Surface {
     pub(crate) fn command(&mut self, value: &Value) -> Result<Value, String> {
         match value["op"].as_str() {
             Some("components") => self.document.command(value),
+            Some("componentViewport") => {
+                let height = number(value, "height", 0.);
+                self.viewport_height = (height.is_finite() && height > 0.).then_some(height);
+                Ok(Value::Null)
+            }
             Some("touch") => {
                 self.touch(number(value, "phase", 1.) as i32, number(value, "x", 0.), number(value, "y", 0.));
                 Ok(Value::Null)
@@ -127,6 +154,7 @@ impl Surface {
     }
 
     pub(crate) fn frame(&mut self, width: f32, height: f32, ratio: f32, new_target: bool) -> Frame {
-        Frame::prepare(&mut self.document, width, height, ratio, new_target)
+        let viewport = height.min(self.viewport_height.unwrap_or(height));
+        Frame::prepare(&mut self.document, width, viewport, ratio, new_target)
     }
 }

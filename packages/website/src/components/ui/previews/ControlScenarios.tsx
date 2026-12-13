@@ -121,17 +121,37 @@ export const controlScenarios = {
       element('NBadge', { className: 'rounded-md bg-accent/15 px-2 py-1 text-sm text-accent' }, 'In progress')
     ])
   ),
+  chart: sample(
+    'Compare online and store orders',
+    element('NChart', {
+      accessibilityLabel: 'Online orders exceeded store orders in all three months',
+      config: { type: 'bar', xLabel: 'Month', yLabel: 'Orders' },
+      data: [
+        {
+          name: 'Online',
+          color: 'accent',
+          points: [
+            [1, 28],
+            [2, 42],
+            [3, 49]
+          ]
+        },
+        {
+          name: 'Store',
+          color: 'success',
+          points: [
+            [1, 18],
+            [2, 23],
+            [3, 32]
+          ]
+        }
+      ]
+    }),
+    280
+  ),
   checkbox: sample(
     'Required consent',
     element('NView', panel, [element('NCheck', { label: 'Accept the terms', required: true }), element('NText', muted, 'Required to continue.')])
-  ),
-  chip: sample(
-    'Category labels',
-    element('NView', row, [
-      element('NChip', { color: 'accent', className: 'rounded-full bg-accent/15 px-3 py-1 text-sm text-accent' }, 'Design'),
-      element('NChip', { color: 'success', className: 'rounded-full bg-success/20 px-3 py-1 text-sm' }, 'Shipped'),
-      element('NChip', { color: 'warning', className: 'rounded-full bg-warning/20 px-3 py-1 text-sm' }, 'Review')
-    ])
   ),
   code: sample(
     'Inline command in a note',
@@ -197,7 +217,7 @@ export const controlScenarios = {
   linkify: sample('Email and web addresses', element('NLinkify', {}, 'Support: help@example.com · Docs: https://www.nayanui.com/components')),
   loading: sample(
     'Loading inside a card',
-    element('NCard', panel, [
+    element('NCard', { className: `${panel.className} h-36` }, [
       element('NText', label, 'Order history'),
       element('NLoading', { size: 'small', label: 'Fetching orders…', color: 'accent' })
     ]),
@@ -301,7 +321,7 @@ export const controlScenarios = {
   ),
   'toggle-button': sample(
     'Toggle on by default',
-    element('NToggleButton', { defaultValue: true, className: 'rounded-lg bg-accent/15 px-4 py-2' }, 'Show grid')
+    element('NToggleButton', { defaultValue: true, variant: 'outline' }, 'Show grid')
   ),
   tooltip: sample(
     'Explain a disabled action',

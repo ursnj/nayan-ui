@@ -113,7 +113,6 @@ export function NBadge({
   );
 }
 
-export const NChip = NBadge;
 export const NKbd = ({ children, className }: { children?: ReactNode; className?: string }) => (
   <NText tag="kbd" className={cn('rounded border border-default bg-default px-1.5 py-0.5 font-mono text-xs', className)}>{children}</NText>
 );

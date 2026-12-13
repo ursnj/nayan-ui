@@ -12,6 +12,9 @@ import {
   Wand2Icon,
 } from 'nayan-ui/icons/named';
 import { GithubOutline } from '@/design/Icons';
+import TagsList from '@/components/helpers/TagsList';
+import { VIDEO_EDITOR_NAME, platformPageTitle } from '@/services/seo';
+import { tagsForReference } from '@/services/ui/reference-tags';
 import {
   CtaPanel,
   FaqList,
@@ -97,8 +100,8 @@ const NayanVideoEditor = () => (
   <>
     <PageHero
       media={<EditorScreenshot />}
-      breadcrumb={[{ label: "Home", href: "/" }, { label: "Nayan Video Editor" }]}
-      title="Nayan Video Editor"
+      breadcrumb={[{ label: "Home", href: "/" }, { label: VIDEO_EDITOR_NAME }]}
+      title={platformPageTitle(VIDEO_EDITOR_NAME, "the Web")}
       titleAccent="Cut, colour and export in your browser"
       lead="Build your cut on a multi-track timeline, add captions and export up to 4K. Your footage stays on your device."
       actions={
@@ -188,6 +191,11 @@ const NayanVideoEditor = () => (
     <Section id="faq" labelledBy="faq-heading">
       <SectionHeader eyebrow="FAQ" id="faq-heading" title="Frequently asked questions" />
       <FaqList faqs={FAQS} />
+    </Section>
+
+    <Section id="topics" labelledBy="topics-heading">
+      <SectionHeader id="topics-heading" title="Video editing topics" />
+      <TagsList tags={tagsForReference('/video-editor')} />
     </Section>
 
     <CtaPanel

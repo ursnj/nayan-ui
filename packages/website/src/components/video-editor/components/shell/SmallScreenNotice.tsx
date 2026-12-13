@@ -1,10 +1,10 @@
 import { NAlert, NImage, NView, NText } from 'nayan-ui/components';
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Monitor } from "../editorIcons";
 import { MIN_APP_WIDTH } from "../../lib/viewport";
 
 /** Shown in place of the editor when the window is too narrow for it. */
-export const SmallScreenNotice = () => {
+export const SmallScreenNotice = ({ topics }: { topics: ReactNode }) => {
   const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
 
   useEffect(() => {
@@ -39,6 +39,10 @@ export const SmallScreenNotice = () => {
         <NText tag="p" className="mt-4 text-xs leading-relaxed text-muted">
           Keep this tab open and make the window wider to resume your edit.
         </NText>
+        <NView tag="details" className="mt-5 text-left">
+          <NText tag="summary" className="cursor-pointer text-sm font-semibold text-foreground">Video editing topics</NText>
+          <NView tag="div" className="mt-3">{topics}</NView>
+        </NView>
       </NView>
     </NView>
   );

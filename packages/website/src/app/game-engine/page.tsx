@@ -1,19 +1,18 @@
 import NayanGameEngineDocumentation from "@/components/game-engine/NayanGameEngineDocumentation";
 import JsonLd from "@/components/helpers/JsonLd";
 import { engineGuides } from "@/services/ui/guides";
-import { engineGuideSchemas } from "@/services/ui/seo";
-import { buildPageMetadata } from "@/services/seo";
+import { engineGuideSchemas, guideKeywords } from "@/services/ui/seo";
+import { buildPageMetadata, platformPageTitle } from "@/services/seo";
 
 const guide = engineGuides[0]!; // The overview.
 
 export const metadata = buildPageMetadata({
-  title: "Nayan Game Engine for React and React Native",
+  title: platformPageTitle(guide.title),
   description:
     "Build UI and 3D games for React and React Native on a Rust core with WebGPU, WebGL2, Metal, Vulkan, physics and audio.",
   path: "/game-engine",
   ogType: "website",
-  keywords:
-    "React game engine, React Native game engine, Nayan Game Engine, 3D game engine, WebAssembly, wgpu, WebGPU, Rust, 3D games",
+  keywords: guideKeywords(guide),
 });
 
 export default function EnginePage() {

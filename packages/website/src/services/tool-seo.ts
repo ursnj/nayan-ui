@@ -1,10 +1,12 @@
 import { buildPageMetadata, buildTechArticleSchema, SITE_URL } from './seo';
 import { findToolGuide } from './tool-guides';
+import { tagsForToolPath } from './tool-topics';
 
 export function buildToolPageMetadata(options: Parameters<typeof buildPageMetadata>[0]) {
   return buildPageMetadata({
     ...options,
-    description: findToolGuide(options.path)?.description ?? options.description
+    description: findToolGuide(options.path)?.description ?? options.description,
+    keywords: options.keywords ?? tagsForToolPath(options.path).map(({ text }) => text).join(', ')
   });
 }
 

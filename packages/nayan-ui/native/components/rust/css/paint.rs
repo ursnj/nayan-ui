@@ -336,6 +336,9 @@ impl Document {
             doc.paint_confetti(&painter.with_clip_rect(child_clip.intersect(content)), node, content);
         } else if node.kind == "NPattern" {
             doc.paint_pattern(&painter.with_clip_rect(child_clip.intersect(content)), node, content);
+        } else if node.kind == "NChart" {
+            #[cfg(feature = "charts")]
+            doc.render_chart(ui, node, &paint, content, child_clip);
         } else if node.kind == "NIcon" {
             let size = content.width().min(content.height()).clamp(1., 512.);
             let icon_rect = Rect::from_center_size(content.center(), Vec2::splat(size));

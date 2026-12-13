@@ -1,22 +1,26 @@
+import { NText } from 'nayan-ui/components';
 import NayanPlaygroundLoader from "@/components/playground/NayanPlaygroundLoader";
 import JsonLd from "@/components/helpers/JsonLd";
+import ReferenceTags from "@/components/helpers/ReferenceTags";
+import { Section } from "@/design/Primitives";
+import { tagsForReference } from "@/services/ui/reference-tags";
 import {
   ENGINE_URL,
   SITE_URL,
   buildBreadcrumbSchema,
   buildPageMetadata,
   engineAbout,
+  platformPageTitle,
 } from "@/services/seo";
 
 export const playgroundMetadata = (path: string) => buildPageMetadata({
-  title: "Nayan Playground · Live Editor",
+  title: platformPageTitle("Nayan Playground"),
   description:
     "Write nayan-ui code with TypeScript suggestions and diagnostics, and run the 3D scene live in your browser. Start from an example and share a link.",
   path,
   bannerFor: "/playground",
   ogType: "website",
-  keywords:
-    "nayan game engine playground, react game engine playground, live 3d code editor, webgpu playground, typescript editor, react native game engine",
+  keywords: ["Nayan Game Engine playground", "Live 3D code editor", ...tagsForReference(path).map(({ text }) => text)].join(", "),
 });
 
 export default function PlaygroundPage({ path }: { path: string }) {
@@ -51,7 +55,11 @@ export default function PlaygroundPage({ path }: { path: string }) {
   return (
     <>
       <JsonLd data={schemas} />
+      <NText tag="h1" className="sr-only">Nayan Playground</NText>
       <NayanPlaygroundLoader />
+      <Section labelledBy="tags">
+        <ReferenceTags path={path} />
+      </Section>
     </>
   );
 }

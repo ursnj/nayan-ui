@@ -3,6 +3,8 @@ import { ArrowRight, Award, Check, Lightbulb } from "@/design/Icons";
 import Link from "next/link";
 import { ACCENT_SOFT, ACCENT_TEXT, BODY, CARD, H2_DOC, PILL, WELL } from "@/design/system";
 import { gamesData } from "@/services/GamesData";
+import { tagsForReference } from "@/services/ui/reference-tags";
+import TagsList from "@/components/helpers/TagsList";
 
 interface Props {
   slug: string;
@@ -44,6 +46,11 @@ const GameDetail = ({ slug }: Props) => {
       <NView tag="section">
         <NText tag="h3" className={H2_DOC}>About {game.name}</NText>
         <NText tag="p" className={BODY}>{game.longDescription}</NText>
+      </NView>
+
+      <NView tag="section">
+        <NText tag="h3" className={H2_DOC}>Tags</NText>
+        <TagsList tags={tagsForReference(`/games/${slug}`)} />
       </NView>
 
       <NView tag="section">

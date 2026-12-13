@@ -59,6 +59,14 @@ test('the image picker is a standalone entry on both targets', async () => {
   }
 });
 
+test('the charts entry exposes NChart without loading the engine or other controls', async () => {
+  for (const native of [false, true]) {
+    const js = await bundle('export { NChart } from "nayan-ui/charts";', native, false);
+    expect(js).toContain('NChart');
+    for (const marker of ['NPattern', 'DrawingCanvas', 'createWorld', 'react-reconciler', '.wasm']) expect(js).not.toContain(marker);
+  }
+});
+
 test('direct games and drawing entries exclude the picker without tree shaking', async () => {
   const entries = 'export {World, GameView} from "nayan-ui/games"; export {DrawingDocument} from "nayan-ui/drawing";';
   for (const native of [false, true]) {

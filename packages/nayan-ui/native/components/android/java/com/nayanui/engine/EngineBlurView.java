@@ -54,15 +54,23 @@ public final class EngineBlurView extends ReactViewGroup {
   private final Rect captureArea = new Rect();
   private final Runnable tick = new Runnable() {
     @Override public void run() {
-      if (!attached) return;
-      if (enabled && radius > 0 && getWindowVisibility() == VISIBLE && isShown() && getGlobalVisibleRect(visible)) {
-        capture();
-        postDelayed(this, 33);
-      } else {
-        postDelayed(this, 100);
-      }
+      if (!canCapture()) return;
+      boolean inViewport = getGlobalVisibleRect(visible);
+      if (inViewport) capture();
+      // A translated ancestor can enter the viewport without a visibility callback.
+      postDelayed(this, inViewport ? 33 : 100);
     }
   };
+
+  private boolean canCapture() {
+    return attached && enabled && radius > 0 && getWindowVisibility() == VISIBLE && isShown();
+  }
+
+  private void updateCaptureSchedule() {
+    if (!attached) return;
+    removeCallbacks(tick);
+    if (canCapture()) post(tick);
+  }
 
   public EngineBlurView(Context context) {
     super(context);
@@ -71,9 +79,12 @@ public final class EngineBlurView extends ReactViewGroup {
   }
 
   public void setBlurRadius(float value) {
-    radius = Float.isFinite(value) ? Math.min(64, Math.max(0, value)) : 0;
+    float next = Float.isFinite(value) ? Math.min(64, Math.max(0, value)) : 0;
+    if (next == radius) return;
+    radius = next;
     gpuReady = false;
     invalidate();
+    updateCaptureSchedule();
   }
   public void setTargetTag(int value) {
     if (value != targetTag) { targetTag = value; reset(); }
@@ -83,16 +94,25 @@ public final class EngineBlurView extends ReactViewGroup {
     invalidate();
   }
   public void setBlurEnabled(boolean value) {
+    if (value == enabled) return;
     enabled = value;
     if (!value) reset();
     invalidate();
+    updateCaptureSchedule();
   }
 
   @Override protected void onAttachedToWindow() {
     super.onAttachedToWindow();
     attached = true;
-    removeCallbacks(tick);
-    post(tick);
+    updateCaptureSchedule();
+  }
+  @Override protected void onVisibilityChanged(View changedView, int visibility) {
+    super.onVisibilityChanged(changedView, visibility);
+    updateCaptureSchedule();
+  }
+  @Override protected void onWindowVisibilityChanged(int visibility) {
+    super.onWindowVisibilityChanged(visibility);
+    updateCaptureSchedule();
   }
   @Override protected void onDetachedFromWindow() {
     release();
@@ -243,6 +263,8 @@ public final class EngineBlurView extends ReactViewGroup {
     Bitmap image;
     long lastCopy;
     void draw(EngineBlurView owner, Canvas canvas, TextureView texture) {
+      // Avoid a synchronous texture readback when this texture cannot contribute to the capture.
+      if (canvas.quickReject(0, 0, texture.getWidth(), texture.getHeight(), Canvas.EdgeType.AA)) return;
       float reduction = Math.max(4, Math.max(texture.getWidth() / 512f, texture.getHeight() / 512f));
       int width = Math.max(1, (int) Math.ceil(texture.getWidth() / reduction));
       int height = Math.max(1, (int) Math.ceil(texture.getHeight() / reduction));

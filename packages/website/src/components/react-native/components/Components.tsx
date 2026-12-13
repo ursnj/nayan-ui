@@ -8,13 +8,14 @@ import { CARD_INTERACTIVE, H4_CARD } from "@/design/system";
 import Sidebar from "@/components/helpers/Sidebar";
 import PlatformPills from "@/components/reference/PlatformPills";
 import { reactNativeSidebarItems } from "@/services/Utils";
+import { COMPONENTS_NAME, platformPageTitle } from "@/services/seo";
 import { legacyComponentPlatforms } from "@/services/ui/component-reference";
 
 const Components = () => {
   const items = reactNativeSidebarItems.filter((item: any) => item.isComponent);
 
   return (
-    <Sidebar title="React Native Components">
+    <Sidebar title={platformPageTitle(COMPONENTS_NAME, "React Native")}>
       <DocsIntro
         lead="Build for iOS and Android with Nayan UI components. These examples use the same props and theme tokens as the React version."
         facts={[

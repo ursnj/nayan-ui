@@ -57,8 +57,7 @@ export function NScrollView({
           estimatedItemSize={400}
           fillViewport
           showsVerticalScrollIndicator={showsVerticalScrollIndicator}
-          onRefresh={refreshControl.props.onRefresh}
-          refreshing={refreshControl.props.refreshing}
+          refreshControl={refreshControl}
         />
       </PageContentInsetsContext.Provider>
     );

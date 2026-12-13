@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NButton, NInput, NPage, NText, useNSystemBars } from 'nayan-ui/components';
+import { NButton, NInput, NPage, NPageBackgroundProvider, NText, useNSystemBars } from 'nayan-ui/components';
 import type { NamedComponentPreview } from './types';
 
 export const pageExample: NamedComponentPreview = {
@@ -38,6 +38,54 @@ export default function Example() {
         <NInput label="Name" />
       </NPage>
     </NTheme>
+  );
+}`
+};
+
+export const pageBackgroundExample: NamedComponentPreview = {
+  title: 'Inherit a page background',
+  host: true,
+  height: 180,
+  render: (
+    <NPageBackgroundProvider value="#dcecfb">
+      <NPage className="p-4" viewportStyle={{ height: 160 }}>
+        <NText style={{ color: '#132943' }}>This page inherits its background.</NText>
+      </NPage>
+    </NPageBackgroundProvider>
+  ),
+  source: `import { NPage, NPageBackgroundProvider, NText } from 'nayan-ui/components';
+
+export default function Example() {
+  return (
+    <NPageBackgroundProvider value="#dcecfb">
+      <NPage className="p-4" viewportStyle={{ height: 160 }}>
+        <NText style={{ color: '#132943' }}>This page inherits its background.</NText>
+      </NPage>
+    </NPageBackgroundProvider>
+  );
+}`
+};
+
+export const pageBackgroundOverrideExample: NamedComponentPreview = {
+  title: 'Override the background on one page',
+  host: true,
+  height: 180,
+  render: (
+    <NPageBackgroundProvider value="#dcecfb">
+      <NPage background={{ color: '#f4e8ca' }} className="p-4" viewportStyle={{ height: 160 }}>
+        <NText style={{ color: '#352710' }}>This page uses its own background.</NText>
+      </NPage>
+    </NPageBackgroundProvider>
+  ),
+  source: `import { NPage, NPageBackgroundProvider, NText } from 'nayan-ui/components';
+
+export default function Example() {
+  return (
+    <NPageBackgroundProvider value="#dcecfb">
+      <NPage background={{ color: '#f4e8ca' }} className="p-4" viewportStyle={{ height: 160 }}>
+        <NText style={{ color: '#352710' }}>This page uses its own background.</NText>
+      </NPage>
+    </NPageBackgroundProvider>
   );
 }`
 };

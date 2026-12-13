@@ -67,6 +67,7 @@ export function ViewHost({
   height,
   style,
   onLayout,
+  onVisibleChange: _onVisibleChange,
   pointerEvents,
   accessibilityLabel,
   accessibilityRole,

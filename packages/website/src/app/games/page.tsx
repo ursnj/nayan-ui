@@ -1,9 +1,12 @@
 import Games from "@/components/games/NayanGames";
 import { FAQS, FEATURES, STEPS } from "@/components/games/content";
 import JsonLd from "@/components/helpers/JsonLd";
+import TagsList from "@/components/helpers/TagsList";
 import { GAMES_LIST } from "@/services/GamesData";
+import { tagsForSection } from "@/services/ui/reference-tags";
 import {
   GAMES_URL,
+  GAMES_NAME,
   SITE_NAME,
   SITE_URL,
   buildBreadcrumbSchema,
@@ -11,16 +14,16 @@ import {
   buildHowToSchema,
   buildPageMetadata,
   gamesSoftwareSchema,
+  platformPageTitle,
 } from "@/services/seo";
 
 export const metadata = buildPageMetadata({
-  title: "Nayan Games · 50+ Games for React and React Native",
+  title: platformPageTitle(GAMES_NAME),
   description:
     "Play 50+ free puzzle, arcade, action and strategy games online. Package access for React and React Native is by arrangement.",
   path: "/games",
   ogType: "website",
-  keywords:
-    "react native games, react games, web games, mobile games, game library, nayan game engine, puzzle games, arcade games, play games online, nayan ui games",
+  keywords: ["React games", "React Native games", ...tagsForSection("game").map(({ text }) => text)].join(", "),
 });
 
 // Every schema below describes what the page shows: the games grid, the feature cards, the four
@@ -28,7 +31,7 @@ export const metadata = buildPageMetadata({
 const schemas = [
   buildBreadcrumbSchema([
     { name: "Home", url: SITE_URL },
-    { name: "Nayan Games", url: GAMES_URL },
+    { name: GAMES_NAME, url: GAMES_URL },
   ]),
   {
     "@context": "https://schema.org",
@@ -75,7 +78,7 @@ export default function GamesPage() {
   return (
     <>
       <JsonLd data={schemas} />
-      <Games />
+      <Games topics={<TagsList tags={tagsForSection('game')} />} />
     </>
   );
 }

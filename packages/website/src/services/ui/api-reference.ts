@@ -3,7 +3,7 @@ import type { EngineGuide } from "./types";
 export const apiReferenceGuide: EngineGuide = {
   "slug": "api-reference",
   "title": "Public API reference",
-  "description": "280 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
+  "description": "287 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
   "sections": [
     {
       "id": "reading-the-reference",
@@ -5515,6 +5515,41 @@ export declare function useKeepAwake(active?: boolean, onError?: (error: unknown
             "/modules/auth"
           ],
           [
+            "AppleNativeSignInOptions",
+            "TypeScript type",
+            "/modules/auth"
+          ],
+          [
+            "AppleNativeSignInResult",
+            "TypeScript type",
+            "/modules/auth"
+          ],
+          [
+            "GoogleNativeSignInOptions",
+            "TypeScript type",
+            "/modules/auth"
+          ],
+          [
+            "GoogleNativeSignInResult",
+            "TypeScript type",
+            "/modules/auth"
+          ],
+          [
+            "GoogleWebSignIn",
+            "TypeScript type",
+            "/modules/auth"
+          ],
+          [
+            "GoogleWebSignInOptions",
+            "TypeScript type",
+            "/modules/auth"
+          ],
+          [
+            "GoogleWebSignInResult",
+            "TypeScript type",
+            "/modules/auth"
+          ],
+          [
             "SignInCallback",
             "TypeScript type",
             "/modules/auth"
@@ -5552,10 +5587,66 @@ export declare function useKeepAwake(active?: boolean, onError?: (error: unknown
           "platform": "shared",
           "language": "typescript",
           "code": `export declare const auth: {
+    /** Whether this native build has a bridge for the provider. */
+    isNativeSignInAvailable: typeof isNativeSignInAvailable;
+    /** Present Google sign-in on Android or iOS and return its ID token. */
+    signInWithGoogle: typeof signInWithGoogle;
+    /** Present the Apple authorization sheet on iOS and return its identity token. */
+    signInWithApple: typeof signInWithApple;
+    /** Prepare Google's browser popup for token-based sign-in. */
+    createGoogleWebSignIn: typeof createGoogleWebSignIn;
     /** Create a fresh transaction before opening the authorization URL in the system browser. */
     createRequest(provider: SignInProvider, options: SignInOptions): Promise<SignInRequest>;
     /** Parse the provider callback against the saved transaction. Exchange the code on your backend. */
     readCallback({ provider, redirectUri, state }: SignInTransaction, callback: SignInCallback): Promise<SignInCallbackResult>;
+};
+
+export interface AppleNativeSignInOptions {
+    /** Fresh nonce the backend must match against the verified identity token. */
+    nonce: string;
+}
+
+export type AppleNativeSignInResult = {
+    status: 'cancelled';
+} | {
+    status: 'success';
+    identityToken: string;
+    givenName?: string;
+    familyName?: string;
+};
+
+export interface GoogleNativeSignInOptions {
+    /** Google Web application OAuth client ID used by the backend to verify the ID token. */
+    webClientId: string;
+    /** iOS OAuth client ID. Defaults to GIDClientID in Info.plist. Android ignores it. */
+    iosClientId?: string;
+}
+
+export type GoogleNativeSignInResult = {
+    status: 'cancelled';
+} | {
+    status: 'success';
+    idToken: string;
+};
+
+export interface GoogleWebSignIn {
+    /** Open the Google popup from a browser user action. */
+    signIn(): Promise<GoogleWebSignInResult>;
+    /** Release the client and ignore any outstanding popup result. */
+    dispose(): void;
+}
+
+export interface GoogleWebSignInOptions {
+    webClientId: string;
+    /** Google OAuth scopes. Defaults to profile, openid and email. */
+    scopes?: readonly string[];
+}
+
+export type GoogleWebSignInResult = {
+    status: 'cancelled';
+} | {
+    status: 'success';
+    accessToken: string;
 };
 
 export interface SignInCallback {
