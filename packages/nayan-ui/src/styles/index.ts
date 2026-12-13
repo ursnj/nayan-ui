@@ -111,9 +111,9 @@ async function loadRecipes(root: string, files: readonly string[]) {
   const bodies = new Map<string, string>();
   postcss.parse(compiled.css).walkRules((rule) => {
     if (rule.parent?.type !== 'root') return;
-    const first = selectorParser().astSync(rule.selector).first as selectorParser.Container;
-    const child = first.first as selectorParser.Node;
-    if (first.nodes.length === 1 && child.type === 'class') bodies.set((child as selectorParser.ClassName).value, rule.nodes.join(';') + ';');
+    const first: { nodes: { type: string; value: string }[] } = selectorParser().astSync(rule.selector).first as any;
+    const child = first.nodes[0];
+    if (first.nodes.length === 1 && child?.type === 'class') bodies.set(child.value, rule.nodes.join(';') + ';');
   });
   const body = (utilities: string) =>
     tokens(utilities)
