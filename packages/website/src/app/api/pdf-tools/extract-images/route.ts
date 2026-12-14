@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { TOOL_LIMITS, ToolLimitError, guardTool, validateFileSize, validatePageCount } from '../../helpers';
+import { loadPdf } from '../_pdfText';
 
 const LIMIT = TOOL_LIMITS['pdf-tools/extract-images'];
 
@@ -57,16 +58,7 @@ async function handle(req: NextRequest) {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const { createCanvas } = await import('@napi-rs/canvas');
 
-    const loadingTask = pdfjs.getDocument({
-      data: bytes.slice(0),
-      useWorkerFetch: false,
-      isEvalSupported: false,
-      useSystemFonts: false,
-      disableFontFace: true,
-      // Embedded images over the pixel limit are skipped instead of decoded.
-      maxImageSize: LIMIT.maxPixels
-    });
-    const pdf = await loadingTask.promise;
+    const pdf = await loadPdf(bytes, LIMIT.maxPixels);
 
     const images: { pageNumber: number; buffer: Buffer; index: number }[] = [];
 

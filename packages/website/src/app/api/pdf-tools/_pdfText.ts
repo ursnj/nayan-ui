@@ -84,7 +84,7 @@ function itemsToLines(items: TextItem[]): string {
 // all. Flipping useSystemFonts off restores the bundled-substitute path.
 //
 // `maxImageSize` makes pdf.js skip embedded images over the pixel limit instead of decoding them.
-async function loadPdf(bytes: Uint8Array, maxImagePixels = MAX_IMAGE_PIXELS) {
+export async function loadPdf(bytes: Uint8Array, maxImagePixels = MAX_IMAGE_PIXELS) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   // pdf.js transfers the input buffer to its (same-thread, fake) worker via
   // postMessage, which detaches it — always hand it a private copy so the
