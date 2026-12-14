@@ -5,8 +5,7 @@ import { NTheme } from 'nayan-ui/components';
 import Sidebar from '@/components/helpers/Sidebar';
 import { CircleCheck, Palette, X } from '@/design/Icons';
 import { CARD } from '@/design/system';
-import ComponentGallery from './ComponentGallery';
-import DashboardWidgets, { sampleActivity, type ActivityKind } from './DashboardWidgets';
+import DashboardWidgets, { BudgetTracker, sampleActivity, type ActivityKind } from './DashboardWidgets';
 import Overview from './Overview';
 import { ProjectForm, ProjectsTable, sampleProjects } from './Projects';
 import { dashboardThemes, themeStyle, type DashboardTheme } from './themes';
@@ -15,8 +14,8 @@ const sections = [
   ['Overview', '#overview'],
   ['Projects', '#projects'],
   ['Widgets', '#widgets'],
-  ['Forms', '#project-form'],
-  ['UI elements', '#components']
+  ['New project', '#project-form'],
+  ['Budget', '#budget']
 ];
 
 export default function Dashboard() {
@@ -39,7 +38,7 @@ export default function Dashboard() {
       <div
         data-dashboard-theme={theme.id}
         style={themeStyle(theme)}
-        className="bg-background text-foreground [--chart-secondary:color-mix(in_srgb,var(--accent)_45%,var(--surface-tertiary))] [--chart-tertiary:color-mix(in_srgb,var(--accent)_12%,var(--surface-tertiary))]"
+        className="bg-background text-foreground [--chart-secondary:color-mix(in_srgb,var(--accent)_45%,var(--surface-tertiary))]"
       >
         <Sidebar beforeTitle={<h1 className="sr-only">Dashboard</h1>}>
           <div className="space-y-5 pb-9">
@@ -83,8 +82,15 @@ export default function Dashboard() {
                 </span>
               </label>
             </div>
-            <Overview projectCount={projects.length} />
-            <ProjectsTable projects={projects} />
+            <Overview projects={projects} />
+            <ProjectsTable
+              projects={projects}
+              onStatusChange={(project, status) => {
+                setProjects((existing) => existing.map((item) => (item.id === project.id ? { ...item, status } : item)));
+                logActivity('project', project.name, `Status changed to ${status.toLowerCase()}`);
+                notify(`Updated “${project.name}”.`);
+              }}
+            />
             <DashboardWidgets
               projects={projects}
               activity={activity}
@@ -101,7 +107,7 @@ export default function Dashboard() {
                   notify(`Created “${project.name}”.`);
                 }}
               />
-              <ComponentGallery themeLabel={theme.label} notify={notify} />
+              <BudgetTracker projects={projects} />
             </div>
           </div>
         </Sidebar>

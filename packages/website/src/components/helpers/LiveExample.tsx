@@ -8,7 +8,7 @@ import CodeEditor from '@/components/playground/CodeEditor';
 import { createCompiler } from '@/components/playground/compiler';
 import { evaluateExample } from '@/components/playground/evaluate';
 import PreviewBoundary from '@/components/playground/PreviewBoundary';
-import PreviewSurface from '@/components/ui/previews/PreviewSurface';
+import PreviewSurface, { viewportExamples } from '@/components/ui/previews/PreviewSurface';
 import { BrowserFrame } from '@/design/Primitives';
 import { exampleModules } from '@/components/ui/previews/exampleModules';
 import type { NamedComponentPreview } from '@/components/ui/previews/types';
@@ -18,29 +18,6 @@ const paneHeight = 'h-[30rem]';
 const paneTitle = 'border-b border-border p-3 text-xs font-semibold text-muted';
 const toolbarButton = 'inline-flex min-h-8 flex-row items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50';
 const secondaryButton = `${toolbarButton} text-muted hover:text-foreground`;
-// These examples use the viewport for floating controls or content that fills the surface.
-const viewportExamples = new Set([
-  'calendar',
-  'components-root',
-  'date-picker',
-  'date-range-picker',
-  'drawer',
-  'keyboard',
-  'markdown-view',
-  'menu',
-  'page',
-  'popover',
-  'refresh-control',
-  'scroll-view',
-  'select',
-  'theme',
-  'toast-host',
-  'tooltip',
-  'use-drawer',
-  'use-keyboard',
-  'use-theme',
-  'video-player'
-]);
 
 export type LiveExampleScenario = NamedComponentPreview;
 

@@ -5,6 +5,30 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { NText, NView, NTheme, type NThemeProps } from 'nayan-ui/components';
 import type { ComponentPreview } from './types';
 
+// These examples use the viewport for floating controls or content that fills the surface.
+export const viewportExamples = new Set([
+  'calendar',
+  'components-root',
+  'date-picker',
+  'date-range-picker',
+  'drawer',
+  'keyboard',
+  'markdown-view',
+  'menu',
+  'page',
+  'popover',
+  'refresh-control',
+  'scroll-view',
+  'select',
+  'theme',
+  'toast-host',
+  'tooltip',
+  'use-drawer',
+  'use-keyboard',
+  'use-theme',
+  'video-player'
+]);
+
 const controls = {
   NButton: { className: 'min-h-9 rounded-lg px-4 py-0 text-sm font-medium hover:opacity-90' },
   NLink: { className: 'font-medium text-accent' },

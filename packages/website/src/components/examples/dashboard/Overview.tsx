@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { NChart } from 'nayan-ui/charts';
+import { NLoading, NTheme } from 'nayan-ui/components';
 import { ArrowUpRight, BarChart3, CalendarDays, CircleCheck, Layers, Users } from '@/design/Icons';
 import { CARD } from '@/design/system';
+import { projectStatusColors, projectStatuses, type Project, type ProjectStatus } from './Projects';
 
 const periods = [
   {
     label: '7 days',
     visits: '8,420',
     members: '148',
-    completion: '76%',
-    changes: ['9.2%', '4.1%', '3.0%'],
+    changes: ['9.2%', '4.1%'],
     points: [
       { label: 'Mon', current: 39, previous: 33 },
       { label: 'Tue', current: 58, previous: 40 },
@@ -23,8 +25,7 @@ const periods = [
     label: '30 days',
     visits: '28,490',
     members: '1,284',
-    completion: '84%',
-    changes: ['12.8%', '8.2%', '6.4%'],
+    changes: ['12.8%', '8.2%'],
     points: [
       { label: 'Week 1', current: 43, previous: 30 },
       { label: 'Week 2', current: 58, previous: 44 },
@@ -36,8 +37,7 @@ const periods = [
     label: '90 days',
     visits: '86,310',
     members: '3,048',
-    completion: '89%',
-    changes: ['17.1%', '11.4%', '8.1%'],
+    changes: ['17.1%', '11.4%'],
     points: [
       { label: 'Month 1', current: 45, previous: 36 },
       { label: 'Month 2', current: 70, previous: 58 },
@@ -46,19 +46,68 @@ const periods = [
   }
 ];
 
-const channels = [
-  { name: 'Direct', value: 52, color: 'var(--accent)' },
-  { name: 'Referral', value: 30, color: 'var(--chart-secondary)' },
-  { name: 'Organic', value: 18, color: 'var(--chart-tertiary)' }
-];
+const chartSize = 144;
 
-export default function Overview({ projectCount }: { projectCount: number }) {
+function ProjectStatusChart({ counts, total }: { counts: Record<ProjectStatus, number>; total: number }) {
+  const [chartStatus, setChartStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const data = projectStatuses.map((name) => ({ name, value: counts[name], color: projectStatusColors[name] }));
+
+  return (
+    <figure className={`${CARD} flex min-w-0 flex-col p-4 sm:p-5`}>
+      <figcaption>
+        <h3 className="font-semibold">Project status</h3>
+        <p className="mt-1 text-xs text-muted">{counts.Complete} of {total} complete</p>
+      </figcaption>
+      <div className="my-auto flex flex-wrap items-center gap-4 pt-3 lg:flex-col lg:items-stretch xl:flex-row xl:items-center">
+        <div aria-hidden className="relative mx-auto grid size-36 shrink-0 place-items-center overflow-hidden">
+          {chartStatus !== 'error' && (
+            <NTheme
+              toasts={false}
+              safeArea={false}
+              surface={{
+                style: { width: chartSize, height: chartSize },
+                onReady: () => setChartStatus('ready'),
+                onError: () => setChartStatus('error')
+              }}
+            >
+              <NChart data={data} config={{ type: 'donut', showLegend: false }} width={chartSize} height={chartSize} />
+            </NTheme>
+          )}
+          {chartStatus === 'loading' && (
+            <div className="absolute inset-0 grid place-items-center bg-surface">
+              <NLoading size="small" fill={false} />
+            </div>
+          )}
+          {chartStatus === 'error' && (
+            <span className="grid size-24 place-items-center rounded-full bg-surface-secondary text-2xl font-semibold tabular-nums">
+              {total}
+            </span>
+          )}
+        </div>
+        <ul className="min-w-28 flex-1 space-y-2.5">
+          {data.map(({ name, value, color }) => (
+            <li key={name} className="flex items-center gap-2 text-xs">
+              <span aria-hidden className="size-2.5 rounded-sm" style={{ backgroundColor: `var(--${color})` }} />
+              <span className="text-muted">{name}</span>
+              <strong className="ml-auto tabular-nums">{value}</strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </figure>
+  );
+}
+
+export default function Overview({ projects }: { projects: Project[] }) {
   const [period, setPeriod] = useState(periods[1]);
+  const statusCounts = { 'In progress': 0, 'In review': 0, Complete: 0 };
+  for (const { status } of projects) statusCounts[status]++;
+  const completion = projects.length ? Math.round((statusCounts.Complete / projects.length) * 100) : 0;
   const metrics = [
     { label: 'Page visits', value: period.visits, change: period.changes[0], icon: BarChart3 },
     { label: 'New members', value: period.members, change: period.changes[1], icon: Users },
-    { label: 'Completion rate', value: period.completion, change: period.changes[2], icon: CircleCheck },
-    { label: 'Total projects', value: String(projectCount), icon: Layers }
+    { label: 'Project completion', value: `${completion}%`, icon: CircleCheck },
+    { label: 'Total projects', value: String(projects.length), icon: Layers }
   ];
 
   return (
@@ -162,33 +211,7 @@ export default function Overview({ projectCount }: { projectCount: number }) {
             </ul>
           </div>
         </figure>
-        <figure className={`${CARD} flex flex-col p-4 sm:p-5`}>
-          <figcaption>
-            <h3 className="font-semibold">Traffic sources</h3>
-            <p className="mt-1 text-xs text-muted">Share of visits by channel</p>
-          </figcaption>
-          <div className="my-auto flex flex-wrap items-center gap-6 pt-4 lg:flex-col lg:items-stretch lg:gap-4 xl:flex-row xl:items-center">
-            <div
-              aria-hidden
-              className="mx-auto grid size-31 shrink-0 place-items-center rounded-full"
-              style={{ background: 'conic-gradient(var(--accent) 0 52%, var(--chart-secondary) 52% 82%, var(--chart-tertiary) 82%)' }}
-            >
-              <div className="grid size-22 place-content-center rounded-full bg-surface text-center">
-                <strong className="text-xl tracking-tight">{channels.length}</strong>
-                <span className="text-[10px] text-muted">channels</span>
-              </div>
-            </div>
-            <ul className="min-w-30 flex-1 space-y-3">
-              {channels.map(({ name, value, color }) => (
-                <li key={name} className="flex items-center gap-2 text-xs">
-                  <span className="size-2.5 rounded-sm" style={{ backgroundColor: color }} />
-                  <span className="text-muted">{name}</span>
-                  <strong className="ml-auto tabular-nums">{value}%</strong>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </figure>
+        <ProjectStatusChart counts={statusCounts} total={projects.length} />
       </div>
     </section>
   );

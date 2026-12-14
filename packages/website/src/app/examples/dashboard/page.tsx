@@ -3,7 +3,7 @@ import { buildPageMetadata } from '@/services/seo';
 
 export const metadata = buildPageMetadata({
   title: 'Interactive Dashboard Example',
-  description: 'Try themed charts, widgets, tables, forms and UI controls in this interactive Nayan UI dashboard.',
+  description: 'Manage projects, track milestones and adjust a workspace budget in this interactive Nayan UI dashboard.',
   path: '/examples/dashboard'
 });
 

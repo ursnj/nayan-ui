@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { NAlert, NButton, NCheck, NInput, NProgress, NSelect } from 'nayan-ui/components';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, FolderOpen, Inbox, ListChecks } from '@/design/Icons';
-import { CARD } from '@/design/system';
-import { sampleProjects, StatusBadge, type Project } from './Projects';
+import { BUTTON_SMALL, CARD } from '@/design/system';
+import { fieldClass, formatBudget, sampleProjects, StatusBadge, type Project } from './Projects';
 
 export type ActivityKind = 'project' | 'milestone';
 
@@ -27,6 +28,8 @@ const dayOffsets: Partial<Record<string, number>> = { ArrowLeft: -1, ArrowRight:
 const calendarNavClass =
   'grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-border text-muted hover:bg-surface-secondary hover:text-foreground';
 const widgetCard = `${CARD} min-w-0 p-4 sm:p-5`;
+const progressClass =
+  'block h-2 w-full appearance-none overflow-hidden rounded-full bg-surface-tertiary [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-surface-tertiary [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-accent';
 
 function ProjectCalendar({ projects }: { projects: Project[] }) {
   const [selected, setSelected] = useState(() => new Date(sampleProjects[0].date));
@@ -136,26 +139,16 @@ function MilestoneChecklist({ onToggle }: { onToggle: (title: string, checked: b
         <p role="status" className="mb-2 text-sm font-medium">
           {completed.length} of {milestones.length} complete
         </p>
-        <div
-          role="progressbar"
-          aria-label="Milestone completion"
-          aria-valuenow={completed.length}
-          aria-valuemin={0}
-          aria-valuemax={milestones.length}
-          className="h-2 overflow-hidden rounded-full bg-surface-tertiary"
-        >
-          <div className="h-full rounded-full bg-accent" style={{ width: `${(completed.length / milestones.length) * 100}%` }} />
-        </div>
+        <NProgress accessibilityLabel="Milestone completion" value={completed.length} max={milestones.length} className={progressClass} />
       </div>
       <ul className="mt-3 divide-y divide-border">
         {milestones.map((task) => (
           <li key={task}>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm">
-              <input
-                type="checkbox"
+              <NCheck
                 className="peer size-4 shrink-0 cursor-pointer accent-accent"
                 checked={completed.includes(task)}
-                onChange={({ target: { checked } }) => {
+                onChange={(checked) => {
                   setCompleted((previous) => (checked ? [...previous, task] : previous.filter((title) => title !== task)));
                   onToggle(task, checked);
                 }}
@@ -170,9 +163,9 @@ function MilestoneChecklist({ onToggle }: { onToggle: (title: string, checked: b
 }
 
 const activityFilters = [
-  { id: 'all', label: 'All activity' },
-  { id: 'project', label: 'Projects' },
-  { id: 'milestone', label: 'Milestones' }
+  { value: 'all', label: 'All activity' },
+  { value: 'project', label: 'Projects' },
+  { value: 'milestone', label: 'Milestones' }
 ];
 
 function ActivityFeed({ activity }: { activity: DashboardActivity[] }) {
@@ -185,18 +178,13 @@ function ActivityFeed({ activity }: { activity: DashboardActivity[] }) {
         <h3 id="activity-title" className="flex items-center gap-2 font-semibold">
           <Clock aria-hidden className="size-4 text-accent" /> Recent activity
         </h3>
-        <select
-          aria-label="Filter activity"
+        <NSelect
+          accessibilityLabel="Filter activity"
           value={filter}
-          onChange={(event) => setFilter(event.target.value)}
+          onValueChange={setFilter}
+          options={activityFilters}
           className="min-h-8 cursor-pointer rounded-md border border-border bg-field-background px-2 text-xs text-field-foreground hover:border-separator"
-        >
-          {activityFilters.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
+        />
       </div>
       {visible.length > 0 ? (
         <ol aria-live="polite" className="mt-3 divide-y divide-border">
@@ -219,6 +207,82 @@ function ActivityFeed({ activity }: { activity: DashboardActivity[] }) {
         <p className="mt-4 flex items-center gap-2 text-sm text-muted">
           <Inbox aria-hidden className="size-4" /> No activity to show.
         </p>
+      )}
+    </section>
+  );
+}
+
+export function BudgetTracker({ projects }: { projects: Project[] }) {
+  const [limit, setLimit] = useState(5_000_000);
+  const budgets = projects
+    .flatMap(({ id, name, budget }) => (budget === undefined ? [] : [{ id, name, cents: Math.round(budget * 100) }]))
+    .sort((first, second) => second.cents - first.cents);
+  const allocated = budgets.reduce((total, { cents }) => total + cents, 0);
+  const remaining = limit - allocated;
+
+  function updateLimit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const amount = Number(new FormData(event.currentTarget).get('budget-limit'));
+    if (Number.isFinite(amount) && amount > 0) setLimit(Math.round(amount * 100));
+  }
+
+  return (
+    <section id="budget" aria-labelledby="budget-title" className={`${widgetCard} scroll-mt-[9rem]`}>
+      <h2 id="budget-title" className="text-xl font-semibold tracking-tight">
+        Project budget
+      </h2>
+      <dl aria-live="polite" className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1 rounded-t-lg bg-surface-secondary/60 px-3 pt-3">
+        <div>
+          <dt className="text-xs text-muted">Allocated</dt>
+          <dd className="mt-1 font-semibold tabular-nums wrap-anywhere">{formatBudget(allocated / 100)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">{remaining < 0 ? 'Over limit' : 'Remaining'}</dt>
+          <dd className={`mt-1 font-semibold tabular-nums wrap-anywhere ${remaining < 0 ? 'text-warning' : ''}`}>
+            {formatBudget(Math.abs(remaining) / 100)}
+          </dd>
+        </div>
+      </dl>
+      <div className="rounded-b-lg bg-surface-secondary/60 px-3 pt-3 pb-3">
+        <NProgress
+          accessibilityLabel="Allocated project budget"
+          value={Math.min(allocated, limit)}
+          max={limit}
+          className={progressClass}
+        />
+      </div>
+      {remaining < 0 && (
+        <NAlert type="warning" title="Budget exceeded" message="Project allocations exceed the workspace limit." className="mt-3 border border-warning/30" />
+      )}
+      <form onSubmit={updateLimit} className="mt-4">
+        <label htmlFor="budget-limit" className="text-xs font-medium text-muted">Workspace limit (USD)</label>
+        <div className="mt-1.5 flex items-stretch gap-2">
+          <NInput
+            id="budget-limit"
+            name="budget-limit"
+            type="number"
+            min={0.01}
+            max={100_000_000}
+            step={0.01}
+            required
+            defaultValue={String(limit / 100)}
+            className={fieldClass}
+          />
+          <NButton type="submit" className={`${BUTTON_SMALL} shrink-0`}>Set limit</NButton>
+        </div>
+      </form>
+      <h3 className="mt-5 border-t border-border pt-4 text-sm font-semibold">Allocations by project</h3>
+      {budgets.length > 0 ? (
+        <ul className="mt-1 max-h-48 divide-y divide-border overflow-y-auto text-sm [scrollbar-gutter:stable]">
+          {budgets.map(({ id, name, cents }) => (
+            <li key={id} className="flex items-baseline justify-between gap-3 py-2.5">
+              <span className="min-w-0 wrap-anywhere">{name}</span>
+              <span className="shrink-0 tabular-nums text-muted">{formatBudget(cents / 100)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-muted">No project budgets have been set.</p>
       )}
     </section>
   );

@@ -62,7 +62,7 @@ export default function ExamplesPage() {
               Interactive Dashboard <ArrowUpRight aria-hidden className="size-5 text-muted" />
             </NText>
             <NText tag="p" className="text-sm leading-relaxed text-muted">
-              Switch themes across charts, widgets, project filters, form controls, and dialogs.
+              Track project status, launch milestones, and budgets in a dashboard with switchable themes.
             </NText>
           </NView>
         </Link>
