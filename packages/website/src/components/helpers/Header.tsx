@@ -16,6 +16,7 @@ const NAV = [
   { label: "Modules", href: "/modules" },
   { label: "Charts", href: "/charts" },
   { label: "Game Engine", href: "/game-engine" },
+  { label: "Examples", href: "/examples" },
   { label: "Games", href: "/games" },
   { label: "Video Editor", href: "/video-editor" },
   { label: "Tools", href: "/tools" },

@@ -13,7 +13,7 @@ const page = {
   title: "Procedural Penguin Animation with Nayan Game Engine",
   description:
     "Playtura’s procedural 3D penguin, with ten native keyframe animations: idle, walk, run, jump, slide, punch, jab, hit, dance and dying. Interactive React example with complete source code.",
-  path: "/game-engine/examples/penguin-animation",
+  path: "/examples/penguin-animation",
 };
 
 export const metadata = buildPageMetadata(page);
@@ -29,7 +29,7 @@ export default function PenguinAnimationPage() {
       <JsonLd data={[
         buildBreadcrumbSchema([
           { name: "Home", url: SITE_URL },
-          { name: "Game Engine Examples", url: `${SITE_URL}/game-engine/examples` },
+          { name: "Live Examples", url: `${SITE_URL}/examples` },
           { name: "Penguin Animation", url: SITE_URL + page.path }
         ]),
         buildTechArticleSchema({ ...page, url: SITE_URL + page.path, about: engineAbout })
@@ -68,7 +68,7 @@ export default function PenguinAnimationPage() {
           to create your own characters.
         </NText>
       </NView>
-      <ReferenceTags path="/game-engine/examples/penguin-animation" />
+      <ReferenceTags path={page.path} />
     </Sidebar>
   );
 }

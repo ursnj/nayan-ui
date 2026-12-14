@@ -37,7 +37,7 @@ afterEach(() => {
 test('new example pages are discovered without listing them manually; private and noindex pages stay out', () => {
   const root = fixture({
     'page.tsx': 'export default function Home() {}',
-    'game-engine/examples/new-example/page.tsx': 'export default function Example() {}',
+    'examples/new-example/page.tsx': 'export default function Example() {}',
     '(public)/about/page.tsx': 'export default function About() {}',
     'logo-preview/player/page.tsx': 'export const metadata = { robots: { index: false } };',
     'hidden/layout.tsx': 'export const metadata = { robots: { index: false } };',
@@ -46,7 +46,7 @@ test('new example pages are discovered without listing them manually; private an
     '@panel/page.tsx': 'export default function Panel() {}',
     'api/data/route.ts': 'export function GET() {}'
   });
-  expect(collectPublicPaths(root)).toEqual(['/', '/about', '/game-engine/examples/new-example']);
+  expect(collectPublicPaths(root)).toEqual(['/', '/about', '/examples/new-example']);
 });
 
 test('the sitemap lists curated topics and leaves legacy tag URLs available as aliases', () => {

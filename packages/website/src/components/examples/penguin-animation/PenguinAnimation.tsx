@@ -185,7 +185,7 @@ export default function PenguinAnimation({ source }: { source: string }) {
   return (
     <SubHeader title="Live examples" id="penguin-stage">
       <LiveExample
-        previewPath="/game-engine/examples/penguin-animation"
+        previewPath="/examples/penguin-animation"
         examples={[{
           title: "Penguin animation",
           source,

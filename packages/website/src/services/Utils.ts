@@ -327,6 +327,9 @@ export const getSidebarItems = (path: string): SidebarItem[] => {
   if (path.startsWith("/tools")) {
     return toolsSidebarItems;
   }
+  if (path === "/examples" || path.startsWith("/examples/")) {
+    return examplesSidebarItems;
+  }
   if (path === "/game-engine" || path.startsWith("/game-engine/")) {
     return engineSidebarItems;
   }
@@ -1852,36 +1855,46 @@ const engineSidebarItem = (slug: string, title: string, icon: SiteIcon): Sidebar
   return { title, description: guide.description, link: guide.link, icon };
 };
 
+const examplesSidebarItems: SidebarItem[] = [
+  { title: "Examples", description: "", link: "", isHeading: true },
+  {
+    title: "All Examples",
+    description: "Explore working examples built with Nayan UI",
+    link: "/examples",
+    icon: Grid3x3,
+  },
+  {
+    title: "Dashboard",
+    description: "Try charts, forms and UI controls in multiple themes",
+    link: "/examples/dashboard",
+    icon: PanelTop,
+  },
+  {
+    title: "Logo Animation",
+    description: "Animated company logos, including Microsoft, Google, Cisco and Telegram",
+    link: "/examples/logo-animation",
+    icon: RotateCw,
+  },
+  {
+    title: "Penguin Animation",
+    description: "Playtura’s procedural penguin with ten animated actions",
+    link: "/examples/penguin-animation",
+    icon: Bird,
+  },
+];
+
 export const engineSidebarItems: SidebarItem[] = [
   { title: "Get Started", description: "", link: "", isHeading: true },
   engineSidebarItem("overview", "Overview", Gamepad2),
   { title: "Components", description: "Engine UI controls and hooks", link: "/components", icon: Grid3x3 },
   { title: "Modules", description: "Engine module entry points", link: "/modules", icon: FileCode },
+  { title: "Live Examples", description: "Explore interactive examples built with Nayan", link: "/examples", icon: Grid3x3 },
   engineSidebarItem("installation", "Installation", Settings),
   engineSidebarItem("first-game", "Build Your First Game", Gamepad2),
   engineSidebarItem("react", "React Quickstart", AppWindow),
   engineSidebarItem("react-native", "React Native Quickstart", AppWindow),
   engineSidebarItem("recipes", "Common Recipes", Code2),
   engineSidebarItem("agent-guide", "AI Agent Guide", Bot),
-  { title: "Examples", description: "", link: "", isHeading: true },
-  {
-    title: "All Examples",
-    description: "Explore working examples built with Nayan Game Engine",
-    link: "/game-engine/examples",
-    icon: Grid3x3,
-  },
-  {
-    title: "Logo Animation",
-    description: "Animated company logos, including Microsoft, Google, Cisco and Telegram",
-    link: "/game-engine/examples/logo-animation",
-    icon: RotateCw,
-  },
-  {
-    title: "Penguin Animation",
-    description: "Playtura’s procedural penguin with ten animated actions",
-    link: "/game-engine/examples/penguin-animation",
-    icon: Bird,
-  },
   { title: "Core Concepts", description: "", link: "", isHeading: true },
   engineSidebarItem("world-entities", "World & Entities", Layers),
   engineSidebarItem("game-view", "GameView", PanelTop),

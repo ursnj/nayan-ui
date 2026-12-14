@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
-import { pageRewrites } from './src/services/site-routes';
+import { exampleRedirects, pageRewrites } from './src/services/site-routes';
 
 const nextConfig: NextConfig = {
   // No in-memory copy of rendered pages: the server reads its prerendered pages from disk, which
@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [
+      ...exampleRedirects,
       { source: '/react/chip', destination: '/react/badge', permanent: true },
       ...['/chip', '/components/chip', '/react-native/chip', '/tags/chip', '/tags/react-native-chip'].map((source) => ({
         source,

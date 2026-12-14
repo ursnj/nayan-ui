@@ -14,7 +14,7 @@ import path from "node:path";
 const page = {
   title: "Company Logo Animations with Nayan Game Engine",
   description: `Explore ${LOGOS.length} animated company logos including Microsoft, Google, Cisco, Telegram and Xbox. Try live React examples built with Nayan Game Engine, with playback controls and source code.`,
-  path: "/game-engine/examples/logo-animation",
+  path: "/examples/logo-animation",
 };
 
 export const metadata = buildPageMetadata(page);
@@ -36,7 +36,7 @@ export default function LogoAnimationPage() {
       <JsonLd data={[
         buildBreadcrumbSchema([
           { name: "Home", url: SITE_URL },
-          { name: "Game Engine Examples", url: `${SITE_URL}/game-engine/examples` },
+          { name: "Live Examples", url: `${SITE_URL}/examples` },
           { name: "Logo Animation", url: SITE_URL + page.path }
         ]),
         buildTechArticleSchema({ ...page, url: SITE_URL + page.path, about: engineAbout })
@@ -79,7 +79,7 @@ export default function LogoAnimationPage() {
           demonstrate animation with Nayan Game Engine.
         </NText>
       </NView>
-      <ReferenceTags path="/game-engine/examples/logo-animation" />
+      <ReferenceTags path={page.path} />
     </Sidebar>
   );
 }

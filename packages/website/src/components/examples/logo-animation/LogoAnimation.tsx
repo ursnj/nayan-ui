@@ -186,7 +186,7 @@ export default function LogoAnimation({ sources }: { sources: Record<LogoId, str
   return (
     <SubHeader title="Live examples" id="logo-stage">
       <LiveExample
-        previewPath="/game-engine/examples/logo-animation"
+        previewPath="/examples/logo-animation"
         examples={[example(first), ...remaining.map(example)]}
       />
     </SubHeader>

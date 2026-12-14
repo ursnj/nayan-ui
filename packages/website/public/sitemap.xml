@@ -359,6 +359,18 @@
     <loc>https://www.nayanui.com/contributions</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/examples</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/examples/dashboard</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/examples/logo-animation</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/examples/penguin-animation</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/game-engine</loc>
   </url>
   <url>
@@ -381,15 +393,6 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/drawing</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/game-engine/examples</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/game-engine/examples/logo-animation</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/game-engine/examples/penguin-animation</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/first-game</loc>

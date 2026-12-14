@@ -22,7 +22,6 @@ const pageAliases = [
 ];
 
 const sectionAliases = [
-  { source: '/examples', destination: '/game-engine/examples' },
   { source: '/engine/playground', destination: '/playground' },
   { source: '/nayan-game-engine/playground', destination: '/playground' },
   { source: '/engine', destination: '/game-engine' },
@@ -32,6 +31,12 @@ const sectionAliases = [
   { source: '/nayan-video-editor', destination: '/video-editor' },
   { source: '/nayan-games', destination: '/games' }
 ];
+
+export const exampleRedirects = ['/game-engine', '/engine', '/nayan-game-engine'].map((prefix) => ({
+  source: `${prefix}/examples/:path*`,
+  destination: '/examples/:path*',
+  permanent: true
+}));
 
 export const pageRewrites = [
   ...pageAliases,

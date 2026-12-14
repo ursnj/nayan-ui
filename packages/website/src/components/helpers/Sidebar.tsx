@@ -25,6 +25,7 @@ const SECTION_LABELS: Record<string, string> = {
   "react-native": "React Native",
   games: "Nayan Games",
   "game-engine": "Nayan Game Engine",
+  examples: "Live Examples",
   tools: "Tools",
 };
 
@@ -146,8 +147,14 @@ const SidebarNav = ({
 const Sidebar = (props: Props) => {
   const routePath = usePathname();
   const pathname = props.reference?.currentPath ?? resolvePagePath(routePath);
+  const section = pathname.split("/")[1];
+  const isExamples = section === "examples";
+  const navLabel = isExamples ? "Live examples" : "Documentation";
   const referenceItems = props.reference?.items;
-  const sidebarItems = useMemo(() => [playgroundItem, ...(referenceItems ?? getSidebarItems(pathname))], [referenceItems, pathname]);
+  const sidebarItems = useMemo(() => {
+    const pageItems = referenceItems ?? getSidebarItems(pathname);
+    return isExamples ? pageItems : [playgroundItem, ...pageItems];
+  }, [isExamples, referenceItems, pathname]);
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -169,7 +176,6 @@ const Sidebar = (props: Props) => {
     });
   }, [query, sidebarItems]);
 
-  const section = pathname.split("/")[1];
   const sectionLabel = props.reference?.title ?? SECTION_LABELS[section];
   const sectionHref = props.reference?.href ?? `/${section}`;
   const isSectionHome = pathname === sectionHref;
@@ -183,7 +189,7 @@ const Sidebar = (props: Props) => {
     <NView tag="div" className={`mx-auto w-full max-w-[82rem] p-3${props.componentDocumentation ? " component-documentation [max-width:78rem] [padding:1.5rem_1rem] [&_.browser-frame-dots_>_span]:[background:var(--default)] [&_.site-docs-heading_h1]:[font-size:clamp(1.875rem,_3vw,_2.25rem)] [&_.site-docs-heading_h1]:[letter-spacing:-0.045em] lg:[&_>_div]:[grid-template-columns:17.5rem_minmax(0,_1fr)] lg:[&_>_div]:[gap:2rem]" : ""}`}>
       <NView tag="div" className="grid grid-cols-1 gap-3 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)]">
         {/* Desktop sidebar */}
-        <NView tag="nav" aria-label="Documentation" className="hidden md:block">
+        <NView tag="nav" aria-label={navLabel} className="hidden md:block">
           <NView
             tag="div"
             className="site-docs-navigation sticky rounded-xl border border-border bg-surface top-[calc(var(--site-header-height)_+_0.75rem)]"
@@ -204,17 +210,18 @@ const Sidebar = (props: Props) => {
             <NPress
               onPress={() => setMobileOpen((open) => !open)}
               aria-expanded={mobileOpen}
-              aria-label="Documentation navigation"
-              className="inline-grid size-11 place-items-center rounded-lg border border-default bg-surface text-foreground transition-colors hover:bg-default/50"
+              aria-label={isExamples ? undefined : "Documentation navigation"}
+              className={`rounded-lg border border-default bg-surface text-foreground transition-colors hover:bg-default/50 ${isExamples ? "inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium" : "inline-grid size-11 place-items-center"}`}
             >
               <Menu aria-hidden className="h-4 w-4" />
+              {isExamples && "Browse examples"}
             </NPress>
           </NView>
 
           {/* Mobile sidebar drawer */}
           {mobileOpen ? (
             <NView tag="nav"
-              aria-label="Documentation"
+              aria-label={navLabel}
               className="rounded-xl border border-border bg-surface md:hidden"
             >
               <SidebarNav

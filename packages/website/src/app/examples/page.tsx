@@ -3,16 +3,16 @@ import JsonLd from "@/components/helpers/JsonLd";
 import { NText, NView } from 'nayan-ui/components';
 import { LOGOS } from "@/components/examples/logo-animation/logos";
 import Link from "next/link";
-import { ArrowUpRight, Bird } from "@/design/Icons";
+import { ArrowUpRight, Bird, LayoutGrid } from "@/design/Icons";
 import Sidebar from "@/components/helpers/Sidebar";
-import { CARD_INTERACTIVE, EYEBROW, LEAD, PILL } from "@/design/system";
+import { CARD_INTERACTIVE, LEAD, PILL } from "@/design/system";
 import { SITE_URL, buildBreadcrumbSchema, buildCollectionSchema, buildPageMetadata } from "@/services/seo";
 
 const page = {
-  title: "Nayan Game Engine Examples",
+  title: "Live Examples",
   description:
-    "Explore interactive company logo animations and Playtura’s procedural animated penguin built with Nayan Game Engine.",
-  path: "/game-engine/examples",
+    "Try the themed Nayan UI dashboard, interactive company logos, and Playtura’s procedural animated penguin.",
+  path: "/examples",
   ogType: "website",
 };
 
@@ -20,26 +20,54 @@ export const metadata = buildPageMetadata(page);
 
 export default function ExamplesPage() {
   return (
-    <Sidebar title="Examples">
+    <Sidebar title="Live Examples">
       <JsonLd data={[
         buildBreadcrumbSchema([
           { name: "Home", url: SITE_URL },
-          { name: "Game Engine", url: `${SITE_URL}/game-engine` },
-          { name: "Examples", url: SITE_URL + page.path }
+          { name: "Live Examples", url: SITE_URL + page.path }
         ]),
         buildCollectionSchema({ ...page, entries: [
+          { title: "Interactive Dashboard", path: `${page.path}/dashboard` },
           { title: "Company Logo Animations", path: `${page.path}/logo-animation` },
           { title: "Procedural Penguin Animation", path: `${page.path}/penguin-animation` }
         ] })
       ]} />
-      <NText tag="p" className={`mb-3 ${EYEBROW}`}>Made with Nayan</NText>
       <NText tag="p" className={`mt-4 max-w-2xl ${LEAD}`}>
-        Explore ideas in action. Open an example, try it out, and use the code as a starting point
-        for your own project.
+        Explore interactive examples built with Nayan UI and Nayan Game Engine.
       </NText>
-      <NView tag="div" className="mt-10 grid gap-6 lg:grid-cols-2">
+      <NView tag="div" className="mt-6 grid gap-6 lg:grid-cols-2">
         <Link
-          href="/game-engine/examples/logo-animation"
+          href="/examples/dashboard"
+          className={`${CARD_INTERACTIVE} group grid overflow-hidden sm:grid-cols-2 lg:col-span-2`}
+        >
+          <NView tag="div" aria-hidden className="grid min-h-44 place-items-center overflow-hidden bg-surface-tertiary px-8 pt-6">
+            <NView tag="div" className="w-full max-w-72 self-end rounded-t-xl border border-border bg-surface p-3 shadow-lg transition-transform group-hover:-translate-y-1">
+              <NView tag="div" className="mb-2 flex items-center gap-2">
+                <LayoutGrid className="size-4 text-accent" />
+                <NView tag="div" className="h-2 w-16 rounded bg-default" />
+              </NView>
+              <NView tag="div" className="mb-2 grid grid-cols-3 gap-2">
+                {[0, 1, 2].map((tile) => <NView tag="div" key={tile} className="h-7 rounded-md bg-surface-secondary" />)}
+              </NView>
+              <NView tag="div" className="flex h-16 items-end justify-around gap-2 rounded-md border border-border bg-background p-2">
+                {[36, 54, 46, 68, 62, 82, 94].map((height) => (
+                  <NView tag="div" key={height} className="w-full max-w-5 rounded-t bg-accent/65" style={{ height: `${height}%` }} />
+                ))}
+              </NView>
+            </NView>
+          </NView>
+          <NView tag="div" className="self-center space-y-3 p-6">
+            <NText tag="span" className={PILL}>Nayan UI</NText>
+            <NText tag="h2" className="flex items-center justify-between text-lg font-semibold text-foreground">
+              Interactive Dashboard <ArrowUpRight aria-hidden className="size-5 text-muted" />
+            </NText>
+            <NText tag="p" className="text-sm leading-relaxed text-muted">
+              Switch themes across charts, widgets, project filters, form controls, and dialogs.
+            </NText>
+          </NView>
+        </Link>
+        <Link
+          href="/examples/logo-animation"
           className={`${CARD_INTERACTIVE} group overflow-hidden`}
         >
           <NView tag="div" className="flex h-60 items-center justify-center bg-[#0B1020]">
@@ -64,7 +92,7 @@ export default function ExamplesPage() {
           </NView>
         </Link>
         <Link
-          href="/game-engine/examples/penguin-animation"
+          href="/examples/penguin-animation"
           className={`${CARD_INTERACTIVE} group overflow-hidden`}
         >
           <NView tag="div"
@@ -95,7 +123,7 @@ export default function ExamplesPage() {
           </NView>
         </Link>
       </NView>
-      <ReferenceTags path="/game-engine/examples" />
+      <ReferenceTags path={page.path} />
     </Sidebar>
   );
 }
