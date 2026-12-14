@@ -5,6 +5,7 @@ import { NTheme } from 'nayan-ui/components';
 import Sidebar from '@/components/helpers/Sidebar';
 import { CircleCheck, Palette, X } from '@/design/Icons';
 import { CARD } from '@/design/system';
+import DashboardSelect from './DashboardSelect';
 import DashboardWidgets, { BudgetTracker, sampleActivity, type ActivityKind } from './DashboardWidgets';
 import Overview from './Overview';
 import { ProjectForm, ProjectsTable, sampleProjects } from './Projects';
@@ -58,28 +59,18 @@ export default function Dashboard() {
               </nav>
               <label className="flex items-center gap-2 text-xs font-medium text-muted">
                 <Palette aria-hidden className="size-4" /> Theme
-                <span className="relative">
-                  <i
-                    aria-hidden
-                    className="pointer-events-none absolute top-1/2 left-2 size-2.5 -translate-y-1/2 rounded-full ring-1 ring-border"
-                    style={{ backgroundColor: theme.swatch }}
-                  />
-                  <select
-                    name="dashboard-theme"
-                    value={theme.id}
-                    onChange={(event) => {
-                      const nextTheme = dashboardThemes.find(({ id }) => id === event.target.value);
-                      if (nextTheme) setTheme(nextTheme);
-                    }}
-                    className="min-h-8 cursor-pointer rounded-md border border-border bg-field-background pr-2 pl-6 text-field-foreground hover:border-separator"
-                  >
-                    {dashboardThemes.map(({ id, label }) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </span>
+                <DashboardSelect
+                  compact
+                  name="dashboard-theme"
+                  accessibilityLabel="Theme"
+                  value={theme.id}
+                  onValueChange={(value) => {
+                    const nextTheme = dashboardThemes.find(({ id }) => id === value);
+                    if (nextTheme) setTheme(nextTheme);
+                  }}
+                  options={dashboardThemes.map(({ id, label }) => ({ label, value: id }))}
+                  leading={<span className="size-2.5 rounded-full ring-1 ring-border" style={{ backgroundColor: theme.swatch }} />}
+                />
               </label>
             </div>
             <Overview projects={projects} />

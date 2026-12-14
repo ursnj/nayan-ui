@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { NBadge, NButton, NEmptyState, NInput, NSelect, NSlider, NTextarea } from 'nayan-ui/components';
+import { NBadge, NButton, NEmptyState, NInput, NSlider, NTextarea } from 'nayan-ui/components';
 import { ArrowUpRight, FolderOpen, Plus, Search, X } from '@/design/Icons';
 import { BUTTON_PRIMARY, BUTTON_SMALL, CARD } from '@/design/system';
+import DashboardSelect from './DashboardSelect';
 
 export const projectStatuses = ['In progress', 'In review', 'Complete'] as const;
 export type ProjectStatus = (typeof projectStatuses)[number];
@@ -172,15 +173,13 @@ export function ProjectsTable({
             onChangeText={setQuery}
           />
         </label>
-        <NSelect
-          className={fieldClass.replace('w-full', 'w-auto')}
+        <DashboardSelect
           accessibilityLabel="Filter project status"
           value={status}
           onValueChange={setStatus}
           options={[{ value: 'all', label: 'All statuses' }, ...projectStatuses.map((label) => ({ label, value: label }))]}
         />
-        <NSelect
-          className={fieldClass.replace('w-full', 'w-auto')}
+        <DashboardSelect
           accessibilityLabel="Sort projects"
           value={sort}
           onValueChange={setSort}
@@ -337,8 +336,7 @@ export function ProjectsTable({
             <div className="mt-4 border-t border-border pt-4">
               <label className="grid gap-1.5 text-sm font-medium">
                 Change project status
-                <NSelect
-                  className={fieldClass}
+                <DashboardSelect
                   accessibilityLabel="Change project status"
                   value={selected.status}
                   onValueChange={(value) => {
@@ -403,10 +401,9 @@ export function ProjectForm({ onCreate }: { onCreate: (project: Omit<Project, 'i
           </label>
           <label className="grid gap-1.5 font-medium">
             Project type
-            <NSelect
+            <DashboardSelect
               name="project-type"
               required
-              className={fieldClass}
               placeholder="Select a type"
               accessibilityLabel="Project type"
               value={type}

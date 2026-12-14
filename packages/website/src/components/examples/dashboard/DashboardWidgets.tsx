@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { NAlert, NButton, NCheck, NInput, NProgress, NSelect } from 'nayan-ui/components';
+import { NAlert, NButton, NCheck, NInput, NProgress } from 'nayan-ui/components';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, FolderOpen, Inbox, ListChecks } from '@/design/Icons';
 import { BUTTON_SMALL, CARD } from '@/design/system';
+import DashboardSelect from './DashboardSelect';
 import { fieldClass, formatBudget, sampleProjects, StatusBadge, type Project } from './Projects';
 
 export type ActivityKind = 'project' | 'milestone';
@@ -178,12 +179,12 @@ function ActivityFeed({ activity }: { activity: DashboardActivity[] }) {
         <h3 id="activity-title" className="flex items-center gap-2 font-semibold">
           <Clock aria-hidden className="size-4 text-accent" /> Recent activity
         </h3>
-        <NSelect
+        <DashboardSelect
+          compact
           accessibilityLabel="Filter activity"
           value={filter}
           onValueChange={setFilter}
           options={activityFilters}
-          className="min-h-8 cursor-pointer rounded-md border border-border bg-field-background px-2 text-xs text-field-foreground hover:border-separator"
         />
       </div>
       {visible.length > 0 ? (
