@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { NextRequest, NextResponse } from 'next/server';
 
 const KB = 1024;
@@ -243,9 +244,26 @@ const state: ToolState = ((globalThis as { __nayanTools?: ToolState }).__nayanTo
 });
 // Request bodies being received or waiting for a slot, all held in memory.
 const UPLOAD_BUDGET = env('TOOLS_UPLOAD_BUDGET_MB', 25) * MB;
-// Above this resident memory (the whole server, native libraries included) no new tool job
-// starts, so pages and games always have room: 512 MB container − ~100 MB for one job − headroom.
+// Leave room for one heavy job and for pages and games in a 512 MB container.
 const MAX_RSS = env('TOOLS_MAX_RSS_MB', 320) * MB;
+const linuxExecutable = process.platform === 'linux' && typeof Bun !== 'undefined' && Bun.isStandaloneExecutable;
+
+function memoryOverLimit(): boolean {
+  if (process.memoryUsage.rss() <= MAX_RSS) return false;
+  if (!linuxExecutable) return true;
+
+  // Linux can reclaim cached mappings of the AOT executable and native libraries.
+  // Count anonymous and shared memory, including the native heap and tmpfs mappings.
+  try {
+    const status = readFileSync('/proc/self/status', 'utf8');
+    const anonymous = /^RssAnon:\s+(\d+) kB$/m.exec(status);
+    const shared = /^RssShmem:\s+(\d+) kB$/m.exec(status);
+    return !anonymous || !shared || (Number(anonymous[1]) + Number(shared[1])) * KB > MAX_RSS;
+  } catch {
+    return true;
+  }
+}
+
 let lastCollect = 0;
 /**
  * Whether memory is too high for another tool job. Memory a finished job left behind is often
@@ -253,12 +271,12 @@ let lastCollect = 0;
  * the server runs with --expose-gc) and looks again before turning the job away.
  */
 function memoryHigh(): boolean {
-  if (process.memoryUsage.rss() <= MAX_RSS) return false;
+  if (!memoryOverLimit()) return false;
   const collect = (globalThis as { gc?: () => void }).gc;
   if (!collect || Date.now() - lastCollect < 2000) return true;
   lastCollect = Date.now();
   collect();
-  return process.memoryUsage.rss() > MAX_RSS;
+  return memoryOverLimit();
 }
 
 const busy = () =>
