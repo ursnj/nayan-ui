@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "bun run engine:prepare && bun run tools:prepare && next dev",
-    "build": "bun run engine:prepare && bun run tools:prepare && bun run sitemap:generate && next build",
-    "start": "next start --port 7100",
+    "build": "bun run engine:prepare && bun run tools:prepare && bun run sitemap:generate && next build && bun scripts/compile-website.ts",
+    "start": "cd .next/standalone && PORT=${PORT:-7100} ./nayan-website",
     "tools:prepare": "bun scripts/prepare-monaco.ts",
     "sitemap:generate": "bun scripts/sync-sitemap.ts",
     "sitemap:check": "bun scripts/sync-sitemap.ts --check",

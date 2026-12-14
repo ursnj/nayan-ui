@@ -72,6 +72,15 @@ bun run website:dev
 
 The website dev and production commands build the browser engine when needed. Next.js compiles the website's Tailwind utilities. Run `bun run engine:build:web` after changing the engine source.
 
+Build and start the production website with the Bun canary from `.bun-version`.
+
+```sh
+bun run website:build
+bun run website:start
+```
+
+The production build uses Bun's experimental ahead-of-time compiler on the Next.js standalone output. It writes the executable and its runtime files to `packages/website/.next/standalone`. Keep that directory at its build path so the executable can load Next.js assets and native modules. Rebuild if you move the checkout or change platforms. The Docker image builds and runs the executable at the same path.
+
 ## Starter template
 
 The [Nayan UI starter](./templates/nayan-ui) is a standalone Bun project for web, iOS, and Android. It uses `nayan-ui@1.0.0-beta.9` from npm.
