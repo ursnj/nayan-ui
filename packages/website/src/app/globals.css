@@ -81,70 +81,26 @@
   --color-segment-foreground: var(--segment-foreground);
 }
 
-@utility site-light {
-  color-scheme: light;
-  --background: hsl(264 56% 98%);
-  --foreground: hsl(268 40% 13%);
-  --surface: hsl(0 0% 100%);
-  --surface-foreground: hsl(268 40% 13%);
-  --surface-secondary: hsl(264 54% 95%);
-  --surface-secondary-foreground: hsl(268 40% 13%);
-  --surface-tertiary: hsl(267 48% 91%);
-  --surface-tertiary-foreground: hsl(268 40% 13%);
-  --overlay: hsl(0 0% 100%);
-  --overlay-foreground: hsl(268 40% 13%);
-  --muted: hsl(265 15% 39%);
-  --default: hsl(263 37% 90%);
-  --default-foreground: hsl(268 40% 13%);
-  --accent: hsl(265 77% 49%);
-  --accent-foreground: hsl(0 0% 100%);
-  --field-background: hsl(0 0% 100%);
-  --field-foreground: hsl(268 40% 13%);
-  --field-placeholder: hsl(265 15% 39%);
-  --success: hsl(142 71% 45%);
-  --success-foreground: hsl(268 40% 13%);
-  --warning: hsl(38 92% 50%);
-  --warning-foreground: hsl(268 40% 13%);
-  --danger: hsl(0 84% 60%);
-  --danger-foreground: hsl(0 0% 100%);
-  --border: hsl(264 32% 86%);
-  --separator: hsl(264 26% 75%);
-  --focus: hsl(265 77% 49%);
-  --link: var(--accent);
-  --segment: hsl(0 0% 100%);
-  --segment-foreground: hsl(268 40% 13%);
+.site-code-block {
+  --code-bg: var(--surface);
+  --code-fg: var(--foreground);
+  --code-header: var(--surface-secondary);
+  --code-muted: var(--muted);
+  --code-line: var(--border);
+  --code-keyword: var(--accent);
+  --code-string: var(--success);
+  --code-name: color-mix(in srgb, var(--foreground) 55%, var(--accent));
+  --code-number: var(--warning);
 }
 
-@utility site-dark {
-  color-scheme: dark;
-  --background: hsl(266 39% 9%);
-  --foreground: hsl(265 48% 96%);
-  --surface: hsl(266 30% 14%);
-  --surface-foreground: hsl(265 48% 96%);
-  --surface-secondary: hsl(266 28% 18%);
-  --surface-secondary-foreground: hsl(265 48% 96%);
-  --surface-tertiary: hsl(266 26% 23%);
-  --surface-tertiary-foreground: hsl(265 48% 96%);
-  --overlay: hsl(266 30% 14%);
-  --overlay-foreground: hsl(265 48% 96%);
-  --muted: hsl(266 19% 72%);
-  --default: hsl(266 22% 25%);
-  --default-foreground: hsl(265 48% 96%);
-  --accent: hsl(263 100% 80%);
-  --accent-foreground: hsl(268 40% 13%);
-  --field-background: hsl(266 30% 14%);
-  --field-foreground: hsl(265 48% 96%);
-  --field-placeholder: hsl(266 19% 72%);
-  --success: hsl(142 71% 45%);
-  --success-foreground: hsl(268 40% 13%);
-  --warning: hsl(38 92% 55%);
-  --warning-foreground: hsl(268 40% 13%);
-  --danger: hsl(0 72% 51%);
-  --danger-foreground: hsl(265 48% 96%);
-  --border: hsl(266 23% 27%);
-  --separator: hsl(266 19% 42%);
-  --focus: hsl(263 100% 80%);
-  --link: var(--accent);
-  --segment: hsl(266 22% 22%);
-  --segment-foreground: hsl(265 48% 96%);
+.site-code-block[data-code-tone='ink'] {
+  --code-bg: #211634;
+  --code-fg: #f1e9ff;
+  --code-header: #2b1d43;
+  --code-muted: #c6b5d9;
+  --code-line: #493760;
+  --code-keyword: #eca9ff;
+  --code-string: #cde98d;
+  --code-name: #b9bcff;
+  --code-number: #ffba8a;
 }

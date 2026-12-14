@@ -5,6 +5,7 @@ import Footer from '@/components/helpers/Footer';
 import Header from '@/components/helpers/Header';
 import JsonLd from '@/components/helpers/JsonLd';
 import ThemeProvider from '@/components/helpers/ThemeProvider';
+import { siteThemeCss } from '@/design/palettes';
 import './globals.css';
 import { moduleReferences } from '@/services/ui/module-reference';
 import {
@@ -54,7 +55,6 @@ export const metadata: Metadata = {
 };
 
 const documentUtilities = [
-  'site-light dark:site-dark',
   '[--site-header-height:4.25rem]',
   '[--site-grid-line:color-mix(in_srgb,_var(--accent)_8%,_transparent)]',
   '[&:has(.fullscreen-workspace)_:is(.site-header,.site-footer,.site-skip-link)]:hidden',
@@ -141,6 +141,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={documentUtilities} suppressHydrationWarning>
       <head>
+        <style>{siteThemeCss}</style>
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('THEME');if(t){t=JSON.parse(t)}if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark')}else{document.documentElement.classList.add('light');document.documentElement.setAttribute('data-theme','light')}}catch(e){}})()`

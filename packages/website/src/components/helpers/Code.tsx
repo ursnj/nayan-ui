@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { clipboard } from 'nayan-ui/clipboard';
 import { NCode, NPress, NText, NView } from 'nayan-ui/components';
 import { Check, Code2, Copy } from '@/design/Icons';
@@ -15,18 +15,6 @@ interface Props {
   showHeader?: boolean;
   tone?: 'ink' | 'theme';
 }
-
-const themeColors = {
-  '--code-bg': 'var(--surface)',
-  '--code-fg': 'var(--foreground)',
-  '--code-header': 'var(--surface-secondary)',
-  '--code-muted': 'var(--muted)',
-  '--code-line': 'var(--border)',
-  '--code-keyword': 'var(--accent)',
-  '--code-string': 'color-mix(in srgb, var(--foreground) 70%, var(--success))',
-  '--code-name': 'color-mix(in srgb, var(--foreground) 60%, var(--accent))',
-  '--code-number': 'color-mix(in srgb, var(--foreground) 70%, var(--warning))'
-} as CSSProperties;
 
 const typedLanguages = new Set(['js', 'jsx', 'ts', 'tsx', 'javascript', 'typescript']);
 const tokenStyles = ['text-(--code-muted)', 'text-(--code-string)', 'text-(--code-keyword)', 'text-(--code-number)', 'text-(--code-name)'];
@@ -83,8 +71,7 @@ export default function Code({ code, language = 'tsx', filename, embedded = fals
       tag="div"
       data-code-tone={tone}
       data-code-embedded={embedded || undefined}
-      style={tone === 'theme' ? themeColors : undefined}
-      className={`site-code-block [--code-bg:#fff] [--code-fg:#2b1a43] [--code-header:#f2eafb] [--code-muted:#615371] [--code-line:#e1d5ee] [--code-keyword:#6b21a8] [--code-string:#166353] [--code-name:#24449c] [--code-number:#9a4418] dark:[--code-bg:#211634] dark:[--code-fg:#f1e9ff] dark:[--code-header:#2b1d43] dark:[--code-muted:#c6b5d9] dark:[--code-line:#493760] dark:[--code-keyword:#eca9ff] dark:[--code-string:#cde98d] dark:[--code-name:#b9bcff] dark:[--code-number:#ffba8a] [&[data-code-tone=ink]]:[--code-bg:#211634] [&[data-code-tone=ink]]:[--code-fg:#f1e9ff] [&[data-code-tone=ink]]:[--code-header:#2b1d43] [&[data-code-tone=ink]]:[--code-muted:#c6b5d9] [&[data-code-tone=ink]]:[--code-line:#493760] [&[data-code-tone=ink]]:[--code-keyword:#eca9ff] [&[data-code-tone=ink]]:[--code-string:#cde98d] [&[data-code-tone=ink]]:[--code-name:#b9bcff] [&[data-code-tone=ink]]:[--code-number:#ffba8a] w-full min-w-0 overflow-hidden bg-[var(--code-bg)] [color:var(--code-fg)] ${embedded ? '' : 'rounded-[0.95rem] border border-[var(--code-line)]'}`}
+      className={`site-code-block w-full min-w-0 overflow-hidden bg-[var(--code-bg)] [color:var(--code-fg)] ${embedded ? '' : 'rounded-[0.95rem] border border-[var(--code-line)]'}`}
     >
       {showHeader && (
         <NView

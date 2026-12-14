@@ -211,7 +211,7 @@ const Sidebar = (props: Props) => {
               onPress={() => setMobileOpen((open) => !open)}
               aria-expanded={mobileOpen}
               aria-label={isExamples ? undefined : "Documentation navigation"}
-              className={`rounded-lg border border-default bg-surface text-foreground transition-colors hover:bg-default/50 ${isExamples ? "inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium" : "inline-grid size-11 place-items-center"}`}
+              className={`rounded-lg border border-default bg-surface text-foreground transition-colors hover:bg-default/50 ${isExamples ? "inline-flex min-h-11 flex-row items-center gap-2 px-3 text-sm font-medium" : "inline-grid size-11 place-items-center"}`}
             >
               <Menu aria-hidden className="h-4 w-4" />
               {isExamples && "Browse examples"}
