@@ -3,7 +3,7 @@
 import { ReactNode, useMemo, useState } from "react";
 import { Code2, Menu, Search, X } from "@/design/Icons";
 import { NInput, NPress, NText, NView } from "nayan-ui/components";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { usePathname } from "next/navigation";
 import { Breadcrumb } from "@/design/Primitives";
 import { H1 } from "@/design/system";

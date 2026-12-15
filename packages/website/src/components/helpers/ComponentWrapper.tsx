@@ -2,7 +2,7 @@
 
 import { NText, NView } from 'nayan-ui/components';
 import { ArrowLeft, ArrowRight, Github } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { usePathname } from "next/navigation";
 import { PhoneFrame } from "@/design/Primitives";
 import { CARD, LEAD } from "@/design/system";

@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, Box } from '@/design/Icons';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { NView, NText, NCode, NImage } from 'nayan-ui/components';
 import { Section, SectionDivider } from '@/design/Primitives';
 import { BODY, BUTTON_SECONDARY, CARD, EYEBROW, H2, H3, LEAD } from '@/design/system';

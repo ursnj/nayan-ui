@@ -1,5 +1,5 @@
 import { NView } from 'nayan-ui/components';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { PILL_INTERACTIVE } from '@/design/system';
 import type { PageTag } from '@/services/page-tags';
 import { tagsForToolList } from '@/services/tool-topics';
@@ -16,7 +16,7 @@ const TagsList = ({ type, tags }: Props) => {
     <NView tag="ul" aria-label="Tags" className="flex flex-row flex-wrap items-center gap-2">
       {links.map(({ sku, href, text }) => (
         <NView tag="li" key={sku}>
-          <Link href={href ?? `/tags/${encodeURIComponent(sku)}`} prefetch={false} className={PILL_INTERACTIVE}>
+          <Link href={href ?? `/tags/${encodeURIComponent(sku)}`} className={PILL_INTERACTIVE}>
             {text}
           </Link>
         </NView>

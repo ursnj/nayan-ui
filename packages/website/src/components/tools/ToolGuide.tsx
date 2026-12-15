@@ -1,5 +1,5 @@
 import { NText, NView } from 'nayan-ui/components';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import SubHeader from '@/components/helpers/SubHeader';
 import { CARD, CARD_INTERACTIVE, H4_CARD } from '@/design/system';
 import { getMenuItem } from '@/services/Utils';
@@ -34,7 +34,7 @@ export default function ToolGuide({ slug }: { slug: ToolSlug }) {
             const guide = toolGuides[relatedSlug];
             return (
               <NView tag="li" key={item.link}>
-                <Link href={item.link} prefetch={false} className={`${CARD_INTERACTIVE} block h-full p-4`}>
+                <Link href={item.link} className={`${CARD_INTERACTIVE} block h-full p-4`}>
                   <NText tag="h3" className={H4_CARD}>
                     {item.title}
                   </NText>

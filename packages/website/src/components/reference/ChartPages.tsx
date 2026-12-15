@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import Code from '@/components/helpers/Code';
 import LiveExample from '@/components/helpers/LiveExample';
 import Sidebar from '@/components/helpers/Sidebar';

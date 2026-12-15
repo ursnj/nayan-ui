@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NPress, NText, NView } from "nayan-ui/components";
 import { AlignJustify, Github, MoonStar, Package, Sun, X } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import Image from "next/image";
 import { useParams, usePathname } from "next/navigation";
 import { CONTAINER } from "@/design/system";

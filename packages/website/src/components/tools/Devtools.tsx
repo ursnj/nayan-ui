@@ -67,7 +67,7 @@ import {
   Fingerprint,
   QrCode
 } from '@/design/Icons';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { starterCliCode, starterCliNote } from '@/services/GamesCodeBlocks';
 import { DocsIntro } from '@/design/Primitives';
 import { ACCENT_SOFT, BUTTON_SMALL, CARD, CARD_INTERACTIVE, GRID_GAP, H3 } from '@/design/system';

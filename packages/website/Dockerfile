@@ -38,10 +38,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=engine-wasm /app/packages/nayan-ui/native/core/build/web ./packages/nayan-ui/native/core/build/web
 RUN cd packages/nayan-ui && bun scripts/build-web.mjs
 
-# Build the Next.js standalone tree and its Bun AOT executable.
-RUN bun run --filter @nayan-ui/website build
+# Keep one copy when a prerendered route and its segments have identical payloads.
+RUN bun run --filter @nayan-ui/website build:standalone && \
+    apk add --no-cache util-linux-misc && \
+    hardlink --content --include '\.rsc$' packages/website/.next/standalone/packages/website/.next/server/app
 
-# Compile-in-place binds the executable to the build paths of the traced files.
 FROM alpine:3.24 AS runner
 WORKDIR /app/packages/website/.next/standalone
 
@@ -49,13 +50,14 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # libvips uses Fontconfig and DejaVu to draw text on image watermarks.
-RUN apk add --no-cache libc6-compat libstdc++ fontconfig ttf-dejavu && \
-    addgroup --system --gid 1001 bunjs && \
-    adduser --system --uid 1001 nextjs
+RUN apk add --no-cache nodejs icu-data-full libc6-compat libstdc++ fontconfig ttf-dejavu && \
+    addgroup --system --gid 1001 nextjs && \
+    adduser --system --uid 1001 --ingroup nextjs nextjs
 
-COPY --from=builder --chown=nextjs:bunjs /app/packages/website/.next/standalone ./
+COPY --from=builder --exclude=**/*.map /app/packages/website/.next/standalone ./
 
-RUN find . -name '*.map' -delete
+# The image optimizer writes to its cache. Prerendered files stay read-only at runtime.
+RUN mkdir -p packages/website/.next/cache && chown nextjs:nextjs packages/website/.next/cache
 
 USER nextjs
 
@@ -68,4 +70,4 @@ ENV HOSTNAME="0.0.0.0"
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:7100/api/health || exit 1
 
-CMD ["./nayan-website"]
+CMD ["node", "--expose-gc", "packages/website/server.js"]

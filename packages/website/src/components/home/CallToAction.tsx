@@ -1,5 +1,5 @@
 import { ArrowRight, Github } from '@/design/Icons';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { CtaPanel } from '@/design/Primitives';
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '@/design/system';
 import { REPO_URL } from '@/services/seo';

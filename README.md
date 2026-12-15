@@ -79,7 +79,7 @@ bun run website:build
 bun run website:start
 ```
 
-The production build uses Bun's experimental ahead-of-time compiler on the Next.js standalone output. It writes the executable and its runtime files to `packages/website/.next/standalone`. Keep that directory at its build path so the executable can load Next.js assets and native modules. Rebuild if you move the checkout or change platforms. The Docker image builds and runs the executable at the same path.
+The local production build uses Bun's experimental ahead-of-time compiler on the Next.js standalone output. It writes the executable and its runtime files to `packages/website/.next/standalone`. Keep that directory at its build path so the executable can load Next.js assets and native modules. Rebuild if you move the checkout or change platforms. The Docker image runs the standalone server with Alpine's Node.js package to reduce the image size.
 
 ## Starter template
 

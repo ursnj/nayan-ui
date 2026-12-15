@@ -1,5 +1,5 @@
 import { NText, NView } from 'nayan-ui/components';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import Image from 'next/image';
 import Code from '@/components/helpers/Code';
 import { ArrowRight, Gamepad2, Github, Layers3, Play } from '@/design/Icons';
