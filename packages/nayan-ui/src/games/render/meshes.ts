@@ -116,6 +116,11 @@ export function uploadBuiltInMeshes() {
  * Repeat calls reuse initialization and mesh registration.
  */
 export function warmUpEngine(): Promise<void> {
+  return prepareGameEngine() ?? Promise.resolve();
+}
+
+/** Native setup completes in the current call. Browser setup waits for the WASM runtime. */
+export function prepareGameEngine(): Promise<void> | undefined {
   const pending = prepareEngine();
   const warm = () => {
     const native = NativeEngine;
@@ -126,7 +131,6 @@ export function warmUpEngine(): Promise<void> {
   };
   if (pending) return pending.then(warm);
   warm();
-  return Promise.resolve();
 }
 
 /** What to draw for a mesh id, or undefined ("none", or unknown). Built-in shapes use native geometry. */

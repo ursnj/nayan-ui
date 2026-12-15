@@ -90,8 +90,8 @@ mod platform {
     use std::cell::RefCell;
 
     thread_local! {
-        // Created lazily on the calling (JS) thread. Core Haptics objects aren't Send, so the
-        // engine stays on the thread that made it.
+        // Created lazily on the native worker. Core Haptics objects aren't Send, so the engine
+        // stays on the thread that made it.
         static ENGINE: RefCell<Option<Retained<CHHapticEngine>>> = const { RefCell::new(None) };
     }
 

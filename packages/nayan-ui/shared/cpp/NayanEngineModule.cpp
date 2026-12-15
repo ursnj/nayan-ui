@@ -14,9 +14,11 @@
 #include <algorithm>
 #include <atomic>
 #include <cstring>
+#include <exception>
+#include <stdexcept>
+#include <type_traits>
 #include <mutex>
 #include <unordered_map>
-#include <unordered_set>
 #include <functional>
 #include <thread>
 #include <vector>
@@ -31,6 +33,31 @@
 namespace facebook::react {
 
 namespace {
+// Evaluate JSI arguments on the caller before handing their native values to Rust.
+// The synchronous round trip keeps borrowed buffers alive until the work is done.
+template <typename Function, typename... Arguments>
+auto nativeWork(Function function, Arguments... arguments) {
+  using Result = std::invoke_result_t<Function, Arguments...>;
+  std::conditional_t<std::is_void_v<Result>, bool, Result> result{};
+  std::exception_ptr failure;
+  auto run = [&]() noexcept {
+    try {
+      if constexpr (std::is_void_v<Result>) {
+        function(arguments...);
+      } else {
+        result = function(arguments...);
+      }
+    } catch (...) {
+      failure = std::current_exception();
+    }
+  };
+  if (!engine_run_native_work([](void *context) { (*static_cast<decltype(run) *>(context))(); }, &run)) {
+    throw std::runtime_error("NayanEngine: could not run work on the native worker");
+  }
+  if (failure) std::rethrow_exception(failure);
+  if constexpr (!std::is_void_v<Result>) return result;
+}
+
 // Exposes Rust-owned memory to JS as an ArrayBuffer without copying (capacity is fixed, so it never
 // moves). Holds a reference to the owning world, so a buffer JS keeps after destroyWorld stays valid.
 // Memory owned by the buffer itself (results the core copies out).
@@ -164,7 +191,6 @@ struct FrameClient {
 };
 std::mutex framesMutex;
 std::unordered_map<int, FrameClient> frameClients;
-std::unordered_set<NayanEngineModule *> liveModules; // guarded by framesMutex
 } // namespace
 
 void deliverFrame(int surface, double timeMs) {
@@ -180,10 +206,11 @@ void deliverFrame(int surface, double timeMs) {
     pending = it->second.pending;
   }
   invoker->invokeAsync(SchedulerPriority::UserBlockingPriority, [owner, surface, timeMs, pending](jsi::Runtime &rt) {
-    pending->store(false);
     {
       std::lock_guard<std::mutex> lock(framesMutex);
-      if (liveModules.count(owner) == 0) return;
+      auto it = frameClients.find(surface);
+      if (it == frameClients.end() || it->second.pending != pending) return;
+      pending->store(false);
     }
     owner->callFrame(rt, surface, timeMs); // modules are destroyed on this (JS) thread, so it's still alive here
   });
@@ -191,10 +218,6 @@ void deliverFrame(int surface, double timeMs) {
 
 NayanEngineModule::NayanEngineModule(std::shared_ptr<CallInvoker> jsInvoker)
     : NativeNayanEngineCxxSpec(std::move(jsInvoker)) {
-  {
-    std::lock_guard<std::mutex> lock(framesMutex);
-    liveModules.insert(this);
-  }
 #ifdef __ANDROID__
   initAndroid();
 #endif
@@ -218,7 +241,6 @@ NayanEngineModule::~NayanEngineModule() {
   engine_speech_shutdown();
   {
     std::lock_guard<std::mutex> lock(framesMutex);
-    liveModules.erase(this);
     for (auto it = frameClients.begin(); it != frameClients.end();) it = it->second.owner == this ? frameClients.erase(it) : std::next(it);
   }
   for (int document : drawings_) engine_drawing_destroy(document);
@@ -236,7 +258,7 @@ jsi::Value NayanEngineModule::appRequest(jsi::Runtime &rt, jsi::String command) 
   auto promise = std::make_shared<AsyncPromise<std::string>>(rt, jsInvoker_);
   jsi::Value result(rt, promise->get(rt));
   const auto text = command.utf8(rt);
-  char *raw = engine_app_services_prepare(reinterpret_cast<uintptr_t>(this), reinterpret_cast<const uint8_t *>(text.data()), text.size());
+  char *raw = nativeWork(engine_app_services_prepare, reinterpret_cast<uintptr_t>(this), reinterpret_cast<const uint8_t *>(text.data()), text.size());
   std::string prepared(raw); engine_drawing_result_free(raw);
   nayan::requestAppServices(std::move(prepared), [promise](std::string value, std::string error) {
     if (error.empty()) promise->resolve(std::move(value)); else promise->reject(Error(std::move(error)));
@@ -263,13 +285,13 @@ jsi::Value NayanEngineModule::sqliteRequest(jsi::Runtime &rt, jsi::String comman
 
 jsi::String NayanEngineModule::storageRequest(jsi::Runtime &rt, jsi::String command) {
   const auto text = command.utf8(rt);
-  auto result = storageResult(rt, engine_storage_request(reinterpret_cast<const uint8_t *>(text.data()), text.size()));
+  auto result = storageResult(rt, nativeWork(engine_storage_request, reinterpret_cast<const uint8_t *>(text.data()), text.size()));
   return jsi::String::createFromUtf8(rt, engine_storage_data(result.get()), engine_storage_size(result.get()));
 }
 
 jsi::Object NayanEngineModule::storageRead(jsi::Runtime &rt, double handle, jsi::String key) {
   const auto text = key.utf8(rt);
-  auto result = storageResult(rt, engine_storage_read(id(handle), reinterpret_cast<const uint8_t *>(text.data()), text.size()));
+  auto result = storageResult(rt, nativeWork(engine_storage_read, id(handle), reinterpret_cast<const uint8_t *>(text.data()), text.size()));
   const auto size = engine_storage_size(result.get());
   const auto *data = engine_storage_data(result.get());
   jsi::Object output(rt);
@@ -318,7 +340,7 @@ void NayanEngineModule::storageWrite(jsi::Runtime &rt, double handle, jsi::Strin
   } else {
     throw jsi::JSError(rt, "Engine storage: expected a string, number or boolean, or binary buffer");
   }
-  auto result = storageResult(rt, engine_storage_write(id(handle), reinterpret_cast<const uint8_t *>(text.data()), text.size(), bytes.data(), bytes.size()));
+  auto result = storageResult(rt, nativeWork(engine_storage_write, id(handle), reinterpret_cast<const uint8_t *>(text.data()), text.size(), bytes.data(), bytes.size()));
 }
 
 void NayanEngineModule::networkStart(jsi::Runtime &rt, jsi::Function changed) {
@@ -352,7 +374,7 @@ jsi::String NayanEngineModule::deviceEnvironment(jsi::Runtime &rt) {
 }
 jsi::String NayanEngineModule::safeAreaRequest(jsi::Runtime &rt, jsi::String command) {
   auto json = command.utf8(rt);
-  char *result = engine_safe_area_request(reinterpret_cast<const uint8_t *>(json.data()), json.size());
+  char *result = nativeWork(engine_safe_area_request, reinterpret_cast<const uint8_t *>(json.data()), json.size());
   auto value = jsi::String::createFromUtf8(rt, result ? result : "{\"ok\":false}");
   engine_drawing_result_free(result);
   return value;
@@ -361,7 +383,7 @@ jsi::String NayanEngineModule::safeAreaRequest(jsi::Runtime &rt, jsi::String com
 jsi::String NayanEngineModule::authRequest(jsi::Runtime &rt, jsi::String command) {
   const auto json = command.utf8(rt);
   std::unique_ptr<char, decltype(&engine_drawing_result_free)> result(
-      engine_auth_request(reinterpret_cast<const uint8_t *>(json.data()), json.size()), engine_drawing_result_free);
+      nativeWork(engine_auth_request, reinterpret_cast<const uint8_t *>(json.data()), json.size()), engine_drawing_result_free);
   return jsi::String::createFromUtf8(rt, result.get());
 }
 
@@ -481,8 +503,8 @@ std::shared_ptr<::World> NayanEngineModule::owner(double worldId) const {
   if (!knownWorldId(worldId, next_)) {
     return nullptr;
   }
-  // No shared_ptr copy (atomic refcount) per call: the map owns the world, and every caller runs on
-  // the JS thread, which is also the only thread that can erase it (destroyWorld).
+  // The map owns the world and is accessed only on the JS thread. Synchronous worker calls
+  // return before a later JS call can erase the world or access its buffers again.
   auto it = worlds_.find(static_cast<int>(worldId));
   return it == worlds_.end() ? nullptr : it->second.get();
 }
@@ -521,7 +543,7 @@ jsi::Value NayanEngineModule::assetRead(jsi::Runtime &rt, jsi::String uri) {
 double NayanEngineModule::createWorld(jsi::Runtime &rt, double capacity) {
   // NaN / negative -> 0; the core clamps very large values.
   uint32_t n = capacity >= 1 ? static_cast<uint32_t>(std::min(capacity, 1048576.0)) : 0;
-  auto world = std::shared_ptr<::World>(engine_world_new(n), engine_world_free);
+  auto world = std::shared_ptr<::World>(nativeWork(engine_world_new, n), engine_world_free);
   if (!world) throw jsi::JSError(rt, "Games were disabled in this engine build");
   int worldId = next_++;
   worlds_[worldId] = std::move(world);
@@ -595,113 +617,113 @@ jsi::Value NayanEngineModule::iconRequest(jsi::Runtime &rt, jsi::Object data, js
 double NayanEngineModule::spawnDesc(jsi::Runtime &rt, double world, jsi::Object desc) {
   size_t len = 0;
   const double *data = descData(rt, desc, len);
-  uint32_t entity = engine_world_spawn_desc(find(world), data, len);
+  uint32_t entity = nativeWork(engine_world_spawn_desc, find(world), data, len);
   return entity == ENGINE_NO_ENTITY ? -1 : static_cast<double>(entity);
 }
 
 bool NayanEngineModule::setDesc(jsi::Runtime &rt, double world, double entity, jsi::Object desc) {
   size_t len = 0;
   const double *data = descData(rt, desc, len);
-  return engine_world_set_desc(find(world), id(entity), data, len) != 0;
+  return nativeWork(engine_world_set_desc, find(world), id(entity), data, len) != 0;
 }
 
 bool NayanEngineModule::despawn(jsi::Runtime &, double world, double entity) {
-  return engine_world_despawn(find(world), id(entity)) != 0;
+  return nativeWork(engine_world_despawn, find(world), id(entity)) != 0;
 }
 
 double NayanEngineModule::setTransforms(jsi::Runtime &rt, double world, jsi::Object data, double count) {
   size_t len = 0;
   const double *values = descData(rt, data, len);
-  return engine_world_set_transforms(find(world), values, len, count > 0 ? static_cast<size_t>(std::min(count, static_cast<double>(len / 16))) : 0);
+  return nativeWork(engine_world_set_transforms, find(world), values, len, count > 0 ? static_cast<size_t>(std::min(count, static_cast<double>(len / 16))) : 0);
 }
 
 void NayanEngineModule::impulse(jsi::Runtime &, double world, double entity, double x, double y, double z) {
-  engine_world_apply_impulse(find(world), id(entity), x, y, z);
+  nativeWork(engine_world_apply_impulse, find(world), id(entity), x, y, z);
 }
 
 void NayanEngineModule::setGravity(jsi::Runtime &, double world, double x, double y, double z) {
-  engine_world_set_gravity(find(world), x, y, z);
+  nativeWork(engine_world_set_gravity, find(world), x, y, z);
 }
 
 void NayanEngineModule::setBounds(
     jsi::Runtime &, double world, double minX, double minZ, double maxX, double maxZ) {
-  engine_world_set_bounds(find(world), minX, minZ, maxX, maxZ);
+  nativeWork(engine_world_set_bounds, find(world), minX, minZ, maxX, maxZ);
 }
 
 double NayanEngineModule::raycast(
     jsi::Runtime &, double world, double ox, double oy, double oz, double dx, double dy, double dz,
     double maxDistance, double mask) {
-  uint32_t hit = engine_world_raycast(find(world), ox, oy, oz, dx, dy, dz, maxDistance, bits(mask));
+  uint32_t hit = nativeWork(engine_world_raycast, find(world), ox, oy, oz, dx, dy, dz, maxDistance, bits(mask));
   return hit == ENGINE_NO_ENTITY ? -1 : static_cast<double>(hit);
 }
 
 double NayanEngineModule::pick(jsi::Runtime &, double world, double ox, double oy, double oz, double dx, double dy, double dz) {
-  uint32_t hit = engine_world_pick(find(world), ox, oy, oz, dx, dy, dz);
+  uint32_t hit = nativeWork(engine_world_pick, find(world), ox, oy, oz, dx, dy, dz);
   return hit == ENGINE_NO_ENTITY ? -1 : static_cast<double>(hit);
 }
 
 double NayanEngineModule::pickScreen(jsi::Runtime &, double world, double x, double y) {
-  uint32_t hit = engine_world_pick_screen(find(world), x, y);
+  uint32_t hit = nativeWork(engine_world_pick_screen, find(world), x, y);
   return hit == ENGINE_NO_ENTITY ? -1 : static_cast<double>(hit);
 }
 
 void NayanEngineModule::setView(jsi::Runtime &rt, double world, jsi::Object viewProj, double width, double height) {
   jsi::ArrayBuffer vp = fileData(rt, viewProj, "setView");
-  engine_world_set_view(find(world), reinterpret_cast<const float *>(vp.data(rt)), width, height);
+  nativeWork(engine_world_set_view, find(world), reinterpret_cast<const float *>(vp.data(rt)), width, height);
 }
 
 bool NayanEngineModule::screenRay(jsi::Runtime &, double world, double x, double y) {
-  return engine_world_screen_ray(find(world), x, y) != 0;
+  return nativeWork(engine_world_screen_ray, find(world), x, y) != 0;
 }
 
 bool NayanEngineModule::screenToWorld(
     jsi::Runtime &, double world, double x, double y,
     double ppx, double ppy, double ppz, double pnx, double pny, double pnz) {
-  return engine_world_screen_to_world(find(world), x, y, ppx, ppy, ppz, pnx, pny, pnz) != 0;
+  return nativeWork(engine_world_screen_to_world, find(world), x, y, ppx, ppy, ppz, pnx, pny, pnz) != 0;
 }
 
 bool NayanEngineModule::toScreen(jsi::Runtime &, double world, double x, double y, double z) {
-  return engine_world_to_screen(find(world), x, y, z) != 0;
+  return nativeWork(engine_world_to_screen, find(world), x, y, z) != 0;
 }
 
 bool NayanEngineModule::readPosition(jsi::Runtime &, double world, double entity, bool rendered) {
-  return engine_world_read_position(find(world), id(entity), rendered ? 1 : 0) != 0;
+  return nativeWork(engine_world_read_position, find(world), id(entity), rendered ? 1 : 0) != 0;
 }
 
 double NayanEngineModule::animate(jsi::Runtime &rt, double world, jsi::Object animation) {
   size_t len = 0;
   const double *data = descData(rt, animation, len);
-  return engine_world_animate(find(world), data, len);
+  return nativeWork(engine_world_animate, find(world), data, len);
 }
 
 bool NayanEngineModule::stopAnimation(jsi::Runtime &, double world, double entity) {
-  return engine_world_stop_animation(find(world), id(entity)) != 0;
+  return nativeWork(engine_world_stop_animation, find(world), id(entity)) != 0;
 }
 
 double NayanEngineModule::burst(jsi::Runtime &rt, double world, jsi::Object burst) {
   size_t len = 0;
   const double *data = descData(rt, burst, len);
-  return engine_world_burst(find(world), data, len);
+  return nativeWork(engine_world_burst, find(world), data, len);
 }
 
 bool NayanEngineModule::readVelocity(jsi::Runtime &, double world, double entity) {
-  return engine_world_read_velocity(find(world), id(entity)) != 0;
+  return nativeWork(engine_world_read_velocity, find(world), id(entity)) != 0;
 }
 
 void NayanEngineModule::update(jsi::Runtime &, double world, double dt) {
-  engine_world_update(find(world), static_cast<float>(dt));
+  nativeWork(engine_world_update, find(world), static_cast<float>(dt));
 }
 
 double NayanEngineModule::after(jsi::Runtime &, double world, double seconds) {
-  return engine_world_after(find(world), static_cast<float>(seconds));
+  return nativeWork(engine_world_after, find(world), static_cast<float>(seconds));
 }
 
 double NayanEngineModule::cancelTimers(jsi::Runtime &, double world) {
-  return engine_world_cancel_timers(find(world));
+  return nativeWork(engine_world_cancel_timers, find(world));
 }
 
 double NayanEngineModule::scoreboard(jsi::Runtime &, double world, double op, double a, double b) {
-  return engine_world_scoreboard(find(world), op >= 0 ? static_cast<uint32_t>(op) : UINT32_MAX, a, b);
+  return nativeWork(engine_world_scoreboard, find(world), op >= 0 ? static_cast<uint32_t>(op) : UINT32_MAX, a, b);
 }
 
 jsi::Object NayanEngineModule::getScoreboard(jsi::Runtime &rt, double world) {
@@ -758,7 +780,7 @@ jsi::Object NayanEngineModule::getScratch(jsi::Runtime &rt, double world) {
 }
 
 void NayanEngineModule::setListener(jsi::Runtime &, double world, double entity) {
-  engine_world_set_listener(find(world), id(entity));
+  nativeWork(engine_world_set_listener, find(world), id(entity));
 }
 
 jsi::String NayanEngineModule::modelRig(jsi::Runtime &rt, double mesh) {
@@ -769,11 +791,11 @@ jsi::String NayanEngineModule::modelRig(jsi::Runtime &rt, double mesh) {
 
 bool NayanEngineModule::playClip(jsi::Runtime &rt, double world, double entity, jsi::String clip, bool loop, double speed, double fade, double time) {
   std::string name = clip.utf8(rt);
-  return engine_world_play_clip(find(world), id(entity), reinterpret_cast<const uint8_t *>(name.data()), name.size(), loop ? 1 : 0, speed, fade, time) != 0;
+  return nativeWork(engine_world_play_clip, find(world), id(entity), reinterpret_cast<const uint8_t *>(name.data()), name.size(), loop ? 1 : 0, speed, fade, time) != 0;
 }
 
 bool NayanEngineModule::stopClip(jsi::Runtime &, double world, double entity, bool reset) {
-  return engine_world_stop_clip(find(world), id(entity), reset ? 1 : 0) != 0;
+  return nativeWork(engine_world_stop_clip, find(world), id(entity), reset ? 1 : 0) != 0;
 }
 
 bool NayanEngineModule::skinPoints(jsi::Runtime &rt, double world, double entity, jsi::Object vertices, jsi::Object output, double after) {
@@ -781,38 +803,38 @@ bool NayanEngineModule::skinPoints(jsi::Runtime &rt, double world, double entity
   auto out = fileData(rt, output, "skinPoints");
   size_t count = indices.size(rt) / sizeof(uint32_t);
   if (out.size(rt) / sizeof(float) / 3 < count) return false;
-  return engine_world_skin_points(find(world), id(entity), reinterpret_cast<const uint32_t *>(indices.data(rt)), count, reinterpret_cast<float *>(out.data(rt)), after) != 0;
+  return nativeWork(engine_world_skin_points, find(world), id(entity), reinterpret_cast<const uint32_t *>(indices.data(rt)), count, reinterpret_cast<float *>(out.data(rt)), after) != 0;
 }
 
 jsi::Object NayanEngineModule::cacheRead(jsi::Runtime &rt, jsi::String key) {
   const auto text = key.utf8(rt);
-  auto raw = engine_cache_read(reinterpret_cast<const uint8_t *>(text.data()), text.size());
+  auto raw = nativeWork(engine_cache_read, reinterpret_cast<const uint8_t *>(text.data()), text.size());
   if (raw == nullptr) return jsi::ArrayBuffer(rt, std::make_shared<OwnedBuffer>(0));
   std::shared_ptr<void> owner(raw, [](void *value) { engine_cache_free(static_cast<EngineCacheBlob *>(value)); });
   return external(rt, std::move(owner), engine_cache_data(raw), engine_cache_size(raw));
 }
 bool NayanEngineModule::cacheWrite(jsi::Runtime &rt, jsi::String key, jsi::Object data) {
   const auto text = key.utf8(rt); auto bytes = fileData(rt, data, "cacheWrite");
-  return engine_cache_write(reinterpret_cast<const uint8_t *>(text.data()), text.size(), bytes.data(rt), bytes.size(rt)) != 0;
+  return nativeWork(engine_cache_write, reinterpret_cast<const uint8_t *>(text.data()), text.size(), bytes.data(rt), bytes.size(rt)) != 0;
 }
 bool NayanEngineModule::cacheRemove(jsi::Runtime &rt, jsi::String key) {
   const auto text = key.utf8(rt);
-  return engine_cache_remove(reinterpret_cast<const uint8_t *>(text.data()), text.size()) != 0;
+  return nativeWork(engine_cache_remove, reinterpret_cast<const uint8_t *>(text.data()), text.size()) != 0;
 }
-bool NayanEngineModule::cacheClear(jsi::Runtime &) { return engine_cache_clear() != 0; }
+bool NayanEngineModule::cacheClear(jsi::Runtime &) { return nativeWork(engine_cache_clear) != 0; }
 double NayanEngineModule::shapePrepare(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, jsi::String options) {
   const auto text = options.utf8(rt); auto v = fileData(rt, vertices, "shapePrepare"); auto i = fileData(rt, indices, "shapePrepare");
-  return engine_shape_prepare(reinterpret_cast<const float *>(v.data(rt)), v.size(rt)/4,
+  return nativeWork(engine_shape_prepare, reinterpret_cast<const float *>(v.data(rt)), v.size(rt)/4,
     reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt)/4, reinterpret_cast<const uint8_t *>(text.data()), text.size());
 }
 double NayanEngineModule::solidPrepare(jsi::Runtime &rt, jsi::String recipe, jsi::String options) {
   const auto r = recipe.utf8(rt); const auto o = options.utf8(rt);
-  return engine_solid_prepare(reinterpret_cast<const uint8_t *>(r.data()), r.size(), reinterpret_cast<const uint8_t *>(o.data()), o.size());
+  return nativeWork(engine_solid_prepare, reinterpret_cast<const uint8_t *>(r.data()), r.size(), reinterpret_cast<const uint8_t *>(o.data()), o.size());
 }
 
 double NayanEngineModule::modelLoad(jsi::Runtime &rt, jsi::Object data, bool center, double fit) {
   jsi::ArrayBuffer buffer = fileData(rt, data, "modelLoad");
-  return engine_model_load(buffer.data(rt), buffer.size(rt), center ? 1 : 0, static_cast<float>(fit)); // copied
+  return nativeWork(engine_model_load, buffer.data(rt), buffer.size(rt), center ? 1 : 0, static_cast<float>(fit)); // copied
 }
 
 jsi::Value NayanEngineModule::modelLoadAsync(jsi::Runtime &rt, jsi::Object data, bool center, double fit) {
@@ -841,7 +863,7 @@ jsi::Array NayanEngineModule::modelSize(jsi::Runtime &rt, double mesh) {
 jsi::Array NayanEngineModule::modelBake(jsi::Runtime &rt, double mesh, jsi::String spec) {
   const auto json = spec.utf8(rt);
   float out[4] = {0, 0, 0, 0};
-  if (!engine_model_bake(id(mesh), reinterpret_cast<const uint8_t *>(json.data()), json.size(), out)) {
+  if (!nativeWork(engine_model_bake, id(mesh), reinterpret_cast<const uint8_t *>(json.data()), json.size(), out)) {
     return jsi::Array(rt, 0);
   }
   return jsi::Array::createWithElements(rt, out[0], out[1], out[2], out[3]);
@@ -849,7 +871,7 @@ jsi::Array NayanEngineModule::modelBake(jsi::Runtime &rt, double mesh, jsi::Stri
 
 bool NayanEngineModule::bakeKept(jsi::Runtime &rt, jsi::String key) {
   const auto k = key.utf8(rt);
-  return engine_bake_kept(reinterpret_cast<const uint8_t *>(k.data()), k.size()) != 0;
+  return nativeWork(engine_bake_kept, reinterpret_cast<const uint8_t *>(k.data()), k.size()) != 0;
 }
 
 double NayanEngineModule::modelTexture(jsi::Runtime &, double mesh) {
@@ -858,17 +880,17 @@ double NayanEngineModule::modelTexture(jsi::Runtime &, double mesh) {
 
 bool NayanEngineModule::renderModel(jsi::Runtime &, double mesh, double texture, double shine) {
   int32_t t = texture >= 0 && texture <= INT32_MAX ? static_cast<int32_t>(texture) : -1;
-  return engine_render_model(id(mesh), t, static_cast<float>(shine)) != 0;
+  return nativeWork(engine_render_model, id(mesh), t, static_cast<float>(shine)) != 0;
 }
 
 double NayanEngineModule::meshAlias(jsi::Runtime &, double base) {
-  return engine_mesh_alias(id(base));
+  return nativeWork(engine_mesh_alias, id(base));
 }
 
 double NayanEngineModule::meshCreate(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices) {
   jsi::ArrayBuffer v = fileData(rt, vertices, "meshCreate");
   jsi::ArrayBuffer i = fileData(rt, indices, "meshCreate");
-  return engine_mesh_create(
+  return nativeWork(engine_mesh_create,
       reinterpret_cast<const float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)),
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t)); // copied
 }
@@ -886,23 +908,28 @@ jsi::Object NayanEngineModule::pathExtrude(jsi::Runtime &rt, jsi::Object points,
   if (total > available) {
     throw jsi::JSError(rt, "NayanEngine.pathExtrude: the counts add up to more points than given");
   }
-  size_t floats = engine_path_extrude(reinterpret_cast<const float *>(p.data(rt)), n.data(), n.size(), static_cast<float>(depth), evenOdd ? 1 : 0);
-  auto out = std::make_shared<OwnedBuffer>(floats * sizeof(float));
-  engine_path_extrude_copy(reinterpret_cast<float *>(out->data()), floats);
+  auto out = nativeWork(
+      [](const float *points, const uint32_t *counts, size_t contours, float depth, int evenOdd) {
+        const size_t floats = engine_path_extrude(points, counts, contours, depth, evenOdd);
+        auto result = std::make_shared<OwnedBuffer>(floats * sizeof(float));
+        engine_path_extrude_copy(reinterpret_cast<float *>(result->data()), floats);
+        return result;
+      },
+      reinterpret_cast<const float *>(p.data(rt)), n.data(), n.size(), static_cast<float>(depth), evenOdd ? 1 : 0);
   return jsi::Object(jsi::ArrayBuffer(rt, std::move(out)));
 }
 
 void NayanEngineModule::geometrySmoothNormals(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices) {
   jsi::ArrayBuffer v = fileData(rt, vertices, "geometrySmoothNormals");
   jsi::ArrayBuffer i = fileData(rt, indices, "geometrySmoothNormals");
-  engine_geometry_smooth_normals(
+  nativeWork(engine_geometry_smooth_normals,
       reinterpret_cast<float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)),
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t));
 }
 
 jsi::Object NayanEngineModule::geometrySolid(jsi::Runtime &rt, jsi::String recipe) {
   const auto json = recipe.utf8(rt);
-  return geometryResult(rt, engine_geometry_solid(reinterpret_cast<const uint8_t *>(json.data()), json.size()));
+  return geometryResult(rt, nativeWork(engine_geometry_solid, reinterpret_cast<const uint8_t *>(json.data()), json.size()));
 }
 
 jsi::Object NayanEngineModule::geometryOptimize(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, double ratio, double error, bool lockBorders) {
@@ -911,14 +938,14 @@ jsi::Object NayanEngineModule::geometryOptimize(jsi::Runtime &rt, jsi::Object ve
   if (v.size(rt) % (11 * sizeof(float)) != 0 || i.size(rt) % (3 * sizeof(uint32_t)) != 0) {
     throw jsi::JSError(rt, "NayanEngine.geometryOptimize: incomplete vertices or triangles");
   }
-  return geometryResult(rt, engine_geometry_optimize(reinterpret_cast<const float *>(v.data(rt)), v.size(rt) / sizeof(float),
+  return geometryResult(rt, nativeWork(engine_geometry_optimize, reinterpret_cast<const float *>(v.data(rt)), v.size(rt) / sizeof(float),
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t), static_cast<float>(ratio), static_cast<float>(error), lockBorders ? 1 : 0));
 }
 
 void NayanEngineModule::geometryFaceOutward(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices) {
   jsi::ArrayBuffer v = fileData(rt, vertices, "geometryFaceOutward");
   jsi::ArrayBuffer i = fileData(rt, indices, "geometryFaceOutward");
-  engine_geometry_face_outward(
+  nativeWork(engine_geometry_face_outward,
       reinterpret_cast<const float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)),
       reinterpret_cast<uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t));
 }
@@ -949,14 +976,14 @@ void NayanEngineModule::geometryPlace(
   if (vo + vertexCount * 11 > ov.size(rt) / sizeof(float) || io + indexCount > oi.size(rt) / sizeof(uint32_t)) {
     throw jsi::JSError(rt, "NayanEngine.geometryPlace: the output is too small");
   }
-  engine_geometry_place(
+  nativeWork(engine_geometry_place,
       reinterpret_cast<const float *>(v.data(rt)), vertexCount, reinterpret_cast<const uint32_t *>(i.data(rt)), indexCount, p,
       first > 0 ? static_cast<uint32_t>(first) : 0, reinterpret_cast<float *>(ov.data(rt)) + vo, reinterpret_cast<uint32_t *>(oi.data(rt)) + io);
 }
 
 double NayanEngineModule::textureLoad(jsi::Runtime &rt, jsi::Object data) {
   jsi::ArrayBuffer buffer = fileData(rt, data, "textureLoad");
-  return engine_texture_load(buffer.data(rt), buffer.size(rt)); // decoded and copied
+  return nativeWork(engine_texture_load, buffer.data(rt), buffer.size(rt)); // decoded and copied
 }
 
 jsi::Value NayanEngineModule::textureLoadAsync(jsi::Runtime &rt, jsi::Object data) {
@@ -987,7 +1014,7 @@ jsi::Array NayanEngineModule::textureSize(jsi::Runtime &rt, double texture) {
 double NayanEngineModule::fontLoad(jsi::Runtime &rt, jsi::Object data, double depth, jsi::String chars, double weight) {
   jsi::ArrayBuffer buffer = fileData(rt, data, "fontLoad");
   std::string utf8 = chars.utf8(rt);
-  return engine_font_load(buffer.data(rt), buffer.size(rt), static_cast<float>(depth), utf8.data(), utf8.size(), static_cast<float>(weight));
+  return nativeWork(engine_font_load, buffer.data(rt), buffer.size(rt), static_cast<float>(depth), utf8.data(), utf8.size(), static_cast<float>(weight));
 }
 
 jsi::Value NayanEngineModule::fontLoadAsync(jsi::Runtime &rt, jsi::Object data, double depth, jsi::String chars, double weight) {
@@ -1019,7 +1046,7 @@ jsi::String NayanEngineModule::loadError(jsi::Runtime &rt) {
 }
 
 void NayanEngineModule::generateBuiltinMeshes(jsi::Runtime &) {
-  engine_generate_builtin_meshes();
+  nativeWork(engine_generate_builtin_meshes);
 }
 
 void NayanEngineModule::renderWarmUp(jsi::Runtime &) {
@@ -1031,7 +1058,7 @@ jsi::Object NayanEngineModule::renderMeshVertices(jsi::Runtime &rt, double mesh)
   size_t vertexCount = engine_render_mesh_vertex_count(m);
   size_t floats = vertexCount * 11;
   auto buf = std::make_shared<OwnedBuffer>(floats * sizeof(float));
-  engine_render_mesh_vertices(m, reinterpret_cast<float *>(buf->data()), floats);
+  nativeWork(engine_render_mesh_vertices, m, reinterpret_cast<float *>(buf->data()), floats);
   return jsi::Object(jsi::ArrayBuffer(rt, std::move(buf)));
 }
 
@@ -1039,7 +1066,7 @@ jsi::Object NayanEngineModule::renderMeshIndices(jsi::Runtime &rt, double mesh) 
   uint32_t m = id(mesh);
   size_t indexCount = engine_render_mesh_index_count(m);
   auto buf = std::make_shared<OwnedBuffer>(indexCount * sizeof(uint32_t));
-  engine_render_mesh_indices(m, reinterpret_cast<uint32_t *>(buf->data()), indexCount);
+  nativeWork(engine_render_mesh_indices, m, reinterpret_cast<uint32_t *>(buf->data()), indexCount);
   return jsi::Object(jsi::ArrayBuffer(rt, std::move(buf)));
 }
 
@@ -1047,7 +1074,7 @@ void NayanEngineModule::renderMesh(
     jsi::Runtime &rt, double mesh, jsi::Object vertices, jsi::Object indices, double texture, double shine) {
   jsi::ArrayBuffer v = fileData(rt, vertices, "renderMesh");
   jsi::ArrayBuffer i = fileData(rt, indices, "renderMesh");
-  engine_render_mesh(
+  nativeWork(engine_render_mesh,
       id(mesh), reinterpret_cast<const float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)),
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t),
       texture >= 0 ? static_cast<int32_t>(texture) : -1, static_cast<float>(shine)); // copied
@@ -1073,7 +1100,7 @@ double NayanEngineModule::renderFrame(
   // The instance count every buffer has room for.
   size_t capacity = std::min({m.size(rt) / (16 * sizeof(float)), c.size(rt) / (4 * sizeof(float)), g.size(rt) / (4 * sizeof(float))});
   size_t n = count > 0 ? std::min(static_cast<size_t>(count), capacity) : 0;
-  return engine_render_frame(
+  return nativeWork(engine_render_frame,
       static_cast<int32_t>(surface), reinterpret_cast<const double *>(f.data(rt)), f.size(rt) / sizeof(double),
       reinterpret_cast<const float *>(m.data(rt)), reinterpret_cast<const float *>(c.data(rt)),
       reinterpret_cast<const float *>(g.data(rt)), capacity, reinterpret_cast<const uint32_t *>(r.data(rt)),
@@ -1099,7 +1126,7 @@ double NayanEngineModule::publishFrame(
   jsi::ArrayBuffer out = fileData(rt, viewProj, "publishFrame");
   size_t capacity = std::min({m.size(rt) / (16 * sizeof(float)), c.size(rt) / (4 * sizeof(float)), g.size(rt) / (4 * sizeof(float))});
   size_t n = count > 0 ? std::min(static_cast<size_t>(count), capacity) : 0;
-  return engine_render_publish(
+  return nativeWork(engine_render_publish,
       static_cast<int32_t>(surface), reinterpret_cast<const double *>(f.data(rt)), f.size(rt) / sizeof(double),
       reinterpret_cast<const float *>(m.data(rt)), reinterpret_cast<const float *>(c.data(rt)),
       reinterpret_cast<const float *>(g.data(rt)), capacity, reinterpret_cast<const uint32_t *>(r.data(rt)),
@@ -1128,7 +1155,7 @@ void NayanEngineModule::renderOverlay(
   jsi::ArrayBuffer r = fileData(rt, ranges, "renderOverlay");
   size_t capacity = std::min({m.size(rt) / (16 * sizeof(float)), c.size(rt) / (4 * sizeof(float)), g.size(rt) / (4 * sizeof(float))});
   size_t n = count > 0 ? std::min(static_cast<size_t>(count), capacity) : 0;
-  engine_render_overlay(
+  nativeWork(engine_render_overlay,
       static_cast<int32_t>(surface), reinterpret_cast<const float *>(m.data(rt)), reinterpret_cast<const float *>(c.data(rt)),
       reinterpret_cast<const float *>(g.data(rt)), capacity, reinterpret_cast<const uint32_t *>(r.data(rt)), r.size(rt) / sizeof(uint32_t), n,
       static_cast<float>(width), static_cast<float>(height));
@@ -1142,7 +1169,7 @@ void NayanEngineModule::renderBackdrop(
   jsi::ArrayBuffer r = fileData(rt, ranges, "renderBackdrop");
   size_t capacity = std::min({m.size(rt) / (16 * sizeof(float)), c.size(rt) / (4 * sizeof(float)), g.size(rt) / (4 * sizeof(float))});
   size_t n = count > 0 ? std::min(static_cast<size_t>(count), capacity) : 0;
-  engine_render_backdrop(
+  nativeWork(engine_render_backdrop,
       static_cast<int32_t>(surface), reinterpret_cast<const float *>(m.data(rt)), reinterpret_cast<const float *>(c.data(rt)),
       reinterpret_cast<const float *>(g.data(rt)), capacity, reinterpret_cast<const uint32_t *>(r.data(rt)), r.size(rt) / sizeof(uint32_t), n);
 }
@@ -1160,13 +1187,13 @@ jsi::String NayanEngineModule::renderBackend(jsi::Runtime &rt) {
 }
 
 double NayanEngineModule::componentCreate(jsi::Runtime &) {
-  const int document = engine_component_create();
+  const int document = nativeWork(engine_component_create);
   if (document >= 0) drawings_.insert(document);
   return document;
 }
 
 double NayanEngineModule::drawingCreate(jsi::Runtime &, double width, double height, double ratio) {
-  const int document = engine_drawing_create(width, height, ratio);
+  const int document = nativeWork(engine_drawing_create, width, height, ratio);
   if (document >= 0) drawings_.insert(document);
   return document;
 }
@@ -1174,19 +1201,19 @@ jsi::String NayanEngineModule::drawingCommand(jsi::Runtime &rt, double document,
   if (!(document >= 0 && document <= INT32_MAX) || document != static_cast<int32_t>(document)) throw jsi::JSError(rt, "Invalid drawing identifier");
   const auto text = command.utf8(rt);
   std::unique_ptr<char, decltype(&engine_drawing_result_free)> result(
-      engine_drawing_command(static_cast<int32_t>(document), reinterpret_cast<const uint8_t *>(text.data()), text.size()), engine_drawing_result_free);
+      nativeWork(engine_drawing_command, static_cast<int32_t>(document), reinterpret_cast<const uint8_t *>(text.data()), text.size()), engine_drawing_result_free);
   if (!result) throw jsi::JSError(rt, "Drawing command failed");
   return jsi::String::createFromUtf8(rt, result.get());
 }
 void NayanEngineModule::drawingDestroy(jsi::Runtime &, double document) {
   if (!(document >= 0 && document <= INT32_MAX) || document != static_cast<int32_t>(document)) return;
-  engine_drawing_destroy(static_cast<int32_t>(document));
+  nativeWork(engine_drawing_destroy, static_cast<int32_t>(document));
   drawings_.erase(static_cast<int>(document));
 }
 
 double NayanEngineModule::audioLoad(jsi::Runtime &rt, jsi::Object data) {
   jsi::ArrayBuffer buffer = fileData(rt, data, "audioLoad");
-  return engine_audio_load_wav(buffer.data(rt), buffer.size(rt)); // copied by the core
+  return nativeWork(engine_audio_load_wav, buffer.data(rt), buffer.size(rt)); // copied by the core
 }
 
 jsi::Value NayanEngineModule::audioLoadAsync(jsi::Runtime &rt, jsi::Object data) {
@@ -1221,9 +1248,9 @@ jsi::Object NayanEngineModule::audioVoiceStatus(jsi::Runtime &rt, double voice) 
 
 jsi::Object NayanEngineModule::audioEncodeWav(jsi::Runtime &rt, double sound) {
   const auto key = id(sound);
-  const size_t size = engine_audio_encode_wav(key, nullptr, 0);
+  const size_t size = nativeWork(engine_audio_encode_wav, key, nullptr, 0);
   auto buffer = std::make_shared<OwnedBuffer>(size);
-  if (size && engine_audio_encode_wav(key, buffer->data(), size) != size) {
+  if (size && nativeWork(engine_audio_encode_wav, key, buffer->data(), size) != size) {
     throw jsi::JSError(rt, "Could not export the audio sound as WAV");
   }
   return jsi::ArrayBuffer(rt, buffer);
@@ -1251,14 +1278,14 @@ double NayanEngineModule::audioDuration(jsi::Runtime &, double sound) {
 
 jsi::Object NayanEngineModule::audioLevels(jsi::Runtime &rt, double sound, double perSecond) {
   const uint32_t s = id(sound);
-  const size_t count = engine_audio_levels(s, static_cast<float>(perSecond), nullptr, 0);
+  const size_t count = nativeWork(engine_audio_levels, s, static_cast<float>(perSecond), nullptr, 0);
   auto buffer = std::make_shared<OwnedBuffer>(count * sizeof(float));
-  engine_audio_levels(s, static_cast<float>(perSecond), reinterpret_cast<float *>(buffer->data()), count);
+  nativeWork(engine_audio_levels, s, static_cast<float>(perSecond), reinterpret_cast<float *>(buffer->data()), count);
   return jsi::ArrayBuffer(rt, buffer);
 }
 
 double NayanEngineModule::audioShift(jsi::Runtime &, double sound, double pitch, double tempo, double loudness, bool clean) {
-  return engine_audio_shift(id(sound), static_cast<float>(pitch), static_cast<float>(tempo), static_cast<float>(loudness), clean ? 1 : 0);
+  return nativeWork(engine_audio_shift, id(sound), static_cast<float>(pitch), static_cast<float>(tempo), static_cast<float>(loudness), clean ? 1 : 0);
 }
 
 namespace {
@@ -1342,11 +1369,11 @@ double NayanEngineModule::micHeld(jsi::Runtime &) {
 }
 
 double NayanEngineModule::micTake(jsi::Runtime &, double seconds, double skipEnd) {
-  return engine_audio_mic_take(static_cast<float>(seconds), static_cast<float>(skipEnd));
+  return nativeWork(engine_audio_mic_take, static_cast<float>(seconds), static_cast<float>(skipEnd));
 }
 
 bool NayanEngineModule::hapticsSupported(jsi::Runtime &) {
-  return engine_haptics_supported() != 0;
+  return nativeWork(engine_haptics_supported) != 0;
 }
 
 void NayanEngineModule::hapticsPlay(jsi::Runtime &rt, jsi::Array taps, bool throttle) {
@@ -1356,7 +1383,7 @@ void NayanEngineModule::hapticsPlay(jsi::Runtime &rt, jsi::Array taps, bool thro
     jsi::Value v = taps.getValueAtIndex(rt, i);
     values[i] = v.isNumber() ? static_cast<float>(v.asNumber()) : 0.0f;
   }
-  engine_haptics_play(values.data(), static_cast<uint32_t>(n / 3), throttle ? 1 : 0);
+  nativeWork(engine_haptics_play, values.data(), static_cast<uint32_t>(n / 3), throttle ? 1 : 0);
 }
 
 // Procedural worlds. Handles are the core's own (u32, 0 = none); no JSI object owns them.
@@ -1391,7 +1418,7 @@ std::string text(const std::function<size_t(uint8_t *, size_t)> &read) {
 
 double NayanEngineModule::worldgenBuild(jsi::Runtime &rt, jsi::String recipe, jsi::String key, bool prepareTerrain) {
   const auto r = recipe.utf8(rt), k = key.utf8(rt);
-  return engine_worldgen_build(utf8(r), r.size(), utf8(k), k.size(), prepareTerrain ? 1 : 0);
+  return nativeWork(engine_worldgen_build, utf8(r), r.size(), utf8(k), k.size(), prepareTerrain ? 1 : 0);
 }
 
 jsi::Value NayanEngineModule::worldgenBuildAsync(jsi::Runtime &rt, jsi::String recipe, jsi::String key, bool prepareTerrain) {
@@ -1408,48 +1435,48 @@ jsi::String NayanEngineModule::worldgenError(jsi::Runtime &rt) {
 
 bool NayanEngineModule::worldgenKept(jsi::Runtime &rt, jsi::String key) {
   const auto k = key.utf8(rt);
-  return engine_worldgen_kept(utf8(k), k.size()) != 0;
+  return nativeWork(engine_worldgen_kept, utf8(k), k.size()) != 0;
 }
 
 void NayanEngineModule::worldgenFree(jsi::Runtime &, double world) {
-  engine_worldgen_free(handle(world));
+  nativeWork(engine_worldgen_free, handle(world));
 }
 
 jsi::String NayanEngineModule::worldgenInfo(jsi::Runtime &rt, double world) {
   const uint32_t w = handle(world);
-  return jsi::String::createFromUtf8(rt, text([w](uint8_t *out, size_t cap) { return engine_worldgen_info(w, out, cap); }));
+  return jsi::String::createFromUtf8(rt, text([w](uint8_t *out, size_t cap) { return nativeWork(engine_worldgen_info, w, out, cap); }));
 }
 
 jsi::Object NayanEngineModule::worldgenLayer(jsi::Runtime &rt, double world, jsi::String name) {
   const uint32_t w = handle(world);
   const auto n = name.utf8(rt);
-  return doubles(rt, [w, &n](double *out, size_t cap) { return engine_worldgen_layer(w, utf8(n), n.size(), out, cap); });
+  return doubles(rt, [w, &n](double *out, size_t cap) { return nativeWork(engine_worldgen_layer, w, utf8(n), n.size(), out, cap); });
 }
 
 jsi::Object NayanEngineModule::worldgenReachable(jsi::Runtime &rt, double world) {
   const uint32_t w = handle(world);
-  return doubles(rt, [w](double *out, size_t cap) { return engine_worldgen_reachable(w, out, cap); });
+  return doubles(rt, [w](double *out, size_t cap) { return nativeWork(engine_worldgen_reachable, w, out, cap); });
 }
 
 jsi::Object NayanEngineModule::worldgenOverview(jsi::Runtime &rt, double world) {
   const uint32_t w = handle(world);
-  const size_t count = engine_worldgen_overview(w, nullptr, 0);
+  const size_t count = nativeWork(engine_worldgen_overview, w, nullptr, 0);
   auto out = std::make_shared<OwnedBuffer>(count);
-  if (count > 0) engine_worldgen_overview(w, out->data(), count);
+  if (count > 0) nativeWork(engine_worldgen_overview, w, out->data(), count);
   return jsi::ArrayBuffer(rt, std::move(out));
 }
 
 bool NayanEngineModule::worldgenPick(jsi::Runtime &, double world, double run) {
-  return engine_worldgen_pick(handle(world), handle(run)) != 0;
+  return nativeWork(engine_worldgen_pick, handle(world), handle(run)) != 0;
 }
 
 jsi::Object NayanEngineModule::worldgenTerrain(jsi::Runtime &rt, double world, double material) {
-  return geometryResult(rt, engine_worldgen_terrain(handle(world), handle(material)));
+  return geometryResult(rt, nativeWork(engine_worldgen_terrain, handle(world), handle(material)));
 }
 
 jsi::Object NayanEngineModule::worldgenMesh(jsi::Runtime &rt, jsi::String recipe) {
   const auto r = recipe.utf8(rt);
-  return geometryResult(rt, engine_worldgen_mesh(utf8(r), r.size()));
+  return geometryResult(rt, nativeWork(engine_worldgen_mesh, utf8(r), r.size()));
 }
 
 bool NayanEngineModule::worldgenPaint(jsi::Runtime &rt, jsi::Object vertices, jsi::String recipe) {
@@ -1458,56 +1485,57 @@ bool NayanEngineModule::worldgenPaint(jsi::Runtime &rt, jsi::Object vertices, js
     throw jsi::JSError(rt, "NayanEngine.worldgenPaint: incomplete vertices");
   }
   const auto r = recipe.utf8(rt);
-  return engine_worldgen_paint(reinterpret_cast<float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)), utf8(r), r.size()) != 0;
+  return nativeWork(engine_worldgen_paint, reinterpret_cast<float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)), utf8(r), r.size()) != 0;
 }
 
 double NayanEngineModule::worldgenGround(jsi::Runtime &, double world, double x, double z) {
-  return engine_worldgen_ground(handle(world), x, z);
+  return nativeWork(engine_worldgen_ground, handle(world), x, z);
 }
 
 double NayanEngineModule::worldgenSurface(jsi::Runtime &, double world, double x, double z) {
-  return engine_worldgen_surface(handle(world), x, z);
+  return nativeWork(engine_worldgen_surface, handle(world), x, z);
 }
 
 double NayanEngineModule::worldgenPlatform(jsi::Runtime &, double world, double x, double z) {
-  return engine_worldgen_platform(handle(world), x, z);
+  return nativeWork(engine_worldgen_platform, handle(world), x, z);
 }
 
 bool NayanEngineModule::worldgenWalkable(jsi::Runtime &, double world, double x, double z, double radius) {
-  return engine_worldgen_walkable(handle(world), x, z, radius) != 0;
+  return nativeWork(engine_worldgen_walkable, handle(world), x, z, radius) != 0;
 }
 
 double NayanEngineModule::worldgenClearance(jsi::Runtime &, double world, double x, double z, double radius) {
-  return engine_worldgen_clearance(handle(world), x, z, radius);
+  return nativeWork(engine_worldgen_clearance, handle(world), x, z, radius);
 }
 
 double NayanEngineModule::worldgenSolidClearance(jsi::Runtime &, double world, double x, double z, double radius, double bottom, double top) {
-  return engine_worldgen_solid_clearance(handle(world), x, z, radius, bottom, top);
+  return nativeWork(engine_worldgen_solid_clearance, handle(world), x, z, radius, bottom, top);
 }
 
 double NayanEngineModule::worldgenFieldIndex(jsi::Runtime &rt, double world, jsi::String name) {
   const auto n = name.utf8(rt);
-  return engine_worldgen_field_index(handle(world), utf8(n), n.size());
+  return nativeWork(engine_worldgen_field_index, handle(world), utf8(n), n.size());
 }
 
 double NayanEngineModule::worldgenField(jsi::Runtime &, double world, double field, double x, double z) {
-  return engine_worldgen_field(handle(world), handle(field), x, z);
+  return nativeWork(engine_worldgen_field, handle(world), handle(field), x, z);
 }
 
 jsi::Array NayanEngineModule::worldgenTilt(jsi::Runtime &rt, double world, double x, double z, double yaw) {
   double q[4] = {0, 0, 0, 1};
-  engine_worldgen_tilt(handle(world), x, z, yaw, q);
+  nativeWork(engine_worldgen_tilt, handle(world), x, z, yaw, q);
   return jsi::Array::createWithElements(rt, q[0], q[1], q[2], q[3]);
 }
 
 bool NayanEngineModule::worldgenSight(jsi::Runtime &, double world, double ax, double az, double bx, double bz, double radius, double step, double rise) {
-  return engine_worldgen_sight(handle(world), ax, az, bx, bz, radius, step, rise) != 0;
+  return nativeWork(engine_worldgen_sight, handle(world), ax, az, bx, bz, radius, step, rise) != 0;
 }
 
 jsi::Array NayanEngineModule::worldgenMove(jsi::Runtime &rt, double world, double x, double z, double dx, double dz, double radius, jsi::Object bodies) {
   auto list = fileData(rt, bodies, "worldgenMove");
   double point[2] = {x, z};
-  engine_worldgen_move(handle(world), point, dx, dz, radius, reinterpret_cast<const double *>(list.data(rt)), list.size(rt) / (3 * sizeof(double)));
+  nativeWork(engine_worldgen_move, handle(world), point, dx, dz, radius,
+      reinterpret_cast<const double *>(list.data(rt)), list.size(rt) / (3 * sizeof(double)));
   return jsi::Array::createWithElements(rt, point[0], point[1]);
 }
 
@@ -1532,8 +1560,8 @@ Java_com_nayanui_engine_EngineBlurView_nativeBlur(JNIEnv *env, jclass, jobject b
   return engine_blur_rgba(pixels, static_cast<size_t>(length), static_cast<uint32_t>(width), static_cast<uint32_t>(height), static_cast<uint32_t>(radius)) != 0;
 }
 
-// JNI for com.nayanui.engine.EngineSurfaceView: hands its Surface to the renderer. Called on the UI
-// thread; the renderer draws from the JS thread and serializes both with its own lock.
+// JNI for com.nayanui.engine.EngineSurfaceView: hands its Surface to the renderer on the UI thread.
+// The renderer serializes attachment, the game render worker, and UI-thread document draws.
 namespace {
 std::mutex windowsMutex;
 std::unordered_map<int, ANativeWindow *> windows;

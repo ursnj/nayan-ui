@@ -1,6 +1,6 @@
 import { type DependencyList, useEffect, useRef, useState } from 'react';
 import { isEngineAvailable, World } from '../world/World';
-import { warmUpEngine } from './meshes';
+import { prepareGameEngine } from './meshes';
 
 /** What `useWorld`'s setup may return: a cleanup, run just before the world is disposed. */
 export type WorldSetup = (world: World) => void | (() => void);
@@ -37,7 +37,7 @@ export function useWorld(capacity: number, setup?: WorldSetup, deps: DependencyL
       report(new Error('the native engine is not linked into this build (a development build is needed, not Expo Go)'));
       return;
     }
-    warmUpEngine().then(() => {
+    const create = () => {
       if (!active) return;
       try {
         created = new World(capacity);
@@ -48,7 +48,16 @@ export function useWorld(capacity: number, setup?: WorldSetup, deps: DependencyL
         created = null;
         report(error);
       }
-    }, report);
+    };
+    let pending: ReturnType<typeof prepareGameEngine>;
+    try {
+      pending = prepareGameEngine();
+    } catch (error) {
+      report(error);
+      return;
+    }
+    if (pending) void pending.then(create, report);
+    else create();
     return () => {
       active = false;
       setWorld(null);

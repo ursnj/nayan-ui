@@ -83,7 +83,8 @@ fn backends() -> &'static [Backends] {
     }
     #[cfg(not(any(target_os = "android", target_vendor = "apple")))]
     {
-        &[Backends::all()]
+        static DEFAULT_BACKENDS: [Backends; 1] = [Backends::all()];
+        &DEFAULT_BACKENDS
     }
 }
 
