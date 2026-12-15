@@ -669,7 +669,12 @@ double NayanEngineModule::pickScreen(jsi::Runtime &, double world, double x, dou
 
 void NayanEngineModule::setView(jsi::Runtime &rt, double world, jsi::Object viewProj, double width, double height) {
   jsi::ArrayBuffer vp = fileData(rt, viewProj, "setView");
-  nativeWork(engine_world_set_view, find(world), reinterpret_cast<const float *>(vp.data(rt)), width, height);
+  float matrix[16];
+  if (vp.size(rt) != sizeof(matrix)) {
+    throw jsi::JSError(rt, "NayanEngine.setView requires a 16-float view-projection matrix");
+  }
+  std::memcpy(matrix, vp.data(rt), sizeof(matrix));
+  nativeWork(engine_world_set_view, find(world), matrix, width, height);
 }
 
 bool NayanEngineModule::screenRay(jsi::Runtime &, double world, double x, double y) {

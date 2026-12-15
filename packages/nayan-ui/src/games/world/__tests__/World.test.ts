@@ -99,6 +99,18 @@ test('raycasts, picking and projection return independent query results', () => 
   expect(hit.point).toEqual([0, 0, -0.5]); // Later queries did not overwrite an earlier result.
 });
 
+test('camera projection uses only the supplied view and preserves it when a matrix is rejected', () => {
+  const world = scene();
+  const storage = new Float32Array(32);
+  storage.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], 8);
+
+  world.setView(storage.subarray(8, 24), 200, 100);
+  expect(world.toScreen([0, 0, 0])).toEqual([100, 50]);
+  expect(() => world.setView(storage.subarray(8, 23), 200, 100)).toThrow(RangeError);
+  expect(() => world.setView(storage, 200, 100)).toThrow(RangeError);
+  expect(world.toScreen([0, 0, 0])).toEqual([100, 50]);
+});
+
 test('scoreboard operations, clocks, bonuses and event acknowledgements match Rust state', () => {
   const world = scene();
   const board = world.scoreboard;
