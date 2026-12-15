@@ -12,6 +12,7 @@ globalThis.requestAnimationFrame = () => 1;
 globalThis.cancelAnimationFrame = () => {};
 const { createRoot } = await import('react-dom/client');
 const { DrawingCanvas } = await import('../DrawingCanvas.web');
+const { DocumentSurface } = await import('../../native/surface/DocumentSurface.web');
 afterAll(() => {
   globalThis.requestAnimationFrame = originalRaf;
   globalThis.cancelAnimationFrame = originalCancel;
@@ -150,6 +151,34 @@ test('lifting or cancelling finishes the stroke with the matching phase', async 
     expect(drawing.input.mock.calls[1]).toEqual([2, 8, 9, 1]);
   } finally {
     await act(() => root.unmount());
+  }
+});
+
+test('pausing the surface cancels its frame and active pointer before resuming', async () => {
+  const frames = new Map<number, FrameRequestCallback>();
+  let next = 0;
+  globalThis.requestAnimationFrame = (callback) => {
+    frames.set(++next, callback);
+    return next;
+  };
+  globalThis.cancelAnimationFrame = (id) => {
+    if (id != null) frames.delete(id);
+  };
+  const { drawing, canvas, root } = await mount((d) => <DocumentSurface document={d as never} />);
+  try {
+    pointer(canvas, 'pointerdown');
+    expect(frames.size).toBe(1);
+    await act(() => root.render(<DocumentSurface document={drawing as never} active={false} />));
+    expect(frames.size).toBe(0);
+    expect(drawing.cancel).toHaveBeenCalledTimes(1);
+    await act(() => root.render(<DocumentSurface document={drawing as never} />));
+    expect(frames.size).toBe(1);
+    pointer(canvas, 'pointermove');
+    expect(drawing.input.mock.calls.map(([phase]) => phase)).toEqual([0]);
+  } finally {
+    await act(() => root.unmount());
+    globalThis.requestAnimationFrame = () => 1;
+    globalThis.cancelAnimationFrame = () => {};
   }
 });
 

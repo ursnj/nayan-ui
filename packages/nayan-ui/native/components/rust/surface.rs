@@ -60,6 +60,25 @@ mod tests {
     }
 
     #[test]
+    fn blob_images_remain_available_to_the_javascript_loader() {
+        let mut surface = Surface::default();
+        surface
+            .document
+            .set_tree(&json!([
+                {"id":"blob","kind":"NImage","props":{"width":48,"height":48,"source":{"uri":"blob:local-image"}}},
+                {"id":"asset","kind":"NImage","props":{"width":48,"height":48,"source":{"uri":"local-asset"}}}
+            ]))
+            .unwrap();
+        surface.frame(320., 400., 1., false).textures.clear();
+
+        let native = surface.next_native_image().unwrap();
+        assert_eq!(native.source["uri"], "local-asset");
+        assert!(surface.next_native_image().is_none());
+        let requests = surface.document.snapshot()["imageRequests"].clone();
+        assert!(requests.as_array().unwrap().iter().any(|request| request["source"]["uri"] == "blob:local-image"));
+    }
+
+    #[test]
     fn a_new_list_window_can_load_and_paint_its_images_without_a_js_notification() {
         let mut surface = Surface::default();
         let mount = |surface: &mut Surface, index: usize| {

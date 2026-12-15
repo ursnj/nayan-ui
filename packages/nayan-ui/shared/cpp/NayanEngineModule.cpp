@@ -33,6 +33,13 @@
 namespace facebook::react {
 
 namespace {
+bool buffersOverlap(const void *first, size_t firstSize, const void *second, size_t secondSize) {
+  if (!firstSize || !secondSize) return false;
+  const auto a = reinterpret_cast<uintptr_t>(first);
+  const auto b = reinterpret_cast<uintptr_t>(second);
+  return a <= b ? b - a < firstSize : a - b < secondSize;
+}
+
 // Evaluate JSI arguments on the caller before handing their native values to Rust.
 // The synchronous round trip keeps borrowed buffers alive until the work is done.
 template <typename Function, typename... Arguments>
@@ -976,14 +983,34 @@ void NayanEngineModule::geometryPlace(
   for (size_t k = 0; k < 13; k++) p[k] = static_cast<float>(placement.getValueAtIndex(rt, k).asNumber());
   size_t vertexCount = v.size(rt) / (11 * sizeof(float));
   size_t indexCount = i.size(rt) / sizeof(uint32_t);
-  size_t vo = vertexOffset > 0 ? static_cast<size_t>(vertexOffset) : 0; // floats
-  size_t io = indexOffset > 0 ? static_cast<size_t>(indexOffset) : 0;
-  if (vo + vertexCount * 11 > ov.size(rt) / sizeof(float) || io + indexCount > oi.size(rt) / sizeof(uint32_t)) {
-    throw jsi::JSError(rt, "NayanEngine.geometryPlace: the output is too small");
+  const size_t vertexFloats = vertexCount * 11;
+  const size_t vertexCapacity = ov.size(rt) / sizeof(float);
+  const size_t indexCapacity = oi.size(rt) / sizeof(uint32_t);
+  if (vertexFloats > vertexCapacity || indexCount > indexCapacity ||
+      !(vertexOffset >= 0 && vertexOffset <= static_cast<double>(vertexCapacity - vertexFloats)) ||
+      !(indexOffset >= 0 && indexOffset <= static_cast<double>(indexCapacity - indexCount)) ||
+      std::trunc(vertexOffset) != vertexOffset || std::trunc(indexOffset) != indexOffset) {
+    throw jsi::JSError(rt, "NayanEngine.geometryPlace: invalid output bounds");
   }
-  nativeWork(engine_geometry_place,
-      reinterpret_cast<const float *>(v.data(rt)), vertexCount, reinterpret_cast<const uint32_t *>(i.data(rt)), indexCount, p,
-      first > 0 ? static_cast<uint32_t>(first) : 0, reinterpret_cast<float *>(ov.data(rt)) + vo, reinterpret_cast<uint32_t *>(oi.data(rt)) + io);
+  if (!(first >= 0 && first <= UINT32_MAX) || std::trunc(first) != first) {
+    throw jsi::JSError(rt, "NayanEngine.geometryPlace: invalid first vertex");
+  }
+  const auto vo = static_cast<size_t>(vertexOffset);
+  const auto io = static_cast<size_t>(indexOffset);
+  const auto *verticesIn = reinterpret_cast<const float *>(v.data(rt));
+  const auto *indicesIn = reinterpret_cast<const uint32_t *>(i.data(rt));
+  auto *verticesOut = reinterpret_cast<float *>(ov.data(rt)) + vo;
+  auto *indicesOut = reinterpret_cast<uint32_t *>(oi.data(rt)) + io;
+  const size_t vertexBytes = vertexFloats * sizeof(float);
+  const size_t indexBytes = indexCount * sizeof(uint32_t);
+  if (buffersOverlap(verticesIn, vertexBytes, verticesOut, vertexBytes) ||
+      buffersOverlap(verticesIn, vertexBytes, indicesOut, indexBytes) ||
+      buffersOverlap(indicesIn, indexBytes, verticesOut, vertexBytes) ||
+      buffersOverlap(indicesIn, indexBytes, indicesOut, indexBytes) ||
+      buffersOverlap(verticesOut, vertexBytes, indicesOut, indexBytes)) {
+    throw jsi::JSError(rt, "NayanEngine.geometryPlace: geometry buffers overlap");
+  }
+  nativeWork(engine_geometry_place, verticesIn, vertexCount, indicesIn, indexCount, p, static_cast<uint32_t>(first), verticesOut, indicesOut);
 }
 
 double NayanEngineModule::textureLoad(jsi::Runtime &rt, jsi::Object data) {

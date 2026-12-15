@@ -117,6 +117,11 @@ const rgba = (input: ColorInput): Rgba => {
 };
 const list = (colors: ColorInput | readonly ColorInput[]): Rgba[] => resolveColors(colors).map(rgba);
 const part = (count: number, share: number) => Math.max(1, Math.round(count * share));
+const validCount = (count: number) => count >= 1 && Number.isFinite(count);
+const validLifetime = (lifetime: number) => {
+  const value = Math.fround(lifetime);
+  return value > 0 && Number.isFinite(value);
+};
 const fade = (input: ColorInput): Rgba => {
   const c = resolveColor(input);
   return [c[0], c[1], c[2], 0];
@@ -191,7 +196,9 @@ const CONFETTI = ['#ff5c7c', '#ffcf44', '#43d9bb', '#806dff'];
 /** Celebration confetti: tumbling paper in two layers, a few glinting sparkles, and a pop of light. */
 function confetti(world: World, e: ConfettiOptions) {
   const { size = 0.12, speed = 6, count = 32, lifetime = 1.2 } = e;
+  if (!validCount(count) || !validLifetime(lifetime)) return;
   const colors = list(e.colors ?? CONFETTI);
+  if (colors.length === 0) return;
   const g = (e.gravity ?? 0) * 0.65; // paper drifts down rather than dropping
   const base = { ...aim(e), mesh: 'cube' as const, gravity: g, color: colors, endSize: 0.3 };
   world.burst({ ...base, count: part(count, 0.55), size, speed, lifetime: lifetime * 1.15 });
@@ -323,8 +330,7 @@ function particleBurst(world: World, options: ParticleEffectOptions, defaults: P
     direction = defaults.direction,
     spread = defaults.spread
   } = options;
-  const nativeLifetime = Math.fround(lifetime);
-  if (count < 1 || !Number.isFinite(count) || !(nativeLifetime > 0) || !Number.isFinite(nativeLifetime)) return 0;
+  if (!validCount(count) || !validLifetime(lifetime)) return 0;
   const palette = list(colors).slice(0, 4);
   if (palette.length === 0) return 0;
   return world.burst({
@@ -456,7 +462,7 @@ function heal(world: World, e: ParticleEffectOptions): number {
 
 function fire(world: World, e: FireOptions): number {
   const { count = 20, size = 0.35, speed = 2, lifetime = 0.55, smoke: smokeColor = SMOKE } = e;
-  if (count < 1 || !Number.isFinite(count)) return 0;
+  if (!validCount(count) || !validLifetime(lifetime) || (Array.isArray(e.colors) && e.colors.length === 0)) return 0;
   const embers = Math.floor(count * 0.2);
   const puffs = smokeColor === false ? 0 : Math.floor(count * 0.2);
   const puffColor = puffs > 0 && smokeColor !== false ? resolveColor(smokeColor) : SMOKE;
@@ -493,7 +499,9 @@ function fire(world: World, e: FireOptions): number {
  */
 function explosion(world: World, e: ExplosionOptions) {
   const { size = 0.55, speed = 5, count = 24, lifetime = 0.7 } = e;
+  if (!validCount(count) || !validLifetime(lifetime)) return;
   const fire = list(e.colors ?? FIRE);
+  if (fire.length === 0) return;
   const smoke = rgba(e.smoke ?? SMOKE);
   const g = e.gravity ?? 0;
   const around = { position: e.position, spread: Math.PI, gravity: 0 };
@@ -544,7 +552,7 @@ function explosion(world: World, e: ExplosionOptions) {
     color: EMBERS,
     endSize: 0
   });
-  if (e.debris) {
+  if (e.debris?.length) {
     world.burst({
       ...aim(e),
       count: part(count, 0.5),

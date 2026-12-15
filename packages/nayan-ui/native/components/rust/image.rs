@@ -282,6 +282,15 @@ pub(super) struct Images {
 }
 
 impl Images {
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    fn uses_native_loader(resource: &Resource) -> bool {
+        // React Native resolves blob URLs through its JS networking module.
+        !resource.source["uri"]
+            .as_str()
+            .and_then(|uri| uri.split_once(':'))
+            .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("blob"))
+    }
+
     fn resource(&mut self, input: &Value, policy: &str, recycling: &Value, target: Option<Target>) -> Option<String> {
         let source = source_for(input, target);
         if source.is_null() {
@@ -478,10 +487,10 @@ impl Images {
     }
 
     pub(super) fn request_data(&self) -> Vec<Request<'_>> {
-        if cfg!(any(target_os = "android", target_os = "ios")) {
-            return Vec::new();
-        }
-        let mut requests: Vec<_> = self.active_requests().collect();
+        let requests = self.active_requests();
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        let requests = requests.filter(|r| !Self::uses_native_loader(r));
+        let mut requests: Vec<_> = requests.collect();
         requests.sort_unstable_by_key(|r| r.request);
         requests
             .into_iter()
@@ -499,7 +508,7 @@ impl Images {
         let resource = self
             .resources
             .values_mut()
-            .filter(|r| r.started && !r.loading_natively && matches!(r.state, State::Pending))
+            .filter(|r| r.started && !r.loading_natively && matches!(r.state, State::Pending) && Self::uses_native_loader(r))
             .min_by_key(|r| r.request)?;
         let target = resource.target?;
         resource.loading_natively = true;

@@ -135,6 +135,19 @@ test('fire divides its count among flames, embers and smoke', () => {
   expect(bursts).toHaveLength(0);
 });
 
+test('layered presets skip empty effects and accept an empty debris list', () => {
+  const { world, bursts } = recorder();
+  const position = [0, 0, 0] as const;
+  for (const effect of [effects.fire, effects.confetti, effects.explosion]) {
+    effect(world, { position, colors: [] });
+    effect(world, { position, count: 0 });
+    effect(world, { position, lifetime: 0 });
+  }
+  expect(bursts).toHaveLength(0);
+  effects.explosion(world, { position, debris: [] });
+  expect(bursts).toHaveLength(5);
+});
+
 test('presets forward motion overrides and fade colors in the native burst', () => {
   const { world, bursts } = recorder();
   const options = {

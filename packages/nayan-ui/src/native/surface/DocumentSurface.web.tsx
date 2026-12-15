@@ -139,11 +139,16 @@ function DocumentSurfaceView<Change>({
         raf = requestAnimationFrame(render);
       }
     };
-    wake.current = schedule;
-    const visibility = () => {
-      if (document.hidden) cancel();
-      else schedule();
+    const syncActivity = () => {
+      if (live.current.active && !document.hidden) {
+        schedule();
+      } else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        cancel();
+      }
     };
+    wake.current = syncActivity;
     const render = () => {
       raf = 0;
       if (!alive) return;
@@ -202,7 +207,7 @@ function DocumentSurfaceView<Change>({
     canvas.addEventListener('keydown', key);
     canvas.addEventListener('wheel', wheel, { passive: false });
     window.addEventListener('blur', cancel);
-    document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('visibilitychange', syncActivity);
     return () => {
       alive = false;
       wake.current = undefined;
@@ -218,7 +223,7 @@ function DocumentSurfaceView<Change>({
       canvas.removeEventListener('keydown', key);
       canvas.removeEventListener('wheel', wheel);
       window.removeEventListener('blur', cancel);
-      document.removeEventListener('visibilitychange', visibility);
+      document.removeEventListener('visibilitychange', syncActivity);
     };
   }, [drawing]);
   return (

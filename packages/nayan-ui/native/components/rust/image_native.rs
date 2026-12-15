@@ -64,7 +64,9 @@ pub(crate) fn load(job: &NativeImageRequest) -> Result<Image, String> {
         return Err("No cached image is available".into());
     }
     let _ = use_disk;
-    let bytes = if let Some(data) = uri.strip_prefix("data:") {
+    let bytes = if let Some((scheme, data)) = uri.split_once(':')
+        && scheme.eq_ignore_ascii_case("data")
+    {
         data_bytes(data)?
     } else {
         read(&job.source)?
@@ -79,7 +81,9 @@ pub(crate) fn load(job: &NativeImageRequest) -> Result<Image, String> {
 
 fn data_bytes(data: &str) -> Result<Vec<u8>, String> {
     let (format, payload) = data.split_once(',').ok_or("Malformed image data URI")?;
-    if payload.len() > MAX_BYTES * 3 {
+    let base64 = format.ends_with(";base64");
+    let limit = if base64 { MAX_BYTES.div_ceil(3) * 4 } else { MAX_BYTES };
+    if payload.len() > limit * 3 {
         return Err("Image file exceeds 32 MiB".into());
     }
     let mut payload = payload.bytes();
@@ -90,13 +94,16 @@ fn data_bytes(data: &str) -> Result<Vec<u8>, String> {
             .ok_or("Malformed image data URI")
     };
     while let Some(byte) = payload.next() {
+        if bytes.len() == limit {
+            return Err("Image file exceeds 32 MiB".into());
+        }
         bytes.push(if byte == b'%' {
             ((hex(payload.next())? << 4) | hex(payload.next())?) as u8
         } else {
             byte
         });
     }
-    if format.ends_with(";base64") {
+    if base64 {
         return base64::engine::general_purpose::STANDARD
             .decode(bytes)
             .map_err(|error| error.to_string());
