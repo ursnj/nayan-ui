@@ -200,7 +200,7 @@ export async function buildStyles(options: EngineStylesOptions) {
               current.tests.push(['pseudo-element', token.value.slice(2)]);
               return;
             }
-            const nodes: selectorParser.Pseudo['nodes'] | undefined = token.nodes;
+            const nodes: readonly { toString(): string }[] | undefined = token.nodes;
             if (token.value === ':where' || token.value === ':is' || token.value === ':not') {
               current.tests.push([token.value.slice(1) as 'where' | 'is' | 'not', nodes?.flatMap((node) => selector(node.toString())) ?? []]);
               return;

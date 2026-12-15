@@ -30,9 +30,9 @@ React runtime. Browser rendering uses Rust/WASM on the browser UI thread.
 renderer. All 40 types use the Rust chart implementation. Native document presentation paints
 the charts on the UI display clock. The browser presents from WASM.
 
-- Line and area, scatter, bar, and specialized XY types: `line`, `spline`, `step`, `area`, `scatter`, `bar`, `horizontalBar`, `stackedBar`, `percentStackedBar`, `lollipop`, `stackedArea`, `waterfall`, `polar`, `smith`, `bubble`, `band`, `rangeBar`, `quiver`, `errorBar`.
-- Distributions, density, and financial: `histogram`, `densityHistogram`, `boxPlot`, `violin`, `ecdf`, `dotPlot`, `rug`, `lorenz`, `heatmap`, `densityHeatmap`, `candlestick`.
-- Circular, contour, and 3D: `pie`, `donut`, `radar`, `gauge`, `contour`, `line3d`, `scatter3d`, `bar3d`, `surface3d`, `wireframe3d`.
+- Line and area, scatter, bar, and specialized XY types include `line`, `spline`, `step`, `area`, `scatter`, `bar`, `horizontalBar`, `stackedBar`, `percentStackedBar`, `lollipop`, `stackedArea`, `waterfall`, `polar`, `smith`, `bubble`, `band`, `rangeBar`, `quiver`, and `errorBar`.
+- Distribution, density, and financial types include `histogram`, `densityHistogram`, `boxPlot`, `violin`, `ecdf`, `dotPlot`, `rug`, `lorenz`, `heatmap`, `densityHeatmap`, and `candlestick`.
+- Circular, contour, and 3D types include `pie`, `donut`, `radar`, `gauge`, `contour`, `line3d`, `scatter3d`, `bar3d`, `surface3d`, and `wireframe3d`.
 
 ## Modules
 

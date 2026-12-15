@@ -131,6 +131,7 @@ export function prepareGameEngine(): Promise<void> | undefined {
   };
   if (pending) return pending.then(warm);
   warm();
+  return undefined;
 }
 
 /** What to draw for a mesh id, or undefined ("none", or unknown). Built-in shapes use native geometry. */
