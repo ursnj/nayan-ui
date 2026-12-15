@@ -76,7 +76,7 @@ function key(type: 'keydown' | 'keyup', code: string, repeat = false, target: Ev
   return event;
 }
 function step() {
-  clock += 40;
+  clock = Math.max(clock, performance.now()) + 40;
   const callbacks = [...frames.values()];
   frames.clear();
   for (const run of callbacks) run(clock);
