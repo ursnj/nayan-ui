@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { NImage, NText, NView } from "nayan-ui/components";
 import {
   ACCENT_SOFT,

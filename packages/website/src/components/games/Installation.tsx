@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { NText, NView } from 'nayan-ui/components';
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { usePathname } from "next/navigation";
 import { CheckList } from "@/design/Primitives";
 import { H2_DOC, H3_DOC, KBD } from "@/design/system";

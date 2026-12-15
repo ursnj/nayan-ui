@@ -2,7 +2,7 @@ import { NView, NText } from 'nayan-ui/components';
 import { ArrowRight, Braces, Smartphone } from '@/design/Icons';
 import { Section, SectionDivider } from '@/design/Primitives';
 import { BUTTON_SECONDARY, H2 } from '@/design/system';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import NayanComponentsPreview from './NayanComponentsPreview';
 
 export default function Features() {

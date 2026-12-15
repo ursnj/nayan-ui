@@ -1,5 +1,5 @@
 import { NText, NView } from 'nayan-ui/components';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { notFound } from 'next/navigation';
 import JsonLd from '@/components/helpers/JsonLd';
 import Sidebar from '@/components/helpers/Sidebar';

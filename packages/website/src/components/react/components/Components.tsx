@@ -2,7 +2,7 @@
 
 import { NView, NText } from 'nayan-ui/components';
 import { ArrowRight } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { usePathname } from "next/navigation";
 import { DocsIntro } from "@/design/Primitives";
 import { CARD_INTERACTIVE, H4_CARD } from "@/design/system";

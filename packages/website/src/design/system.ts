@@ -43,5 +43,4 @@ export const BUTTON_SECONDARY = `${BUTTON_BASE} border border-border bg-surface 
 export const BUTTON_SMALL = `${BUTTON_BASE} border border-border bg-surface px-3 py-1.5 text-sm hover:bg-surface-secondary`;
 
 export const PILL = 'rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground';
-export const PILL_INTERACTIVE = `${PILL} transition-colors hover:border-accent/40 hover:text-accent`;
 export const KBD = 'rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground';

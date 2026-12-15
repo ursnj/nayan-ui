@@ -15,6 +15,10 @@ mod glyphs;
 pub(crate) mod icon;
 mod image;
 pub(crate) mod image_decode;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+pub(crate) mod image_native;
+#[cfg(any(target_os = "android", target_os = "ios", test))]
+pub(crate) use image::NativeRequest as NativeImageRequest;
 mod keyboard;
 mod layout;
 mod linkify;
@@ -1291,7 +1295,8 @@ impl ComponentDocument {
         };
         let cursor_changed = self.cursor != cursor;
         self.cursor = cursor;
-        let images_changed = old_requests != self.images.request_revision() || old_content_size != self.content_size;
+        let images_changed = (!cfg!(any(target_os = "android", target_os = "ios")) && old_requests != self.images.request_revision())
+            || old_content_size != self.content_size;
         // Visible platform editors must follow their GPU field on every scroll frame. The usual
         // accessibility throttling would make their text trail the field's chrome while moving.
         let editors_moved = self.platform_inputs && {

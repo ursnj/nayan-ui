@@ -1,6 +1,6 @@
 import { NImage, NText, NView } from 'nayan-ui/components';
 import { ArrowRight, Award, Check, Lightbulb } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { ACCENT_SOFT, ACCENT_TEXT, BODY, CARD, H2_DOC, PILL, WELL } from "@/design/system";
 import { gamesData } from "@/services/GamesData";
 import { tagsForReference } from "@/services/ui/reference-tags";

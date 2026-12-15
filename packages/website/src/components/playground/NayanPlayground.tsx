@@ -4,7 +4,7 @@ import { NView, NText } from 'nayan-ui/components';
 import * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen, Check, Play, RotateCcw, Share2 } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { NSelect } from "@/components/ui";
 import { exampleModules } from "@/components/ui/previews/exampleModules";
 import CodeEditor from "./CodeEditor";

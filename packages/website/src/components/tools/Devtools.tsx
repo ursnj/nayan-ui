@@ -67,7 +67,7 @@ import {
   Fingerprint,
   QrCode
 } from '@/design/Icons';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { starterCliCode, starterCliNote } from '@/services/GamesCodeBlocks';
 import { DocsIntro } from '@/design/Primitives';
 import { ACCENT_SOFT, BUTTON_SMALL, CARD, CARD_INTERACTIVE, GRID_GAP, H3 } from '@/design/system';
@@ -825,11 +825,11 @@ const DevtoolsMain = () => {
           <NView tag="div" className="grid min-w-0 gap-5 lg:grid-cols-2">
             <NView tag="div" className="min-w-0 space-y-4">
               <NView tag="div">
-                <NText tag="h4" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Install</NText>
+                <NText tag="h3" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Install</NText>
                 <Code code={pkg.install} language="bash" filename="terminal" />
               </NView>
               <NView tag="div">
-                <NText tag="h4" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Commands</NText>
+                <NText tag="h3" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Commands</NText>
                 <Code code={pkg.commands} language="bash" filename="terminal" />
               </NView>
             </NView>

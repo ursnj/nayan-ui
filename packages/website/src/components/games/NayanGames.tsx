@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NView, NImage, NPress, NText } from "nayan-ui/components";
 import { ArrowUpRight, Code2, Gamepad2, Github, Package } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import CatalogSearch from "@/components/helpers/CatalogSearch";
 import {
   CtaPanel,

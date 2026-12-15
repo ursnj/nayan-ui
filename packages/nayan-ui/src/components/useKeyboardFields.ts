@@ -13,7 +13,7 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
   const group = useRef(Symbol('keyboard-fields')).current;
   const editors = useRef(new Map<string, Editor>());
   const pending = useRef<string | null>(null);
-  const [focused, setFocused] = useState<string | null>(null);
+  const [focused, setFocused] = useState<ComponentSemantic | null>(null);
   const focusedEditor = useRef<string | null>(null);
   const ids =
     snapshot.inputFields ??
@@ -65,9 +65,10 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
     [controller, group]
   );
   const focus = useCallback(
-    (id: string, reveal = true) => {
+    (field: ComponentSemantic, reveal = true) => {
+      const { id } = field;
       focusedEditor.current = id;
-      setFocused(id);
+      setFocused(field);
       controller?.didFocus(group, id);
       if (!document.isDisposed) document.dispatch({ action: reveal ? 'focusInput' : 'focus', id });
     },
@@ -76,7 +77,7 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
   const blur = useCallback(
     (id: string) => {
       if (focusedEditor.current === id) focusedEditor.current = null;
-      setFocused((previous) => (previous === id ? null : previous));
+      setFocused((previous) => (previous?.id === id ? null : previous));
       controller?.didBlur(group, id);
     },
     [controller, group]
@@ -90,11 +91,11 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
     const id = controller?.getSnapshot().focusedInput;
     if (id && editors.current.has(id) && !document.isDisposed) document.dispatch({ action: 'focusInput', id });
   }, [controller, document]);
-  // Keep a focused OS editor alive if its Rust field scrolls outside the viewport.
-  // It must not steal taps or screen-reader focus from content now occupying its old rect.
+  // The viewport can resize in the same update that focuses the editor. Use the field
+  // from the focus event until a visible snapshot supplies its new bounds.
   const retained = useRef<ComponentSemantic | null>(null);
-  const active = focused;
-  if (retained.current?.id !== active) retained.current = null;
+  const active = focused?.id;
+  if (retained.current?.id !== active) retained.current = focused;
   const visible = snapshot.nodes.find((node) => node.id === active);
   if (visible) retained.current = visible;
   if (!active || !ids.includes(active)) retained.current = null;

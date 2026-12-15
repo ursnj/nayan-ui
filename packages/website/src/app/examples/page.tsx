@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { NText, NView } from 'nayan-ui/components';
 import { LOGOS } from '@/components/examples/logo-animation/logos';
 import JsonLd from '@/components/helpers/JsonLd';

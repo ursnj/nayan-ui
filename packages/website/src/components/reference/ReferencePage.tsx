@@ -1,6 +1,6 @@
 import { NText, NView } from 'nayan-ui/components';
 import enginePackage from 'nayan-ui/package.json';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { DocsIntro } from '@/design/Primitives';
 import { BUTTON_SMALL } from '@/design/system';
 import Code from '@/components/helpers/Code';

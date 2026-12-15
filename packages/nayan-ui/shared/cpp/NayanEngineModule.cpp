@@ -1628,8 +1628,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineSurfaceView_nati
 extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineSurfaceView_nativeVsync(JNIEnv *, jclass, jint surface, jlong frameTimeNanos) {
   facebook::react::deliverFrame(surface, static_cast<double>(frameTimeNanos) / 1e6);
 }
-extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineSurfaceView_nativeDrawingPresent(JNIEnv *, jclass, jint drawing, jint surface, jfloat width, jfloat height, jint color) {
-  engine_drawing_present(drawing, surface, width, height, static_cast<uint32_t>(color));
+extern "C" JNIEXPORT jboolean JNICALL Java_com_nayanui_engine_EngineSurfaceView_nativeDrawingPresent(JNIEnv *, jclass, jint drawing, jint surface, jfloat width, jfloat height, jint color) {
+  return engine_drawing_present(drawing, surface, width, height, static_cast<uint32_t>(color)) == 1 ? JNI_TRUE : JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL Java_com_nayanui_engine_EngineSurfaceView_nativeDrawingTouch(JNIEnv *, jclass, jint drawing, jint phase, jfloat x, jfloat y, jfloat pressure) {
   engine_drawing_touch(drawing, phase, x, y, pressure);

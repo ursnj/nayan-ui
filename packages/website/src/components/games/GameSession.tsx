@@ -12,7 +12,7 @@ import {
   loadGameComponent,
 } from "nayan-games/services";
 import { ArrowLeft, ArrowUpRight, BookOpen, Download, Keyboard, Settings, Smartphone } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { useTheme } from "@/components/helpers/ThemeProvider";
 import { KBD } from "@/design/system";
 import { getGameLevel, recordGameWin } from "@/lib/GameProgress";

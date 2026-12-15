@@ -148,7 +148,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         <JsonLd data={[organizationSchema, softwareApplicationSchema, websiteSchema]} />
-        <Script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js" strategy="beforeInteractive" />
       </head>
       <body className={bodyUtilities}>
         <ThemeProvider>
@@ -177,7 +176,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <Footer />
         </ThemeProvider>
-        <Script id="microsoft-clarity" strategy="afterInteractive">
+        <Script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js" strategy="lazyOnload" />
+        <Script id="microsoft-clarity" strategy="lazyOnload">
           {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","sz9iu23mcr");`}
         </Script>
       </body>

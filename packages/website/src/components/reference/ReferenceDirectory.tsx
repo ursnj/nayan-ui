@@ -2,7 +2,7 @@
 
 import { NView, NText } from 'nayan-ui/components';
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import CatalogSearch from '@/components/helpers/CatalogSearch';
 import { ArrowUpRight } from '@/design/Icons';
 import { CARD_INTERACTIVE, H3 } from '@/design/system';

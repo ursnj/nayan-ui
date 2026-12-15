@@ -107,6 +107,19 @@ test('canvas initialization serializes GPU adapter access and a failed attach do
   detachCanvas(2);
 });
 
+test('an unmounted canvas skips queued GPU attachment', async () => {
+  const previousCount = started.length;
+  const mounted = attachCanvas(3, {} as HTMLCanvasElement);
+  const unmounted = new AbortController();
+  const queued = attachCanvas(4, {} as HTMLCanvasElement, unmounted.signal);
+  await tick();
+  unmounted.abort();
+  gates[previousCount]!.resolve();
+  await Promise.all([mounted, queued]);
+  expect(started.slice(previousCount)).toEqual([3]);
+  detachCanvas(3);
+});
+
 const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 afterAll(() => {
   if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);

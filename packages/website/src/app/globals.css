@@ -4,6 +4,20 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@layer components {
+  .site-tags {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .site-tags > li {
+    @apply flex flex-col;
+  }
+
+  .site-tags > li > a {
+    @apply rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent/40 hover:text-accent;
+  }
+}
+
 /* Keep the same logo screen through startup and show the packaged retry UI on errors. */
 .nyn-game-player:not(:has(.nyn-game-surface)) .nyn-game-loader,
 .nyn-game-player:has(:not([aria-hidden="true"]) > [data-testid="game-loading"] [role="progressbar"]) .nyn-game-loader {
