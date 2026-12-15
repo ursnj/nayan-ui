@@ -38,10 +38,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=engine-wasm /app/packages/nayan-ui/native/core/build/web ./packages/nayan-ui/native/core/build/web
 RUN cd packages/nayan-ui && bun scripts/build-web.mjs
 
-# Keep one copy when a prerendered route and its segments have identical payloads.
+# Keep one copy of identical route payloads and image assets.
 RUN bun run --filter @nayan-ui/website build:standalone && \
     apk add --no-cache util-linux-misc && \
-    hardlink --content --include '\.rsc$' packages/website/.next/standalone/packages/website/.next/server/app
+    cd packages/website/.next/standalone/packages/website && \
+    hardlink --content --include '\.(rsc|png|jpe?g|webp|ico)$' .next/server/app public .next/static/media
 
 FROM alpine:3.24 AS runner
 WORKDIR /app/packages/website/.next/standalone
