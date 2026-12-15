@@ -48,6 +48,51 @@ workspace pins its own SDK version.
 
 [Starter template](https://github.com/ursnj/nayan-ui/tree/main/templates/nayan-ui) · [Installation guide](https://www.nayanui.com/game-engine/installation)
 
+### Use Nayan UI with an AI coding agent
+
+The `nayan-ui/mcp` entry point gives an MCP client local access to documentation
+from the same Nayan UI version installed in your project. It runs over stdio
+with Node.js 20 or later and works offline once the package is installed.
+
+From your project root, run `npx nayan-ui mcp`. Configure your MCP client to
+use the same working directory so it finds your installed copy. The `--no`
+flag below prevents npm from installing a copy when the dependency is missing.
+
+```json
+{
+  "mcpServers": {
+    "nayan-ui": {
+      "command": "npx",
+      "args": ["--no", "nayan-ui", "mcp"]
+    }
+  }
+}
+```
+
+The CLI command is `nayan-ui mcp`. Use the module directly in a Node.js launcher
+by importing `startMcp` from `nayan-ui/mcp` and calling it once.
+
+Ask the agent “How can I show a fallback when a remote image fails?” or
+“Show me how to use `NList` on iOS.” The tools include the package version and
+documentation links where applicable.
+
+| Tool | Use it for |
+| --- | --- |
+| `search_nayan_ui_docs` | Find relevant entries by question, task, symbol, or import path. |
+| `list_components` | Browse public names and imports, with optional platform and search filters. |
+| `get_component_docs` | Get imports, props, guidance, and available examples for up to three components. |
+| `get_component_source_code` | Inspect the bundled TypeScript implementation for a component and platform. |
+| `get_theme_variables` | Read the renderer’s default light and dark semantic colors. |
+| `get_docs` | Read a guide by path or anchor, such as `/game-engine/installation`. |
+| `get_nayan_ui_doc` | Read a single catalog entry by the ID returned by search. |
+
+The tools read the bundled catalog. Set `NAYAN_MCP_LOG=1` to write tool names
+and outcomes to stderr. The npm package includes the MCP bundle's dependency
+inventory and license notices.
+
+When working from a checkout, build the local module with
+`bun run --cwd packages/nayan-ui mcp:build` before connecting a client.
+
 ## Quick start
 
 ### App UI

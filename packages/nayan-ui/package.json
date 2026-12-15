@@ -42,6 +42,10 @@
   "files": [
     "cli/index.mjs",
     "cli/template.json",
+    "cli/mcp-server.mjs",
+    "cli/mcp.d.mts",
+    "cli/mcp-notices.txt",
+    "cli/mcp-sbom.json",
     "src/**/*.{ts,tsx,js}",
     "src/components/icons/LICENSE.lucide",
     "lib/module/**/*.{js,d.ts}",
@@ -762,7 +766,11 @@
       "types": "./lib/web/types/src/styles/index.d.ts",
       "default": "./lib/web/styles/index.js"
     },
-    "./wasm-runtime": "./lib/web/wasm-runtime.js"
+    "./wasm-runtime": "./lib/web/wasm-runtime.js",
+    "./mcp": {
+      "types": "./cli/mcp.d.mts",
+      "node": "./cli/mcp-server.mjs"
+    }
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
@@ -770,13 +778,13 @@
   "scripts": {
     "clean": "del-cli lib",
     "build": "bun run build:web && bob build",
-    "typecheck": "bun check && bun check -p tsconfig.test.json",
+    "typecheck": "bun check && bun check -p tsconfig.test.json && bun check -p cli/mcp/tsconfig.json",
     "core:test": "cargo test --manifest-path native/core/Cargo.toml",
     "core:bench": "cargo run --release --example bench --manifest-path native/core/Cargo.toml",
     "core:build": "native/core/scripts/build-ios.sh && native/core/scripts/build-android.sh",
     "core:build:ios": "native/core/scripts/build-ios.sh",
     "core:build:android": "native/core/scripts/build-android.sh",
-    "test": "bun test --isolate src",
+    "test": "bun test --isolate src cli/mcp",
     "test:integration": "bun test --isolate native/tests",
     "test:coverage": "bun test --isolate --coverage src native/tests && bun scripts/check-coverage.mjs",
     "codegen": "bun scripts/codegen-cxx.js",
@@ -785,12 +793,15 @@
     "core:build:web": "native/core/scripts/build-web.sh",
     "build:web": "bun run core:build:web && bun scripts/build-web.mjs",
     "test:web": "bun test native/tests/web.test.ts",
-    "prepack": "bun scripts/build-cli-template.mjs && bun scripts/check-package.mjs"
+    "mcp:build": "bun scripts/build-mcp.mjs",
+    "prepack": "bun scripts/build-cli-template.mjs && bun run mcp:build && bun scripts/check-package.mjs"
   },
   "optionalDependencies": {
     "react-reconciler": "^0.34.0"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "@types/node": "^24.0.0",
     "@types/react": "~19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -807,7 +818,8 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.0",
     "react-native-builder-bob": "^0.43.1",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "lightningcss": "^1.30.1",

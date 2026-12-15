@@ -9,6 +9,8 @@ const required = new Set([
   'README.md',
   'package.json',
   'cli/template.json',
+  'cli/mcp-notices.txt',
+  'cli/mcp-sbom.json',
   'NayanEngine.podspec',
   'react-native.config.js',
   'scripts/expo-plugin.cjs',

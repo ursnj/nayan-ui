@@ -10,6 +10,7 @@ import { chartEntries, chartExampleCode } from '@/components/reference/chart-ref
 import { componentPreview } from '@/components/ui/ComponentExamples';
 import { additionalExample } from '@/components/ui/previews/AdditionalExamples';
 import { componentReferences, legacyComponentAlternatives } from './component-reference';
+import { standaloneExamples } from './component-examples';
 import { moduleReferences } from './module-reference';
 import componentAttributes from './component-attributes.json';
 
@@ -17,7 +18,10 @@ test('the reference covers the component exports and public engine entry points'
   expect(Object.keys(engineComponents).sort()).toEqual(
     [...new Set(componentReferences.filter(({ module }) => module === 'components').map(({ symbol }) => symbol))].sort()
   );
-  expect([...moduleReferences.map(({ entry }) => entry), '.', './components', './modules'].sort()).toEqual(Object.keys(enginePackage.exports).sort());
+  // The package README documents the Node-only MCP entry alongside the CLI.
+  expect([...moduleReferences.map(({ entry }) => entry), '.', './components', './modules', './mcp'].sort()).toEqual(
+    Object.keys(enginePackage.exports).sort()
+  );
 
   const entries = [...componentReferences, ...moduleReferences];
   const paths = entries.map(({ path }) => path);
@@ -134,6 +138,9 @@ test('each reference entry has valid example code for the built engine package',
       expect(variation.code, slug).not.toBe(code);
       examples.push([`${slug}-variation-${index + 1}-${variation.filename ?? 'Example.tsx'}`, variation.code]);
     }
+  }
+  for (const [slug, { code }] of Object.entries(standaloneExamples)) {
+    examples.push([`standalone-${slug}.tsx`, code]);
   }
   expect(exampleDiagnostics(examples)).toBe('');
 }, 15_000);

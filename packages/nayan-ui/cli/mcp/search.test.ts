@@ -1,0 +1,29 @@
+import { expect, test } from 'bun:test';
+import { searchDocs } from './search';
+
+test.each([
+  ['How can I show a fallback when a remote image fails?', 'component-image'],
+  ['How do I display a large scrolling list efficiently?', 'component-list'],
+  ['How do I collect a single line of text from the user?', 'component-input'],
+  ['How do I render my game world inside a React Native screen?', 'component-game-view'],
+  ['How do I add an explosion and smoke when an entity is destroyed?', 'guide-particles--particle-presets'],
+  ['How can I let users draw on a canvas and export the result?', 'component-drawing-canvas'],
+  ['Which component supports pull to refresh on an Android feed?', 'component-refresh-control'],
+  ['What can I use to save local settings?', 'module-storage'],
+  ['How do I show a toast notification after a successful save?', 'component-toast'],
+  ['How do I hide system bars on Android?', 'component-use-system-bars'],
+  ['Handle a player jumping on spacebar', 'guide-input-picking--browser-keyboard'],
+  ['Where can I make an iOS app vibrate when a button is pressed?', 'module-haptics'],
+  ['Announce a loading spinner to assistive technology', 'component-loading'],
+  ['What is the correct way to navigate to the next field on enter?', 'component-keyboard']
+])('search resolves the coding intent for %s', (query, expected) => {
+  expect(searchDocs(query, 5)[0]?.id).toBe(expected);
+});
+
+test('exact lookups favor component documentation and respect platform filters', () => {
+  expect(searchDocs('GameView', 1)[0]?.id).toBe('component-game-view');
+  expect(searchDocs('useNSystemBars', 5, 'component', 'web')).toEqual([]);
+  expect(searchDocs('useNSystemBars', 5, 'component', 'ios')[0]?.id).toBe('component-use-system-bars');
+  expect(searchDocs('Browser keyboard input', 5, 'guide', 'android')).toEqual([]);
+  expect(searchDocs('quuxflork xyzzyp', 5)).toEqual([]);
+});

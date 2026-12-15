@@ -1,0 +1,180 @@
+import { Client } from '@modelcontextprotocol/client';
+import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import manifest from '../../package.json';
+
+const packageRoot = fileURLToPath(new URL('../../', import.meta.url));
+const search = 'search_nayan_ui_docs';
+const get = 'get_nayan_ui_doc';
+let fixture: string;
+let cli: string;
+
+beforeAll(async () => {
+  fixture = await mkdtemp(join(tmpdir(), 'nayan-mcp-test-'));
+  cli = join(fixture, 'cli');
+  await mkdir(cli);
+  await copyFile(join(packageRoot, 'cli/index.mjs'), join(cli, 'index.mjs'));
+  await copyFile(join(packageRoot, 'cli/mcp.d.mts'), join(cli, 'mcp.d.mts'));
+  await writeFile(join(fixture, 'package.json'), JSON.stringify({ name: manifest.name, exports: { './mcp': manifest.exports['./mcp'] } }));
+  const build = Bun.spawn([process.execPath, join(packageRoot, 'scripts/build-mcp.mjs'), cli], { cwd: packageRoot, stderr: 'pipe' });
+  const [exitCode, stderr] = await Promise.all([build.exited, new Response(build.stderr).text()]);
+  if (exitCode !== 0) throw new Error(stderr);
+});
+
+afterAll(async () => {
+  if (fixture) await rm(fixture, { recursive: true, force: true });
+});
+
+function localConnection(mode: 'legacy' | 'auto' = 'legacy') {
+  const transport = new StdioClientTransport({
+    command: 'node',
+    args: [join(cli, 'index.mjs'), 'mcp'],
+    cwd: fixture,
+    env: { ...getDefaultEnvironment(), NAYAN_MCP_LOG: '1' },
+    stderr: 'pipe'
+  });
+  let diagnostics = '';
+  transport.stderr?.on('data', (chunk) => {
+    diagnostics += String(chunk);
+  });
+  const client = new Client({ name: 'nayan-test', version: '1.0.0' }, { versionNegotiation: { mode } });
+  return { client, transport, diagnostics: () => diagnostics };
+}
+
+test('the published subpath imports as a local Node module without starting a connection', async () => {
+  const child = Bun.spawn(['node', '--input-type=module', '-e', "import { startMcp } from 'nayan-ui/mcp'; console.log(typeof startMcp);"], {
+    cwd: fixture,
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+  expect([code, stdout.trim(), stderr]).toEqual([0, 'function', '']);
+
+  const sbom = JSON.parse(await readFile(join(cli, 'mcp-sbom.json'), 'utf8'));
+  expect(sbom.components).toContainEqual(expect.objectContaining({ name: '@modelcontextprotocol/server' }));
+  expect(sbom.components).not.toContainEqual(expect.objectContaining({ name: '@modelcontextprotocol/client' }));
+  const bundle = await readFile(join(cli, 'mcp-server.mjs'));
+  expect(sbom.metadata.component.hashes[0].content).toBe(createHash('sha256').update(bundle).digest('hex'));
+  expect(await readFile(join(cli, 'mcp-notices.txt'), 'utf8')).toContain('Apache License');
+});
+
+test.each(['legacy', 'auto'] as const)('%s MCP client can discover tools, search docs, and read resources', async (mode) => {
+  const { client, transport } = localConnection(mode);
+  try {
+    await client.connect(transport);
+    expect(client.getServerVersion()).toMatchObject({ name: 'nayan-ui', version: manifest.version });
+    expect(Boolean(client.getDiscoverResult())).toBe(mode === 'auto');
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name).sort()).toEqual(
+      [get, search, 'list_components', 'get_component_docs', 'get_component_source_code', 'get_docs', 'get_theme_variables'].sort()
+    );
+    for (const tool of tools) {
+      expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+      expect(tool.inputSchema.additionalProperties).toBe(false);
+    }
+
+    const result = await client.callTool({ name: search, arguments: { query: 'GameView', kind: 'component', platform: 'ios', limit: 1 } });
+    const uri = 'nayan-ui://docs/component-game-view';
+    expect(result.structuredContent).toMatchObject({
+      version: manifest.version,
+      results: [{ id: 'component-game-view', uri, importPath: 'nayan-ui/games' }]
+    });
+    expect(result.content[0]).toEqual({ type: 'text', text: JSON.stringify(result.structuredContent) });
+    const detail = await client.callTool({ name: get, arguments: { id: 'component-game-view' } });
+    expect(detail.structuredContent).toMatchObject({
+      entry: { title: 'Game View', markdown: expect.stringContaining('import { GameView }') }
+    });
+    const { resources } = await client.listResources();
+    expect(resources[0]?.uri).toBe('nayan-ui://catalog/overview');
+    const { resourceTemplates } = await client.listResourceTemplates();
+    expect(resourceTemplates[0]?.uriTemplate).toBe('nayan-ui://docs/{id}');
+    const { contents } = await client.readResource({ uri });
+    expect(contents[0]).toMatchObject({ uri, mimeType: 'text/markdown', text: expect.stringContaining('## Example') });
+    const api = await client.callTool({ name: get, arguments: { id: 'api-World' } });
+    expect(api.structuredContent).toMatchObject({ entry: { symbol: 'World', kind: 'api' } });
+  } finally {
+    await client.close();
+  }
+});
+
+test('component discovery, batched docs, platform source, themes and guide sections work over stdio', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const buttons = await client.callTool({ name: 'list_components', arguments: { query: 'button', platform: 'web', limit: 1 } });
+    expect(buttons.structuredContent).toMatchObject({ components: [{ symbol: 'NButton' }], nextOffset: 1 });
+    const next = await client.callTool({ name: 'list_components', arguments: { query: 'button', platform: 'web', limit: 1, offset: 1 } });
+    expect(next.structuredContent).not.toMatchObject({ components: [{ symbol: 'NButton' }] });
+
+    const docs = await client.callTool({ name: 'get_component_docs', arguments: { components: ['image', 'NList', 'NInput'] } });
+    expect(docs.structuredContent).toMatchObject({
+      components: [
+        { symbol: 'NImage', markdown: expect.stringContaining('fallbackSource={fallback}') },
+        { symbol: 'NList', markdown: expect.stringContaining('keyExtractor=') },
+        { symbol: 'NInput', markdown: expect.stringContaining('onChangeText={setName}') }
+      ],
+      unavailable: []
+    });
+    const partial = await client.callTool({
+      name: 'get_component_docs',
+      arguments: { components: ['NImage', 'useNSystemBars'], platform: 'web' }
+    });
+    expect(partial.structuredContent).toMatchObject({ components: [{ symbol: 'NImage' }], unavailable: ['useNSystemBars'] });
+    const source = await client.callTool({ name: 'get_component_source_code', arguments: { components: ['NInput'], platform: 'web' } });
+    expect(source.structuredContent).toMatchObject({ files: [{ name: 'NInput', path: 'src/components/NInput.web.tsx' }] });
+    const theme = await client.callTool({ name: 'get_theme_variables', arguments: { mode: 'dark' } });
+    expect(theme.structuredContent).toMatchObject({ palettes: { dark: { background: expect.stringMatching(/^#[0-9a-f]{6}$/) } } });
+    expect(theme.structuredContent).not.toMatchObject({ palettes: { light: expect.any(Object) } });
+
+    const guide = await client.callTool({ name: 'get_docs', arguments: { path: '/game-engine/particles', sectionLimit: 1 } });
+    expect(guide.structuredContent).toMatchObject({
+      entry: { id: 'guide-particles' },
+      sections: [{ id: 'guide-particles--effects' }],
+      nextOffset: 1
+    });
+    const section = await client.callTool({ name: 'get_docs', arguments: { path: '/game-engine/particles#particle-presets' } });
+    expect(section.structuredContent).toMatchObject({
+      entry: { id: 'guide-particles--particle-presets', markdown: expect.stringContaining('effects.fire') },
+      sections: []
+    });
+    const rejected = await client.callTool({ name: 'get_docs', arguments: { path: 'file:///etc/hosts' } });
+    expect(rejected.isError).toBe(true);
+    const tooMany = await client.callTool({ name: 'get_component_docs', arguments: { components: ['NInput', 'NButton', 'NImage', 'NList'] } });
+    expect(tooMany.isError).toBe(true);
+  } finally {
+    await client.close();
+  }
+});
+
+test('validation rejects unexpected arguments and accepts only catalog IDs and URIs', async () => {
+  const { client, transport, diagnostics } = localConnection();
+  try {
+    await client.connect(transport);
+    for (const args of [
+      { query: 'nayan', extra: true },
+      { query: 'x'.repeat(161) },
+      { query: 'button', limit: 16 },
+      { query: 'button', platform: 'desktop' }
+    ]) {
+      const invalid = await client.callTool({ name: search, arguments: args });
+      expect(invalid.isError).toBe(true);
+    }
+    const filtered = await client.callTool({ name: search, arguments: { query: 'useNSystemBars', kind: 'component', platform: 'web' } });
+    expect(filtered.structuredContent).toMatchObject({ results: [] });
+
+    const privateMarker = 'local-test-marker-987654';
+    const miss = await client.callTool({ name: get, arguments: { id: privateMarker } });
+    expect(miss.isError).toBe(true);
+    await expect(client.readResource({ uri: 'nayan-ui://docs/nonexistent' })).rejects.toThrow();
+    await expect(client.readResource({ uri: 'file:///not-a-document' })).rejects.toThrow();
+    expect(diagnostics()).toContain('"outcome":"not_found"');
+    expect(diagnostics()).not.toContain(privateMarker);
+  } finally {
+    await client.close();
+  }
+});

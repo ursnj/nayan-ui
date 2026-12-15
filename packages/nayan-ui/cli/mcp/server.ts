@@ -1,0 +1,285 @@
+import { McpServer, ResourceNotFoundError, ResourceTemplate } from '@modelcontextprotocol/server';
+import * as z from 'zod/v4';
+import { sources, theme } from 'nayan-mcp:embedded';
+import {
+  codeBlock,
+  componentDirectory,
+  componentFor,
+  docFor,
+  documentIdPattern,
+  documentPrefix,
+  entryDetail,
+  entryFor,
+  entryInfo,
+  guideSections,
+  kinds,
+  platforms,
+  version,
+  type Entry
+} from './catalog';
+import { searchDocs } from './search';
+
+export const overviewUri = 'nayan-ui://catalog/overview';
+const instructions =
+  'For a named component, call get_component_docs to retrieve imports, props and examples together. For a task or error message, call search_nayan_ui_docs, then read the best entry with get_docs or get_nayan_ui_doc. Use list_components to discover components, get_component_source_code to inspect their implementation and get_theme_variables for renderer colors. Use get_docs with /game-engine/installation for setup. Check the returned version and platform against the app.';
+const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const id = z.string().regex(documentIdPattern).describe('Exact entry ID returned by search_nayan_ui_docs.');
+const info = z.object({
+  id: z.string(),
+  kind: z.enum(kinds),
+  title: z.string(),
+  summary: z.string(),
+  url: z.url(),
+  uri: z.url(),
+  platforms: z.array(z.enum(platforms)).readonly(),
+  symbol: z.string().optional(),
+  importPath: z.string().optional()
+});
+const searchOutput = z.object({ version: z.string(), results: z.array(info) });
+const detail = info.extend({ markdown: z.string() });
+const docOutput = z.object({ version: z.string(), entry: detail });
+const query = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .regex(/[A-Za-z0-9]/)
+  .describe('A coding question, symbol, import path, or a few keywords.');
+const offset = z.number().int().min(0).max(1000).default(0);
+const platform = z.enum(platforms).optional();
+const componentSelection = z.strictObject({
+  components: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z0-9][A-Za-z0-9_ -]{0,99}$/)
+    )
+    .min(1)
+    .max(3)
+    .describe('Public component names or slugs, such as NButton, image, or GameView.'),
+  platform
+});
+const sourceFile = z.object({ name: z.string(), path: z.string(), text: z.string() });
+
+function selectComponents(components: readonly string[], platform?: Entry['platforms'][number]) {
+  const entries = new Map<string, Entry>();
+  const unavailable: string[] = [];
+  for (const name of new Set(components)) {
+    const entry = componentFor(name);
+    if (entry && (!platform || entry.platforms.includes(platform))) entries.set(entry.id, entry);
+    else unavailable.push(name);
+  }
+  return { entries: [...entries.values()], unavailable };
+}
+
+function structured<T extends Record<string, unknown>>(value: T, text = JSON.stringify(value)) {
+  return { structuredContent: value, content: [{ type: 'text' as const, text }] };
+}
+
+function toolError(text: string) {
+  return { isError: true, content: [{ type: 'text' as const, text }] };
+}
+
+export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found') => void) {
+  const server = new McpServer({ name: 'nayan-ui', title: 'Nayan UI documentation', version }, { instructions, maxToolInputElements: 16 });
+
+  server.registerTool(
+    'search_nayan_ui_docs',
+    {
+      title: 'Search Nayan UI documentation',
+      description:
+        'Find version-matched documentation by symbol, package import, or task. Returns short results with exact IDs, platforms, and source URLs.',
+      annotations,
+      inputSchema: z.strictObject({
+        query,
+        kind: z.enum(kinds).optional(),
+        platform,
+        limit: z.number().int().min(1).max(15).default(8)
+      }),
+      outputSchema: searchOutput
+    },
+    ({ query, kind, platform, limit }) => {
+      const results = searchDocs(query, limit, kind, platform);
+      audit?.('search_nayan_ui_docs', 'ok');
+      return structured({ version, results });
+    }
+  );
+
+  server.registerTool(
+    'get_nayan_ui_doc',
+    {
+      title: 'Read a Nayan UI documentation entry',
+      description:
+        'Read one component, module, guide section, or API export using an exact search result ID. Includes documented usage, examples when available, and the original source URL.',
+      annotations,
+      inputSchema: z.strictObject({ id }),
+      outputSchema: docOutput
+    },
+    ({ id }) => {
+      const entry = entryFor(id);
+      audit?.('get_nayan_ui_doc', entry ? 'ok' : 'not_found');
+      if (!entry) {
+        return toolError('Unknown documentation entry. Search the catalog for a valid ID.');
+      }
+      return structured({ version, entry: entryDetail(entry) });
+    }
+  );
+
+  server.registerTool(
+    'list_components',
+    {
+      title: 'List Nayan UI components',
+      description:
+        'Browse component names and import paths with an optional platform or search filter. Use nextOffset to continue a directory listing.',
+      annotations,
+      inputSchema: z.strictObject({ query: query.optional(), platform, offset, limit: z.number().int().min(1).max(60).default(20) }),
+      outputSchema: z.object({ version: z.string(), components: z.array(info), total: z.number(), nextOffset: z.number().nullable() })
+    },
+    ({ query, platform, offset, limit }) => {
+      const directory = query
+        ? searchDocs(query, componentDirectory.length, 'component', platform)
+        : componentDirectory.filter((entry) => !platform || entry.platforms.includes(platform)).map(entryInfo);
+      const components = directory.slice(offset, offset + limit);
+      const nextOffset = offset + limit < directory.length ? offset + limit : null;
+      audit?.('list_components', 'ok');
+      return structured({ version, components, total: directory.length, nextOffset });
+    }
+  );
+
+  server.registerTool(
+    'get_component_docs',
+    {
+      title: 'Get component documentation',
+      description: 'Read the public import, documented props, methods, usage guidance and available examples for up to three Nayan UI components.',
+      annotations,
+      inputSchema: componentSelection,
+      outputSchema: z.object({ version: z.string(), components: z.array(detail), unavailable: z.array(z.string()) })
+    },
+    ({ components, platform }) => {
+      const { entries, unavailable } = selectComponents(components, platform);
+      audit?.('get_component_docs', entries.length ? 'ok' : 'not_found');
+      if (!entries.length) return toolError('No matching components for this platform. Use list_components for supported names.');
+      const documents = entries.map(entryDetail);
+      const markdown = documents.map((entry) => entry.markdown).join('\n\n---\n\n');
+      return structured(
+        { version, components: documents, unavailable },
+        unavailable.length ? `${markdown}\n\nUnavailable: ${unavailable.join(', ')}` : markdown
+      );
+    }
+  );
+
+  server.registerTool(
+    'get_component_source_code',
+    {
+      title: 'Get component source code',
+      description:
+        'Read the shipped TypeScript implementation of up to three components by name. Select a platform for its implementation when available.',
+      annotations,
+      inputSchema: componentSelection,
+      outputSchema: z.object({ version: z.string(), files: z.array(sourceFile), unavailable: z.array(z.string()) })
+    },
+    ({ components, platform }) => {
+      const { entries, unavailable } = selectComponents(components, platform);
+      const files = entries.map(({ symbol }) => {
+        const variants = sources[symbol!]!;
+        const file = platform && (variants[platform] ?? (platform === 'web' ? undefined : variants.native));
+        return { name: symbol!, ...(file || variants.default) };
+      });
+      audit?.('get_component_source_code', files.length ? 'ok' : 'not_found');
+      if (!files.length) return toolError('No matching component source for this platform. Use list_components for supported names.');
+      const code = files.map(({ path, text }) => `## ${path}\n\n${codeBlock(text, path.endsWith('.tsx') ? 'tsx' : 'ts')}`).join('\n\n');
+      return structured({ version, files, unavailable }, unavailable.length ? `${code}\n\nUnavailable: ${unavailable.join(', ')}` : code);
+    }
+  );
+
+  server.registerTool(
+    'get_theme_variables',
+    {
+      title: 'Get light and dark theme variables',
+      description: 'Read the renderer’s default semantic colors for light or dark mode. Use get_component_docs with NTheme for override examples.',
+      annotations,
+      inputSchema: z.strictObject({ mode: z.enum(['light', 'dark']).optional() }),
+      outputSchema: z.object({ version: z.string(), source: z.string(), palettes: z.record(z.string(), z.record(z.string(), z.string())) })
+    },
+    ({ mode }) => {
+      audit?.('get_theme_variables', 'ok');
+      return structured({ version, source: theme.path, palettes: mode ? { [mode]: theme.palettes[mode] } : theme.palettes });
+    }
+  );
+
+  server.registerTool(
+    'get_docs',
+    {
+      title: 'Read Nayan UI docs by path',
+      description:
+        'Open an official documentation path, entry ID, or resource URI from search. Guide pages return a page of sections. Use a section path with its #anchor to read that section directly.',
+      annotations,
+      inputSchema: z.strictObject({
+        path: z.string().trim().min(1).max(240).describe('Example: /game-engine/installation or /game-engine/particles#particle-presets.'),
+        offset,
+        sectionLimit: z.number().int().min(1).max(3).default(1)
+      }),
+      outputSchema: z.object({
+        version: z.string(),
+        entry: detail,
+        sections: z.array(detail),
+        totalSections: z.number(),
+        nextOffset: z.number().nullable()
+      })
+    },
+    ({ path, offset, sectionLimit }) => {
+      const doc = docFor(path);
+      audit?.('get_docs', doc ? 'ok' : 'not_found');
+      if (!doc) return toolError('Unknown documentation path. Search for a valid entry or use /game-engine/installation.');
+      const entry = entryDetail(doc);
+      const allSections = guideSections(doc);
+      const sections = allSections.slice(offset, offset + sectionLimit).map(entryDetail);
+      const nextOffset = offset + sectionLimit < allSections.length ? offset + sectionLimit : null;
+      return structured(
+        { version, entry, sections, totalSections: allSections.length, nextOffset },
+        [entry.markdown, ...sections.map(({ markdown }) => markdown)].join('\n\n---\n\n')
+      );
+    }
+  );
+
+  server.registerResource(
+    'nayan-ui-overview',
+    overviewUri,
+    {
+      title: 'Nayan UI documentation catalog',
+      mimeType: 'text/markdown',
+      description: 'Start here for version and links to the agent guide and first game.'
+    },
+    (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'text/markdown',
+          text: [
+            `# Nayan UI ${version}`,
+            instructions,
+            `- [AI agent guide](${documentPrefix}guide-agent-guide)`,
+            `- [Installation](${documentPrefix}guide-installation)`,
+            `- [First game](${documentPrefix}guide-first-game)`,
+            '- [Component catalog](https://www.nayanui.com/components)',
+            '- [Module catalog](https://www.nayanui.com/modules)'
+          ].join('\n\n')
+        }
+      ]
+    })
+  );
+
+  server.registerResource(
+    'nayan-ui-doc',
+    new ResourceTemplate(`${documentPrefix}{id}`, { list: undefined }),
+    { title: 'Nayan UI documentation entry', mimeType: 'text/markdown', description: 'Read a documentation URI returned by search.' },
+    (uri, variables) => {
+      const parsed = id.safeParse(variables.id);
+      const entry = parsed.success ? entryFor(parsed.data) : undefined;
+      if (!entry || uri.href !== documentPrefix + entry.id) throw new ResourceNotFoundError(uri.href);
+      return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: entry.markdown }] };
+    }
+  );
+  return server;
+}
