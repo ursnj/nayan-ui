@@ -473,6 +473,7 @@ export function SoundSetting() {
 }`,
     note: 'On iOS and Android, supply an app-managed encryptionKey for encrypted storage. Browsers support ordinary storage only.',
     details: [
+      'Use useStorage() or useStorageJSON() for React state that should survive an app restart or browser reload.',
       'Store strings, numbers, booleans, bytes or JSON. useStorage() and useStorageJSON() subscribe to changes. Native writes are buffered until flush() or a lifecycle flush.',
       'Native encryption supports AES-128 and AES-256. A matching key is required on every reopen. Use isEncrypted to inspect the mode, encrypt(newKey, type) to rotate, or decrypt() to rewrite the store as plaintext.',
       'The application generates and protects the key. Browser storage uses localStorage and rejects encryption requests.'

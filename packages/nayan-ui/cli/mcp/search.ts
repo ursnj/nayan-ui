@@ -2,7 +2,7 @@ import { entries, entryInfo, type Entry } from './catalog';
 import type { ReferencePlatform } from '../../../website/src/services/ui/reference-platforms';
 
 const stopWords = new Set(
-  'a an and are as at be by can could do does for from get handle how i in inside into is it let me my of on or please should so supports that the their them this to use user users want was what when where which will with would you your'.split(
+  'a about am an and any are as at be by can could do does during for from get handle has have how i if in inside into is it let make me my need of on or our people please s should so some supports than that the their them then there they this to until use user users using want was we what when where which while will with would you your'.split(
     ' '
   )
 );
@@ -12,32 +12,65 @@ const synonyms: Readonly<Record<string, string>> = {
   apps: 'app',
   browser: 'web',
   buttons: 'button',
+  brushes: 'brush',
+  changes: 'change',
+  changing: 'change',
+  children: 'child',
+  choices: 'choice',
   collect: 'input',
   display: 'render',
   drawing: 'draw',
   draws: 'draw',
   efficiently: 'performance',
   examples: 'example',
+  entities: 'entity',
+  faces: 'face',
+  facing: 'face',
   fails: 'error',
   failure: 'error',
   fields: 'field',
+  files: 'file',
   forms: 'form',
   images: 'image',
+  hints: 'hint',
+  hovers: 'hover',
   jumping: 'jump',
+  layers: 'layer',
   lists: 'list',
+  looping: 'loop',
+  loops: 'loop',
   mobile: 'native',
+  moves: 'move',
+  moving: 'move',
+  objects: 'object',
   particles: 'particle',
   pictures: 'image',
   renderers: 'render',
   rendering: 'render',
+  restarting: 'restart',
+  restarts: 'restart',
   screens: 'screen',
   scrolling: 'scroll',
+  scrollable: 'scroll',
+  pages: 'page',
+  paintbrush: 'brush',
+  scoring: 'score',
+  selected: 'select',
+  selecting: 'select',
+  selection: 'select',
   show: 'render',
+  sounds: 'sound',
+  sprites: 'sprite',
+  strokes: 'stroke',
+  swiping: 'swipe',
   symbols: 'symbol',
   themes: 'theme',
+  touched: 'touch',
   tokens: 'token',
   virtualize: 'virtualized',
   virtualization: 'virtualized',
+  watches: 'watch',
+  watching: 'watch',
   worlds: 'world'
 };
 
@@ -66,14 +99,20 @@ const broadTerms = new Set([
   'api',
   'app',
   'component',
+  'custom',
+  'data',
+  'device',
+  'engine',
   'example',
   'feature',
   'ios',
   'javascript',
   'module',
+  'nayan',
   'native',
   'react',
   'typescript',
+  'ui',
   'web'
 ]);
 
@@ -81,6 +120,15 @@ interface Posting {
   entry: Entry;
   weight: number;
 }
+
+interface Match {
+  weight: number;
+  specific: number;
+  anchors: number;
+  covered: number;
+}
+
+const weight = { prose: 1, summary: 3, title: 7, alias: 5, symbol: 9 };
 
 function buildIndex() {
   const byTerm = new Map<string, Posting[]>();
@@ -97,13 +145,16 @@ function buildIndex() {
     const add = (value: string, weight: number) => {
       for (const term of terms(value)) weights.set(term, Math.max(weights.get(term) ?? 0, weight));
     };
-    add(entry.markdown, 1);
-    add(entry.summary, 3);
-    add(entry.title, 7);
-    add((entry.aliases ?? []).join(' '), 5);
+    for (const { keywords } of searchPassages(entry)) {
+      for (const term of keywords) weights.set(term, weight.prose);
+    }
+    add(entry.summary, weight.summary);
+    const heading = entry.markdown.split('\n', 1)[0];
+    add(heading?.startsWith('# ') ? heading.slice(2) : entry.title, weight.title);
+    add((entry.aliases ?? []).join(' '), weight.alias);
     if (entry.symbol) {
-      add(entry.symbol, 9);
-      weights.set(identity(entry.symbol), 9);
+      add(entry.symbol, weight.symbol);
+      weights.set(identity(entry.symbol), weight.symbol);
     }
     for (const [term, weight] of weights) {
       if (!byTerm.has(term)) byTerm.set(term, []);
@@ -115,7 +166,7 @@ function buildIndex() {
 
 let index: ReturnType<typeof buildIndex> | undefined;
 
-export function searchEntries(query: string, limit: number, kind?: Entry['kind'], platform?: ReferencePlatform) {
+function rankEntries(query: string, limit: number, kind?: Entry['kind'], platform?: ReferencePlatform) {
   const { byTerm, byName } = (index ??= buildIndex());
   const matchesKind = (entry: Entry) => !kind || entry.kind === kind;
   const matchesPlatform = (entry: Entry) => !platform || entry.platforms.includes(platform);
@@ -123,39 +174,59 @@ export function searchEntries(query: string, limit: number, kind?: Entry['kind']
   if (exact.length && exact.every((entry) => !matchesPlatform(entry))) return [];
 
   const queryTerms = terms(query);
-  const results = new Map<Entry, { score: number; hits: number; specific: number }>();
-  const specificTerms = [...queryTerms].filter((term) => !broadTerms.has(term));
+  const results = new Map<Entry, Match>();
+  const importance = new Map<string, number>();
   for (const term of queryTerms) {
     const postings = byTerm.get(term);
+    const specific = !broadTerms.has(term);
+    // Unknown words still count toward coverage. This keeps a familiar keyword
+    // in an unrelated question from turning into a confident SDK recommendation.
+    const rarity = 1 + Math.log1p(entries.length / Math.max(8, postings?.length ?? 0));
+    if (specific) importance.set(term, rarity);
     if (!postings) continue;
-    const rarity = 1 + Math.log1p(entries.length / postings.length);
-    for (const { entry, weight } of postings) {
+    for (const { entry, weight: postingWeight } of postings) {
       if (!matchesKind(entry) || !matchesPlatform(entry)) continue;
-      const match = results.get(entry) ?? { score: 0, hits: 0, specific: 0 };
-      match.score += weight * rarity;
-      match.hits++;
-      if (!broadTerms.has(term)) match.specific++;
+      const match = results.get(entry) ?? { weight: 0, specific: 0, anchors: 0, covered: 0 };
+      match.weight += postingWeight * rarity * (specific ? 1 : 0.15);
+      if (specific) {
+        match.specific++;
+        match.covered += rarity;
+        if (postingWeight >= weight.alias) match.anchors++;
+      }
       results.set(entry, match);
     }
   }
 
+  const total = [...importance.values()].reduce((sum, value) => sum + value, 0);
+  const ranked = new Map<Entry, { score: number; evidence?: string }>();
+  for (const [entry, match] of results) {
+    if (!total || match.specific < Math.min(2, importance.size)) continue;
+    const coverage = match.covered / total;
+    if (coverage < 0.22) continue;
+    const passage = bestPassage(entry, importance);
+    // Accept a named task, or require independent evidence from the prose.
+    const named = match.anchors >= Math.min(2, importance.size);
+    const grounded = passage.hits >= 2 && (match.anchors > 0 || (match.specific >= 3 && coverage >= 0.43));
+    if (!named && !grounded) continue;
+    const isReference = entry.kind === 'api' || entry.id.startsWith('guide-api-reference');
+    const relevance = isReference && kind !== 'api' ? 0.6 : 1;
+    ranked.set(entry, { score: (match.weight + passage.score * 2) * (0.5 + coverage) * relevance, evidence: passage.text });
+  }
   for (const entry of exact.filter(matchesPlatform)) {
-    // Named lookups prefer useful documentation over a link-only API entry.
-    results.set(entry, { score: 1_000 - kindPriority[entry.kind] * 20, hits: queryTerms.size, specific: specificTerms.length });
+    ranked.set(entry, { score: 10_000 - kindPriority[entry.kind] * 20, evidence: bestPassage(entry, importance).text });
   }
 
-  return [...results]
-    .filter(([, match]) => match.hits >= Math.min(2, queryTerms.size) && match.specific >= Math.ceil(specificTerms.length * 0.5))
-    .sort(
-      ([a, ma], [b, mb]) => mb.score - ma.score || mb.hits - ma.hits || kindPriority[a.kind] - kindPriority[b.kind] || a.id.localeCompare(b.id, 'en')
-    )
-    .slice(0, limit)
-    .map(([entry]) => entry);
+  return [...ranked]
+    .sort(([a, ma], [b, mb]) => mb.score - ma.score || kindPriority[a.kind] - kindPriority[b.kind] || a.id.localeCompare(b.id, 'en'))
+    .slice(0, limit);
+}
+
+export function searchEntries(query: string, limit: number, kind?: Entry['kind'], platform?: ReferencePlatform) {
+  return rankEntries(query, limit, kind, platform).map(([entry]) => entry);
 }
 
 export function searchDocs(query: string, limit: number, kind?: Entry['kind'], platform?: ReferencePlatform) {
-  const queryTerms = terms(query);
-  return searchEntries(query, limit, kind, platform).map((entry) => ({ ...entryInfo(entry), evidence: excerpt(entry, queryTerms) }));
+  return rankEntries(query, limit, kind, platform).map(([entry, { evidence }]) => ({ ...entryInfo(entry), evidence }));
 }
 
 const passages = new WeakMap<Entry, { text: string; keywords: Set<string> }[]>();
@@ -173,24 +244,32 @@ function searchPassages(entry: Entry) {
       else if (fence >= codeFence) codeFence = 0;
       continue;
     }
-    if (codeFence || text.length < 20 || text.startsWith('#') || text.includes('nayan-ui://')) continue;
+    if (
+      codeFence ||
+      text.length < 20 ||
+      text.startsWith('#') ||
+      /^(?:Related:|Package entry:|See \[the API reference\])/.test(text) ||
+      text.includes('nayan-ui://')
+    )
+      continue;
     result.push({ text, keywords: terms(text) });
   }
   passages.set(entry, result);
   return result;
 }
 
-function excerpt(entry: Entry, queryTerms: ReadonlySet<string>) {
-  let best = '';
-  let bestHits = 0;
+function bestPassage(entry: Entry, importance: ReadonlyMap<string, number>) {
+  let best: { text?: string; hits: number; score: number } = { hits: 0, score: 0 };
   for (const { text, keywords } of searchPassages(entry)) {
     let hits = 0;
-    for (const term of queryTerms) if (keywords.has(term) && !broadTerms.has(term)) hits++;
-    if (hits > bestHits) {
-      best = text;
-      bestHits = hits;
+    let score = 0;
+    for (const [term, rarity] of importance) {
+      if (!keywords.has(term)) continue;
+      hits++;
+      score += rarity;
     }
+    if (hits > best.hits || (hits === best.hits && score > best.score)) best = { text, hits, score };
   }
-  if (!best) return undefined;
-  return best.length <= 220 ? best : best.slice(0, 217).replace(/\s+\S*$/, '') + '…';
+  if (best.text && best.text.length > 240) best.text = best.text.slice(0, 237).replace(/\s+\S*$/, '') + '…';
+  return best;
 }

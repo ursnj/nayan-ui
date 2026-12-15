@@ -63,6 +63,32 @@ test('the published subpath imports as a local Node module without starting a co
   expect(await readFile(join(cli, 'mcp-notices.txt'), 'utf8')).toContain('Apache License');
 });
 
+test('runtime platform limits are distinct from TypeScript declaration availability', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const exact = await client.callTool({
+      name: 'get_nayan_ui_api',
+      arguments: { names: ['review.requestReview', 'useNSystemBars'], platform: 'web' }
+    });
+    expect(exact.structuredContent).toMatchObject({
+      entries: [
+        { name: 'review', member: 'requestReview', platforms: ['web'], unavailableOn: ['web'], documentation: { id: 'module-review' } },
+        { name: 'useNSystemBars', unavailableOn: ['web'] }
+      ],
+      unavailable: []
+    });
+    const searchResult = await client.callTool({ name: search, arguments: { query: 'review.requestReview', platform: 'web' } });
+    expect(searchResult.structuredContent).toMatchObject({
+      results: [],
+      api: [{ member: 'requestReview', unavailableOn: ['web'] }],
+      hint: expect.stringContaining('runtime feature is unavailable')
+    });
+  } finally {
+    await client.close();
+  }
+});
+
 test.each(['legacy', 'auto'] as const)('%s MCP client can discover tools, search docs, and read resources', async (mode) => {
   const { client, transport } = localConnection(mode);
   try {

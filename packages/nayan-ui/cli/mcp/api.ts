@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { compressedApi } from 'nayan-mcp:embedded';
-import { componentFor, entryFor, entryInfo } from './catalog';
+import { componentFor, entryFor, entryInfo, moduleForImport, platforms as referencePlatforms } from './catalog';
 
 export const apiNamePattern = /^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)?(?:\(\))?$/;
 export const importPathPattern = /^nayan-ui(?:\/[a-z][a-z0-9-]*)*$/;
@@ -55,7 +55,11 @@ export function lookupApi(name: string, platform?: ApiPlatform, importPath?: str
       (record.members.find((item) => item.name === member) ?? record.members.find((item) => item.name.toLowerCase() === member.toLowerCase()));
     if (member && !target) return [];
     const { name, path, typeOnly, platforms } = record;
-    const doc = componentFor(name) ?? entryFor(`api-${name}`);
+    const component = componentFor(name);
+    const module = record.imports.map(moduleForImport).find((entry) => entry !== undefined);
+    const scopedDoc = component ?? module;
+    const unavailableOn = !typeOnly && scopedDoc ? referencePlatforms.filter((platform) => !scopedDoc.platforms.includes(platform)) : [];
+    const doc = component ?? (unavailableOn.length ? module : (entryFor(`api-${name}`) ?? module));
     return [
       {
         name,
@@ -64,6 +68,7 @@ export function lookupApi(name: string, platform?: ApiPlatform, importPath?: str
         importPath: importPath ?? record.imports[0]!,
         source: path,
         platforms,
+        ...(unavailableOn.length ? { unavailableOn } : {}),
         signatures: target ? target.signatures : record.signatures,
         description: target ? target.description : record.description,
         ...(doc ? { documentation: entryInfo(doc) } : {}),

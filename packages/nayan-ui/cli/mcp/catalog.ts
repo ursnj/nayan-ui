@@ -54,11 +54,12 @@ function signatureList(heading: string, ids: readonly number[]) {
 
 // Task vocabulary supplements API names and helps agents find the right component by intent.
 const componentAliases: Record<string, readonly string[]> = {
+  carousel: ['swipe between pages', 'scrollable pages side by side', 'horizontal page swipe'],
   image: ['remote image fallback', 'broken image', 'image loading placeholder', 'image cache'],
   list: ['large scrolling list', 'virtualized list', 'infinite scroll', 'masonry grid', 'windowed rows'],
   input: ['single line text input', 'text field', 'editable form field'],
   textarea: ['multiline text input', 'long form text', 'comment field'],
-  'input-otp': ['one time password', 'verification code', 'pin input'],
+  'input-otp': ['one time password', 'SMS verification code', 'six digit code', 'PIN input'],
   keyboard: ['keyboard focus next field', 'form field navigation', 'enter key submit', 'software keyboard'],
   loading: ['loading spinner', 'assistive technology accessibility', 'announce loading status'],
   'game-view': ['render game world', 'React Native game screen', 'game canvas', 'game camera'],
@@ -67,16 +68,24 @@ const componentAliases: Record<string, readonly string[]> = {
   toast: ['notification', 'success message', 'temporary feedback'],
   'safe-area': ['screen cutouts', 'notch', 'system insets'],
   select: ['dropdown', 'choose option', 'select menu'],
-  dialog: ['modal', 'popup', 'confirmation window']
+  'radio-group': ['select one choice', 'one option selected at a time', 'deselect the previous choice'],
+  dialog: ['modal', 'popup', 'confirmation window'],
+  sheet: ['bottom sheet', 'panel that slides up from the bottom', 'swipe down to dismiss modal'],
+  tooltip: ['hover hint', 'hover over an icon', 'short explanation beside a control']
 };
 
 const moduleAliases: Record<string, readonly string[]> = {
+  capture: ['take a screenshot', 'capture the screen as an image', 'discard a temporary screenshot'],
+  'document-picker': ['PDF file chooser', 'pick multiple files', 'restrict selectable files by MIME type'],
   files: ['save downloaded file', 'temporary PDF file', 'open file in another app', 'share file URI'],
   haptics: ['vibrate when pressed', 'vibration', 'tactile button feedback'],
   'image-picker': ['crop a photo', 'edit image before upload', 'choose photo library'],
   'keep-awake': ['prevent screen sleep', 'keep display awake', 'screen dimming'],
+  location: ['watch location changes', 'stop watching position with AbortSignal', 'subscribe to GPS updates'],
   microphone: ['record audio clip', 'phone microphone recording', 'capture sound WAV'],
-  storage: ['local settings persistence', 'encrypted key value storage', 'save app preferences']
+  network: ['device goes offline', 'online offline status', 'watch for connectivity changes'],
+  storage: ['local settings persistence', 'encrypted key value storage', 'save app preferences', 'persist React state across app restarts'],
+  tts: ['speak a string out loud', 'read text aloud', 'phone voice synthesis']
 };
 
 const guideAliases: Record<string, readonly string[]> = {
@@ -88,8 +97,20 @@ const guideAliases: Record<string, readonly string[]> = {
 };
 
 const sectionAliases: Record<string, readonly string[]> = {
+  'audio-haptics--voices': ['loop a sound during gameplay', 'repeat background music', 'stop looping audio on unmount'],
+  'cache-performance--transform-batches': ['transform batches', 'move several objects each frame in one engine call', 'batch entity positions'],
+  'camera-lighting--follow-shake': ['follow a character without snapping', 'smooth camera tracking', 'camera shake'],
+  'drawing--brushes-and-tools': ['paintbrush thickness and color', 'choose brush size', 'change stroke width'],
+  'drawing--layers-and-view': ['lock a background layer', 'paint over another layer', 'layer opacity and visibility'],
+  'drawing--score-drawings': ['score a drawn outline', 'match a drawing against a reference', 'compare traced shapes'],
   'input-picking--browser-keyboard': ['game keyboard controls', 'spacebar jump', 'player movement keys'],
-  'particles--particle-presets': ['explosion smoke', 'fire confetti', 'burst destroyed entity', 'particle presets']
+  'input-picking--pick-and-project': ['touch a 3D entity on the viewport', 'detect which entity was clicked', 'screen coordinates to a world ray'],
+  'particles--burst': ['make a sprite face the camera', 'camera facing billboard puff flame'],
+  'particles--particle-presets': ['explosion smoke', 'fire confetti', 'burst destroyed entity', 'particle presets'],
+  'physics-collisions--raycast': ['downward ray', 'find ground beneath a character', 'probe ground height'],
+  'physics-collisions--sensors-layers': ['trigger zone without pushing', 'detect overlap without a physical collision', 'sensor collider'],
+  'solid-modelling--optimize-and-lod': ['simpler mesh for faraway scenery', 'level of detail by distance', 'reduce polygon count'],
+  'world-entities--parenting': ['attach an entity to a parent', 'move an entity with its parent', 'inherit transforms from another entity']
 };
 
 const guidePlatforms: Record<string, readonly ReferencePlatform[]> = {
@@ -259,6 +280,7 @@ export function entryDetail(entry: Entry, platform?: ReferencePlatform) {
 }
 
 export const componentDirectory = componentEntries;
+const modulesByImport = new Map(moduleEntries.map((entry) => [entry.importPath!, entry]));
 const componentNames = new Map(
   componentEntries.flatMap((entry) =>
     [entry.id, entry.id.slice('component-'.length), entry.symbol!, entry.title].map((name) => [name.toLowerCase(), entry] as const)
@@ -268,6 +290,10 @@ const documentPaths = new Map([...moduleEntries, ...componentEntries, ...guideEn
 
 export function componentFor(name: string) {
   return componentNames.get(name.toLowerCase());
+}
+
+export function moduleForImport(importPath: string) {
+  return modulesByImport.get(importPath);
 }
 
 export function docFor(path: string) {

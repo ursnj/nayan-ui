@@ -22,7 +22,7 @@ import { apiNamePattern, apiPlatforms, importPathPattern, lookupApi } from './ap
 
 export const overviewUri = 'nayan-ui://catalog/overview';
 const instructions =
-  'For an exact API, method, or prop such as World.setView or NInput.onChange, call get_nayan_ui_api with the target platform before writing code. For a named component, use get_component_docs for usage examples. For a task or error message, call search_nayan_ui_docs, then read the best entry with get_docs or get_nayan_ui_doc. Use list_components to discover components, get_component_source_code to inspect their implementation and get_theme_variables for renderer colors. Use get_docs with /game-engine/installation for setup. Check the returned version and platform against the app.';
+  'For an exact API, method, or prop such as World.setView or NInput.onChange, call get_nayan_ui_api with the target platform before writing code. Its platforms field describes TypeScript availability. Check unavailableOn before using a runtime export. For a named component, use get_component_docs for usage examples. For a task or error message, call search_nayan_ui_docs, then read the best entry with get_docs or get_nayan_ui_doc. Use list_components to discover components, get_component_source_code to inspect their implementation and get_theme_variables for renderer colors. Use get_docs with /game-engine/installation for setup. Check the returned version and platform against the app.';
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const id = z.string().regex(documentIdPattern).describe('Exact entry ID returned by search_nayan_ui_docs.');
 const info = z.object({
@@ -44,7 +44,8 @@ const apiEntry = z.object({
   typeOnly: z.boolean(),
   importPath: z.string(),
   source: z.string(),
-  platforms: z.array(z.enum(['web', 'native'])),
+  platforms: z.array(z.enum(['web', 'native'])).describe('Profiles where this TypeScript declaration is exported.'),
+  unavailableOn: z.array(z.enum(platforms)).optional().describe('Platforms where documentation marks this runtime export as unsupported.'),
   signatures: z.array(z.string()),
   description: z.string(),
   documentation: info.optional(),
@@ -131,9 +132,17 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
               hint: 'The exact member is unavailable for this platform. Use get_nayan_ui_api with the owner to list its members.'
             });
           }
-          const docs = entries.flatMap(({ documentation }) => (documentation ? [documentation] : []));
+          const docs = entries.flatMap(({ documentation }) =>
+            documentation && (!platform || documentation.platforms.includes(platform)) ? [documentation] : []
+          );
           const results = [...new Map(docs.map((doc) => [doc.id, doc])).values()].slice(0, limit);
-          return structured({ version, results, api: entries.slice(0, limit) });
+          const unsupported = platform && entries.every(({ unavailableOn }) => unavailableOn?.includes(platform));
+          return structured({
+            version,
+            results,
+            api: entries.slice(0, limit),
+            ...(unsupported ? { hint: 'This API has a TypeScript declaration, but its runtime feature is unavailable on this platform.' } : {})
+          });
         }
       }
       const results = searchDocs(query, limit, kind, platform);

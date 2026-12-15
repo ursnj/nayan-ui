@@ -87,6 +87,10 @@ documentation links where applicable.
 | `get_docs` | Read a guide by path or anchor, such as `/game-engine/installation`. |
 | `get_nayan_ui_doc` | Read a single catalog entry by the ID returned by search. |
 
+The API tool reports which platforms export the TypeScript declaration. An
+`unavailableOn` field identifies platforms where the documentation marks the runtime
+feature as unsupported.
+
 The tools read the bundled catalog. Set `NAYAN_MCP_LOG=1` to write tool names
 and outcomes to stderr. The npm package includes the MCP bundle's dependency
 inventory and license notices.

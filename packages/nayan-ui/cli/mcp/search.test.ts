@@ -37,3 +37,33 @@ test('search cites relevant local prose and drops incidental backend terminology
   expect(searchDocs('postgresql golang typescript clickhouse component', 5)).toEqual([]);
   expect(searchDocs('How do I use PostgreSQL CREATE TABLE concurrency locking safely?', 5)).toEqual([]);
 });
+
+test.each([
+  ['How do I persist a React state value through app restarts?', 'module-storage', /useStorage/],
+  ['How do I repeat a looping sound during gameplay?', 'guide-audio-haptics--voices', /loop: true/],
+  ['How do I make a sprite face the camera?', 'guide-particles--burst', /"puff".*camera-facing sprite/]
+])('search returns implementation evidence for %s', (query, id, evidence) => {
+  expect(searchDocs(query, 1)[0]).toMatchObject({ id, evidence: expect.stringMatching(evidence) });
+});
+
+test('task queries favor explanatory docs while named exports remain discoverable', () => {
+  expect(searchDocs('audio looping playback', 1)[0]?.kind).toBe('guide');
+  expect(searchDocs('AudioPlaybackStatus', 1)[0]?.id).toBe('api-AudioPlaybackStatus');
+  expect(searchDocs('audio looping playback', 1, 'api')[0]?.kind).toBe('api');
+});
+
+test.each([
+  ['A bottom panel that slides up to show actions', 'component-sheet'],
+  ['How do I restrict a file chooser to PDF and let people pick more than one?', 'module-document-picker'],
+  ['How do I get a notification when the device goes offline?', 'module-network'],
+  ['How can I check what a downward ray hits under the player?', 'guide-physics-collisions--raycast'],
+  ['How can I move several objects each frame in one engine call?', 'guide-cache-performance--transform-batches'],
+  ['How do I choose the thickness and color of the paintbrush?', 'guide-drawing--brushes-and-tools']
+])('search identifies the feature for %s', (query, id) => {
+  expect(searchDocs(query, 1)[0]?.id).toBe(id);
+});
+
+test('unrelated product questions need more than incidental SDK vocabulary', () => {
+  expect(searchDocs('How do I set a custom domain in Vercel?', 5)).toEqual([]);
+  expect(searchDocs('How do I filter uploaded documents in an Elasticsearch index?', 5)).toEqual([]);
+});
