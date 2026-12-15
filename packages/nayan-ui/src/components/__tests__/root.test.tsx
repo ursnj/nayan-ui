@@ -30,7 +30,8 @@ mock.module('../themeSystemBars', () => ({ useThemeSystemBars() {} }));
 mock.module('../PageHost', () => ({ PageHost: ({ children }: PropsWithChildren) => children }));
 mock.module('../PatternHost', () => ({ PatternHost: () => null }));
 
-mock.module('../../native/prepare', () => ({ prepareEngine: async () => {} }));
+let waitsForRuntime = true;
+mock.module('../../native/prepare', () => ({ prepareEngine: () => (waitsForRuntime ? Promise.resolve() : undefined) }));
 
 mock.module('../ComponentDocument', () => ({
   ComponentDocument: class {
@@ -87,6 +88,26 @@ async function flush() {
 test('visual controls require an app renderer without starting a standalone surface', () => {
   expect(() => renderToStaticMarkup(<NView />)).toThrow('NView requires an NTheme screen');
   expect(() => renderToStaticMarkup(<NButton>Action</NButton>)).toThrow('NButton requires an NTheme screen');
+});
+
+test('ComponentsRoot mounts the native host in the same effect when the core is ready', async () => {
+  const root = createRoot(document.createElement('div'));
+  const previous = host;
+  waitsForRuntime = false;
+  try {
+    void act(() =>
+      root.render(
+        <ComponentsRoot>
+          <NText>Ready</NText>
+        </ComponentsRoot>
+      )
+    );
+    expect(host).toBeDefined();
+    expect(host).not.toBe(previous);
+  } finally {
+    waitsForRuntime = true;
+    await act(() => root.unmount());
+  }
 });
 
 test('nested ComponentsRoot uses the app document and keeps it when paused', async () => {

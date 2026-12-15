@@ -58,6 +58,96 @@ mod tests {
         surface.command(&json!({"op":"componentViewport","height":0})).unwrap();
         assert!(field_visible(&mut surface));
     }
+
+    #[test]
+    fn blob_images_remain_available_to_the_javascript_loader() {
+        let mut surface = Surface::default();
+        surface
+            .document
+            .set_tree(&json!([
+                {"id":"blob","kind":"NImage","props":{"width":48,"height":48,"source":{"uri":"blob:local-image"}}},
+                {"id":"asset","kind":"NImage","props":{"width":48,"height":48,"source":{"uri":"local-asset"}}}
+            ]))
+            .unwrap();
+        surface.frame(320., 400., 1., false).textures.clear();
+
+        let native = surface.next_native_image().unwrap();
+        assert_eq!(native.source["uri"], "local-asset");
+        assert!(surface.next_native_image().is_none());
+        let requests = surface.document.snapshot()["imageRequests"].clone();
+        assert!(requests.as_array().unwrap().iter().any(|request| request["source"]["uri"] == "blob:local-image"));
+    }
+
+    #[test]
+    fn a_new_list_window_can_load_and_paint_its_images_without_a_js_notification() {
+        let mut surface = Surface::default();
+        let mount = |surface: &mut Surface, index: usize| {
+            surface
+                .command(&json!({"op":"components","action":"tree","nodes":[{"id":"list","kind":"NList",
+                    "props":{"itemCount":2,"itemSize":120,"height":100},"children":[
+                        {"id":format!("row-{index}"),"kind":"NListItem","props":{"index":index},"children":[
+                            {"id":format!("image-{index}"),"kind":"NImage","props":{
+                                "width":48,"height":48,"source":{"uri":format!("list-image-{index}")},"cachePolicy":"none"
+                            }}
+                        ]}
+                    ]}]}))
+                .unwrap();
+        };
+        mount(&mut surface, 0);
+        surface
+            .document
+            .frame(320., 400., 1.)
+            .drop_without_applying_deltas();
+        let first = surface.next_native_image().unwrap();
+        assert_eq!(first.source["uri"], "list-image-0");
+        assert!(
+            surface.next_native_image().is_none(),
+            "the same request must only be claimed once"
+        );
+
+        surface
+            .command(&json!({"op":"components","action":"listScroll","id":"list","offset":120}))
+            .unwrap();
+        mount(&mut surface, 1);
+        surface
+            .document
+            .frame(320., 400., 1.)
+            .drop_without_applying_deltas();
+        assert!(!surface.native_image_is_pending(first.request));
+        let current = surface.next_native_image().unwrap();
+        assert_eq!(current.source["uri"], "list-image-1");
+        assert_eq!(current.policy, "none");
+        assert_eq!(current.decode, [64, 64, 0]);
+        surface.native_image_complete(first.request, Err("stale error".into()));
+        surface.native_image_complete(
+            current.request,
+            Ok(Image {
+                source_size: None,
+                width: 2,
+                height: 2,
+                rgba: vec![255; 16],
+            }),
+        );
+        assert!(!surface.native_image_is_pending(current.request));
+
+        let output = surface.document.frame(320., 400., 1.);
+        assert!(
+            output
+                .textures_delta
+                .set
+                .iter()
+                .any(|(id, _)| *id != egui::TextureId::default())
+        );
+        output.drop_without_applying_deltas();
+        let state = surface.document.take_snapshot();
+        let events = state["events"].as_array().unwrap();
+        assert!(
+            events
+                .iter()
+                .any(|event| event["id"] == "image-1" && event["type"] == "load")
+        );
+        assert!(!events.iter().any(|event| event["type"] == "error"));
+    }
 }
 
 pub(crate) struct Frame {
@@ -151,6 +241,28 @@ impl Surface {
     pub(crate) fn image_result(&mut self, value: &Value, image: Option<Arc<Image>>) -> Value {
         self.document
             .image_result(value["request"].as_u64().unwrap_or(0), image, value["error"].as_str())
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    pub(crate) fn next_native_image(&mut self) -> Option<super::NativeImageRequest> {
+        self.document.images.next_native_request()
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    pub(crate) fn native_image_is_pending(&self, request: u64) -> bool {
+        self.document.images.native_request_is_pending(request)
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    pub(crate) fn native_image_complete(&mut self, request: u64, result: Result<Image, String>) {
+        let (image, error) = match result {
+            Ok(image) => (Some(Arc::new(image)), None),
+            Err(error) => (None, Some(error)),
+        };
+        self.document
+            .images
+            .complete(request, image, error.as_deref());
+        self.document.drain_image_events();
     }
 
     pub(crate) fn frame(&mut self, width: f32, height: f32, ratio: f32, new_target: bool) -> Frame {

@@ -10,6 +10,8 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod app_services;
+#[cfg(not(target_arch = "wasm32"))]
+mod native_work;
 #[cfg(all(unix, feature = "document-picker"))]
 #[path = "../../../document-picker/rust/cache.rs"]
 pub mod document_picker;

@@ -701,9 +701,12 @@ export class World implements RenderSource {
     return this.copyScratch(out);
   }
 
-  /** Called by GameView after drawing a frame, with the camera matrix and the view size in points. */
+  /** Sets the 16 column-major view-projection floats and the view size in points. */
   setView(viewProj: Float32Array, width: number, height: number) {
-    this.native.setView(this.id, viewProj.buffer, width, height);
+    if (viewProj.length !== 16) throw new RangeError('World.setView requires a 16-float view-projection matrix');
+    const { buffer, byteOffset, byteLength } = viewProj;
+    const matrix = buffer instanceof ArrayBuffer && byteOffset === 0 && byteLength === buffer.byteLength ? buffer : viewProj.slice().buffer;
+    this.native.setView(this.id, matrix, width, height);
   }
 
   private copyScratch(out: [number, number, number] = [0, 0, 0]) {

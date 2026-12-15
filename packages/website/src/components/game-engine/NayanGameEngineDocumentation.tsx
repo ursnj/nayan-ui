@@ -1,5 +1,5 @@
 import { NView, NText } from 'nayan-ui/components';
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Blocks, Boxes, Code2 } from "@/design/Icons";
 import { DocsIntro } from "@/design/Primitives";
 import Code from "@/components/helpers/Code";

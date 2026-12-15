@@ -38,10 +38,13 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=engine-wasm /app/packages/nayan-ui/native/core/build/web ./packages/nayan-ui/native/core/build/web
 RUN cd packages/nayan-ui && bun scripts/build-web.mjs
 
-# Build the Next.js standalone tree and its Bun AOT executable.
-RUN bun run --filter @nayan-ui/website build
+# Keep one copy of identical route payloads and image assets.
+RUN bun run --filter @nayan-ui/website build && \
+    apk add --no-cache util-linux-misc && \
+    cd packages/website/.next/standalone/packages/website && \
+    hardlink --content --include '\.(rsc|png|jpe?g|webp|ico)$' .next/server/app public .next/static/media
 
-# Compile-in-place binds the executable to the build paths of the traced files.
+# Compile-in-place uses the same paths in the builder and runner.
 FROM alpine:3.24 AS runner
 WORKDIR /app/packages/website/.next/standalone
 
@@ -50,12 +53,13 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # libvips uses Fontconfig and DejaVu to draw text on image watermarks.
 RUN apk add --no-cache libc6-compat libstdc++ fontconfig ttf-dejavu && \
-    addgroup --system --gid 1001 bunjs && \
-    adduser --system --uid 1001 nextjs
+    addgroup --system --gid 1001 nextjs && \
+    adduser --system --uid 1001 --ingroup nextjs nextjs
 
-COPY --from=builder --chown=nextjs:bunjs /app/packages/website/.next/standalone ./
+COPY --from=builder --exclude=**/*.map /app/packages/website/.next/standalone ./
 
-RUN find . -name '*.map' -delete
+# The image optimizer writes to its cache. Prerendered files stay read-only at runtime.
+RUN mkdir -p packages/website/.next/cache && chown nextjs:nextjs packages/website/.next/cache
 
 USER nextjs
 
@@ -63,6 +67,8 @@ EXPOSE 7100
 
 ENV PORT=7100
 ENV HOSTNAME="0.0.0.0"
+# A smaller JS heap leaves more memory for native PDF and image processing.
+ENV BUN_OPTIONS="--smol"
 
 # Swarm replaces a task that stops answering.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

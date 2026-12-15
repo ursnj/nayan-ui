@@ -13,9 +13,13 @@ function DocumentSurfaceView<Change>({
   style
 }: DocumentSurfaceProps<Change>) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const wake = useRef<(() => void) | undefined>(undefined);
   const [error, setError] = useState('');
   const live = useRef({ mode, background, active, onError, onChange });
   live.current = { mode, background, active, onError, onChange };
+  useEffect(() => {
+    wake.current?.();
+  }, [active, background, mode]);
   useEffect(() => {
     const canvas = ref.current!;
     setError('');
@@ -130,10 +134,23 @@ function DocumentSurfaceView<Change>({
         e.ctrlKey || e.metaKey ? drawing.transform(0, 0, Math.exp(-e.deltaY * unit * 0.003)) : drawing.transform(-e.deltaX * unit, -e.deltaY * unit);
       }
     };
-    const visibility = () => {
-      if (document.hidden) cancel();
+    const schedule = () => {
+      if (alive && ready && !raf && live.current.active && !document.hidden && !drawing.isDisposed) {
+        raf = requestAnimationFrame(render);
+      }
     };
+    const syncActivity = () => {
+      if (live.current.active && !document.hidden) {
+        schedule();
+      } else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        cancel();
+      }
+    };
+    wake.current = syncActivity;
     const render = () => {
+      raf = 0;
       if (!alive) return;
       if (ready && !drawing.isDisposed && live.current.active && !document.hidden) {
         const bounds = canvas.getBoundingClientRect();
@@ -163,14 +180,17 @@ function DocumentSurfaceView<Change>({
           setError(error.message);
         }
       }
-      raf = requestAnimationFrame(render);
+      schedule();
     };
+    const attachment = new AbortController();
     void Promise.resolve(prepareEngine())
-      .then(() => (alive ? attachCanvas(drawing.id, canvas) : undefined))
+      .then(() => (alive ? attachCanvas(drawing.id, canvas, attachment.signal) : undefined))
       .then(() => {
-        if (alive && !drawing.isDisposed) {
+        if (!alive) return;
+        if (!drawing.isDisposed) {
           drawing.invalidateView();
           ready = true;
+          schedule();
         } else detachCanvas(drawing.id);
       })
       .catch((failure) => {
@@ -187,10 +207,11 @@ function DocumentSurfaceView<Change>({
     canvas.addEventListener('keydown', key);
     canvas.addEventListener('wheel', wheel, { passive: false });
     window.addEventListener('blur', cancel);
-    document.addEventListener('visibilitychange', visibility);
-    raf = requestAnimationFrame(render);
+    document.addEventListener('visibilitychange', syncActivity);
     return () => {
       alive = false;
+      wake.current = undefined;
+      attachment.abort();
       cancelAnimationFrame(raf);
       cancel();
       detachCanvas(drawing.id);
@@ -202,7 +223,7 @@ function DocumentSurfaceView<Change>({
       canvas.removeEventListener('keydown', key);
       canvas.removeEventListener('wheel', wheel);
       window.removeEventListener('blur', cancel);
-      document.removeEventListener('visibilitychange', visibility);
+      document.removeEventListener('visibilitychange', syncActivity);
     };
   }, [drawing]);
   return (

@@ -314,7 +314,7 @@ public class EngineSurfaceView extends SurfaceView implements SurfaceHolder.Call
     }
     return true;
   }
-  static native void nativeDrawingPresent(int drawing, int surface, float width, float height, int color);
+  static native boolean nativeDrawingPresent(int drawing, int surface, float width, float height, int color);
   static native void nativeDrawingTouch(int drawing, int phase, float x, float y, float pressure);
   private static native void nativeDrawingTransform(int drawing, float dx, float dy, float scale);
   static native byte[] nativeDrawingEvent(int drawing);

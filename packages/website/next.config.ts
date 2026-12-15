@@ -7,8 +7,18 @@ const nextConfig: NextConfig = {
   // the OS caches anyway. Browsing every page took the server to 344 MB with the default 50 MB
   // cache and 231 MB without it, with no slower pages, which matters in a 512 MB container.
   cacheMaxMemorySize: 0,
+  experimental: {
+    // Load route modules on demand so unused pages and tools do not occupy memory at startup.
+    preloadEntriesOnStart: false
+  },
   images: {
-    unoptimized: true
+    localPatterns: [
+      { pathname: '/home/engine-shapes.webp', search: '' },
+      { pathname: '/games/block-blast.png', search: '' },
+      { pathname: '/games/car-racing.png', search: '' },
+      { pathname: '/games/treasure-hunt.png', search: '' },
+      { pathname: '/logo.webp', search: '' }
+    ]
   },
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
   turbopack: {

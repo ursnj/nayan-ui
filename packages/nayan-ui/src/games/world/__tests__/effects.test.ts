@@ -91,6 +91,90 @@ test('layered effects keep their composition', () => {
   }
 });
 
+test('confetti and explosion accept a position and keep their default layers', () => {
+  const { world, bursts } = recorder();
+  const position = [1, 2, 3] as const;
+  effects.confetti(world, { position });
+  expect(bursts.map((b) => [b.mesh, b.count])).toEqual([
+    ['cube', 18],
+    ['cube', 10],
+    ['flame', 5],
+    ['flame', 1]
+  ]);
+  expect(bursts[0]!.color).toHaveLength(4);
+  bursts.length = 0;
+  effects.explosion(world, { position, flash: false });
+  expect(bursts.map((b) => [b.mesh, b.count])).toEqual([
+    ['puff', 12],
+    ['flame', 5],
+    ['puff', 6],
+    ['flame', 10]
+  ]);
+  expect(bursts.every((b) => b.position === position)).toBe(true);
+});
+
+test('fire divides its count among flames, embers and smoke', () => {
+  const { world, bursts } = recorder();
+  const position = [1, 2, 3] as const;
+  expect(effects.fire(world, { position, count: 10, lifetime: 1, smoke: '#4768' })).toBe(10);
+  expect(bursts.map((b) => [b.mesh, b.count, b.lifetime])).toEqual([
+    ['flame', 6, 1],
+    ['flame', 2, 1.3],
+    ['puff', 2, 2.6]
+  ]);
+  expect(bursts[2]!.color).toEqual([[0x44 / 255, 0x77 / 255, 0x66 / 255, 0x88 / 255]]);
+  bursts.length = 0;
+  expect(effects.fire(world, { position, count: 10, smoke: false })).toBe(10);
+  expect(bursts.map((b) => [b.mesh, b.count])).toEqual([
+    ['flame', 8],
+    ['flame', 2]
+  ]);
+  bursts.length = 0;
+  expect(effects.fire(world, { position, count: 0 })).toBe(0);
+  expect(effects.smoke(world, { position, lifetime: 0 })).toBe(0);
+  expect(bursts).toHaveLength(0);
+});
+
+test('layered presets skip empty effects and accept an empty debris list', () => {
+  const { world, bursts } = recorder();
+  const position = [0, 0, 0] as const;
+  for (const effect of [effects.fire, effects.confetti, effects.explosion]) {
+    effect(world, { position, colors: [] });
+    effect(world, { position, count: 0 });
+    effect(world, { position, lifetime: 0 });
+  }
+  expect(bursts).toHaveLength(0);
+  effects.explosion(world, { position, debris: [] });
+  expect(bursts).toHaveLength(5);
+});
+
+test('presets forward motion overrides and fade colors in the native burst', () => {
+  const { world, bursts } = recorder();
+  const options = {
+    position: [1, 2, 3],
+    colors: ['#f00', '#00f'],
+    direction: [1, 0, 0],
+    spread: 0,
+    count: 3,
+    speed: 4,
+    gravity: 0,
+    lifetime: 0.6,
+    size: 0.5
+  } as const;
+  expect(effects.steam(world, options)).toBe(3);
+  const { colors, ...motion } = options;
+  expect(bursts[0]).toEqual({
+    ...motion,
+    mesh: 'puff',
+    color: [
+      [1, 0, 0, 1],
+      [0, 0, 1, 1]
+    ],
+    endColor: [0.5, 0, 0.5, 0],
+    endSize: 3.6
+  });
+});
+
 test('pop swells, flashes and shrinks the piece away', async () => {
   const { world, animations } = recorder();
   await effects.pop(world, 7 as Entity, { scale: 2, color: [1, 0, 0] });

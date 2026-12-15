@@ -1,6 +1,6 @@
 import { NText, NView } from 'nayan-ui/components';
 import { Atom, Boxes, Clapperboard, Gamepad2, LayoutGrid, Wrench, ArrowUpRight } from '@/design/Icons';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { Section } from '@/design/Primitives';
 import { H2 } from '@/design/system';
 import { componentReferences } from '@/services/ui/component-reference';

@@ -8,6 +8,10 @@
 extern "C" {
 #endif
 
+// Native JSI hosts only. Runs work on the Rust worker and waits for completion.
+// The callback must never use JSI, unwind, or dispatch more synchronous work here.
+uint8_t engine_run_native_work(void (*work)(void *), void *context);
+
 // App utility policy/ownership. Free JSON results with engine_drawing_result_free.
 char *engine_app_services_prepare(uint64_t owner, const uint8_t *json, size_t length);
 char *engine_app_services_release(uint64_t owner);

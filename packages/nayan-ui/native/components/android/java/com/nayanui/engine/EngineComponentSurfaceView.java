@@ -3,43 +3,32 @@ package com.nayanui.engine;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.SurfaceTexture;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.Trace;
 import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.TextureView;
+import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import com.facebook.react.bridge.ReactContext;
 import com.facebook.react.uimanager.UIManagerHelper;
 import com.facebook.react.uimanager.events.EventDispatcher;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.ArrayDeque;
 
 /** UI-only surface: participates in normal native draw order, clipping and navigation overlays.
  * Games keep EngineSurfaceView and its direct-to-compositor frame path. */
 public final class EngineComponentSurfaceView extends FrameLayout implements TextureView.SurfaceTextureListener, Choreographer.FrameCallback {
-  private static final Handler MAIN = new Handler(Looper.getMainLooper());
-  // Serialize native attachment, input and presentation across UI surfaces. The window's
-  // Choreographer supplies the cadence without waiting for Rust layout or the GPU.
-  private static final ExecutorService RENDERER = Executors.newSingleThreadExecutor(task -> {
-    Thread thread = new Thread(task, "Nayan UI renderer");
-    thread.setDaemon(true);
-    return thread;
-  });
-
   private static final class Touch {
     final int phase;
     final float x, y;
+    final boolean dragMove;
 
-    Touch(int phase, float x, float y) {
+    Touch(int phase, float x, float y, boolean dragMove) {
       this.phase = phase;
       this.x = x;
       this.y = y;
+      this.dragMove = dragMove;
     }
   }
 
@@ -47,18 +36,17 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
   private Surface surface;
   private final TextureView texture;
   private boolean ticking;
-  private int generation;
-  private long submittedFrames;
-  private final AtomicBoolean framePending = new AtomicBoolean();
-  private final AtomicBoolean displayTickPending = new AtomicBoolean();
-  private ArrayList<Touch> pendingTouches;
-  private final float density;
+  private boolean frameHasPendingInput;
+  private final ArrayDeque<Touch> pendingTouches = new ArrayDeque<>();
+  private final float density, touchSlop;
   private int pointer = -1;
-  private float touchX, touchY;
+  private float touchX, touchY, startX, startY;
+  private boolean dragging;
 
   public EngineComponentSurfaceView(Context context) {
     super(context);
     density = context.getResources().getDisplayMetrics().density;
+    touchSlop = ViewConfiguration.get(context).getScaledTouchSlop() / density;
     texture = new TextureView(context);
     texture.setOpaque(false);
     texture.setSurfaceTextureListener(this);
@@ -80,53 +68,42 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
   public void setDrawingBackground(int color) { background = color; }
 
   private static void detach(int id) {
-    if (id >= 0) RENDERER.execute(() -> EngineSurfaceView.nativeDetach(id));
+    if (id >= 0) EngineSurfaceView.nativeDetach(id);
   }
 
   private void attach() {
     if (surfaceId < 0 || surface == null || !surface.isValid() || getWidth() == 0 || getHeight() == 0) return;
-    Surface window = surface;
-    int id = surfaceId, width = getWidth(), height = getHeight();
-    RENDERER.execute(() -> EngineSurfaceView.nativeAttach(id, window, width, height, true));
+    EngineSurfaceView.nativeAttach(surfaceId, surface, getWidth(), getHeight(), true);
     start();
   }
   private void start() {
-    if (!ticking && drawingId >= 0 && surfaceId >= 0 && surface != null && isShown() && hasWindowFocus()) {
+    if (!ticking && drawingId >= 0 && surfaceId >= 0 && surface != null && isAttachedToWindow() && isShown() && hasWindowFocus()) {
       ticking = true;
-      int id = drawingId;
-      RENDERER.execute(() -> EngineSurfaceView.nativeDrawingInvalidate(id));
+      EngineSurfaceView.nativeDrawingInvalidate(drawingId);
       Choreographer.getInstance().postFrameCallback(this);
     }
   }
   private void stop() {
     if (!ticking) return;
     ticking = false;
-    generation++;
     Choreographer.getInstance().removeFrameCallback(this);
-    // A queued release may not have reached Rust yet. Cancel after the last submitted frame.
-    if ((pointer >= 0 || pendingTouches != null) && drawingId >= 0) {
-      int id = drawingId;
-      float x = touchX, y = touchY;
-      RENDERER.execute(() -> EngineSurfaceView.nativeDrawingTouch(id, 3, x, y, 1));
+    if ((pointer >= 0 || frameHasPendingInput || !pendingTouches.isEmpty()) && drawingId >= 0) {
+      EngineSurfaceView.nativeDrawingTouch(drawingId, 3, touchX, touchY, 1);
     }
     if (pointer >= 0 && getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
     pointer = -1;
-    pendingTouches = null;
+    frameHasPendingInput = false;
+    pendingTouches.clear();
   }
   public void release() {
-    releaseSurface(null);
+    releaseSurface();
     surfaceId = drawingId = -1;
   }
-  private void releaseSurface(SurfaceTexture surfaceTexture) {
+  private void releaseSurface() {
     stop();
-    int id = surfaceId;
-    Surface window = surface;
+    detach(surfaceId);
+    if (surface != null) surface.release();
     surface = null;
-    RENDERER.execute(() -> {
-      if (id >= 0) EngineSurfaceView.nativeDetach(id);
-      if (window != null) window.release();
-      if (surfaceTexture != null) surfaceTexture.release();
-    });
   }
   @Override public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
     surface = new Surface(texture);
@@ -134,9 +111,8 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
   }
   @Override public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) { attach(); }
   @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
-    // Keep the producer alive until the worker has finished its last frame and detached.
-    releaseSurface(texture);
-    return false;
+    releaseSurface();
+    return true;
   }
   @Override public void onSurfaceTextureUpdated(SurfaceTexture texture) {}
   @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (focused) start(); else stop(); }
@@ -150,6 +126,7 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
     // Its first layout and texture attachment can have happened while an ancestor was hidden.
     if (visibility == VISIBLE) start(); else stop();
   }
+  @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); start(); }
   @Override protected void onDetachedFromWindow() { stop(); super.onDetachedFromWindow(); }
   @Override protected void dispatchDraw(Canvas canvas) {
     // FrameLayout can skip draw() when an ancestor is captured on a software canvas.
@@ -158,13 +135,32 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
   @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) { texture.layout(0, 0, getWidth(), getHeight()); }
 
   private void queueTouch(int phase) {
-    Touch touch = new Touch(phase, touchX, touchY);
-    if (pendingTouches == null) pendingTouches = new ArrayList<>();
-    int last = pendingTouches.size() - 1;
-    // One motion sample per frame is enough for Rust's display-clock scroll. Never coalesce
-    // the beginning or end of a gesture, even when both arrive between two frames.
-    if (phase == 1 && last >= 0 && pendingTouches.get(last).phase == 1) pendingTouches.set(last, touch);
-    else pendingTouches.add(touch);
+    if (phase == 1) {
+      float dx = touchX - startX, dy = touchY - startY;
+      dragging |= dx * dx + dy * dy >= touchSlop * touchSlop;
+      Touch last = pendingTouches.peekLast();
+      if (last != null && last.phase == 1) pendingTouches.removeLast();
+    }
+    pendingTouches.addLast(new Touch(phase, touchX, touchY, phase == 1 && dragging));
+  }
+
+  private boolean applyFrameTouches() {
+    if (pendingTouches.isEmpty()) return false;
+    boolean began = false, moved = false;
+    while (!pendingTouches.isEmpty()) {
+      Touch next = pendingTouches.peekFirst();
+      // egui measures motion between frames and ignores drags released in the same frame.
+      // Give a queued swipe a frame with the pointer down before applying its movement.
+      if ((began && next.dragMove) || (moved && next.phase == 2)) break;
+      pendingTouches.removeFirst();
+      EngineSurfaceView.nativeDrawingTouch(drawingId, next.phase, next.x, next.y, 1);
+      if (next.phase == 1) moved |= next.dragMove;
+      else {
+        began = next.phase == 0;
+        moved = false;
+      }
+    }
+    return true;
   }
 
   @Override public boolean onTouchEvent(MotionEvent event) {
@@ -172,6 +168,7 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
     int action = event.getActionMasked();
     if (action == MotionEvent.ACTION_DOWN) {
       pointer = event.getPointerId(0); touchX = event.getX()/density; touchY = event.getY()/density;
+      startX = touchX; startY = touchY; dragging = false;
       getParent().requestDisallowInterceptTouchEvent(true);
       queueTouch(0);
     } else if (action == MotionEvent.ACTION_MOVE && pointer >= 0) {
@@ -190,52 +187,26 @@ public final class EngineComponentSurfaceView extends FrameLayout implements Tex
     return true;
   }
   @Override public void doFrame(long time) {
-    if (!ticking) return;
-    Choreographer.getInstance().postFrameCallback(this);
-    requestFrame();
-  }
-
-  private void requestFrame() {
     if (!ticking || drawingId < 0 || surface == null) return;
-    // Remember the latest tick while the worker is busy, without queuing another frame.
-    displayTickPending.set(true);
-    if (!framePending.compareAndSet(false, true)) return;
-    displayTickPending.set(false);
-    long frame = ++submittedFrames;
-    int drawing = drawingId, target = surfaceId, color = background, version = generation;
-    float width = getWidth() / density, height = getHeight() / density;
-    ArrayList<Touch> touches = pendingTouches;
-    pendingTouches = null;
-    RENDERER.execute(() -> {
-      Trace.beginSection("Nayan UI frame");
-      try {
-        if (touches != null) for (Touch touch : touches) {
-          EngineSurfaceView.nativeDrawingTouch(drawing, touch.phase, touch.x, touch.y, 1);
-        }
-        EngineSurfaceView.nativeDrawingPresent(drawing, target, width, height, color);
-        byte[] data = EngineSurfaceView.nativeDrawingEvent(drawing);
-        if (data != null) {
-          String state = new String(data, 1, data.length - 1, StandardCharsets.UTF_8);
-          boolean hasEvents = data[0] != 0;
-          MAIN.post(() -> emitDrawingChange(drawing, version, state, hasEvents));
-        }
-      } finally {
-        Trace.endSection();
-        framePending.set(false);
-        if (displayTickPending.get()) {
-          MAIN.post(() -> {
-            // A newer display callback may already have submitted this tick.
-            if (generation == version && submittedFrames == frame) requestFrame();
-          });
-        }
+    Choreographer.getInstance().postFrameCallback(this);
+    Trace.beginSection("Nayan UI frame");
+    try {
+      // Give each drag phase its own layout pass, even when the previous tick could not present.
+      if (!frameHasPendingInput) frameHasPendingInput = applyFrameTouches();
+      if (EngineSurfaceView.nativeDrawingPresent(drawingId, surfaceId, getWidth() / density, getHeight() / density, background)) {
+        frameHasPendingInput = false;
+        byte[] data = EngineSurfaceView.nativeDrawingEvent(drawingId);
+        if (data != null) emitDrawingChange(new String(data, 1, data.length - 1, StandardCharsets.UTF_8), data[0] != 0);
       }
-    });
+    } finally {
+      Trace.endSection();
+    }
   }
 
-  private void emitDrawingChange(int drawing, int version, String state, boolean hasEvents) {
-    if (!ticking || generation != version || !(getContext() instanceof ReactContext)) return;
+  private void emitDrawingChange(String state, boolean hasEvents) {
+    if (!(getContext() instanceof ReactContext)) return;
     ReactContext context = (ReactContext) getContext();
     EventDispatcher dispatcher = UIManagerHelper.getEventDispatcherForReactTag(context, getId());
-    if (dispatcher != null) dispatcher.dispatchEvent(new EngineSurfaceView.DrawingChangeEvent(UIManagerHelper.getSurfaceId(context), getId(), drawing, state, hasEvents));
+    if (dispatcher != null) dispatcher.dispatchEvent(new EngineSurfaceView.DrawingChangeEvent(UIManagerHelper.getSurfaceId(context), getId(), drawingId, state, hasEvents));
   }
 }

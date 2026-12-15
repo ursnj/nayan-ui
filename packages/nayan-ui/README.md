@@ -103,6 +103,46 @@ times, along with the graphics backend and quality level.
 
 [First game tutorial](https://www.nayanui.com/game-engine/first-game) · [Drawing guide](https://www.nayanui.com/game-engine/drawing) · [Performance guide](https://www.nayanui.com/game-engine/cache-performance)
 
+### Game particle effects
+
+Call a preset when a game event happens. Each call is synchronous. Rust moves, fades
+and removes the particles as the world advances.
+
+```ts
+import { effects, type Vec3, type World } from 'nayan-ui/games';
+
+export function celebrate(world: World, position: Vec3, sky: Vec3) {
+  effects.confetti(world, { position, gravity: -6 });
+  effects.fireworks(world, { position: sky });
+}
+
+export function showFlare(world: World, position: Vec3) {
+  return effects.fire(world, { position, count: 16, smoke: false });
+}
+```
+
+| Call                                     | Effect                                                          |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| `effects.fire(world, { position })`      | A short burst of flames, embers and optional smoke.             |
+| `effects.explosion(world, { position })` | A bomb blast with a flash, fireball, smoke and optional debris. |
+| `effects.confetti(world, { position })`  | Tumbling paper and glints for wins and level-ups.               |
+| `effects.fireworks(world, { position })` | Multicolored stars spreading from a point in the sky.           |
+| `effects.smoke(world, { position })`     | Soft puffs that rise, expand and thin out.                      |
+| `effects.steam(world, { position })`     | A narrow jet of pale vapor.                                     |
+| `effects.bubbles(world, { position })`   | Translucent spheres that rise and fade.                         |
+| `effects.snow(world, { position })`      | A short flurry of drifting flakes.                              |
+| `effects.magic(world, { position })`     | Spreading luminous motes for spells and teleports.              |
+| `effects.heal(world, { position })`      | Rising green motes for healing and buffs.                       |
+| `world.burst({ position })`              | Custom particles with your own mesh, colors and motion.         |
+
+`fire`, `smoke`, `steam`, `bubbles`, `snow`, `fireworks`, `magic` and `heal` accept
+colors, size, speed, count, lifetime, gravity, direction and spread through
+`ParticleEffectOptions`. `FireOptions` also controls smoke. These eight presets
+and `world.burst` return the number of particles spawned. Each particle uses one
+world slot, so the return value can be lower than the requested count.
+
+[Particle effects guide](https://www.nayanui.com/game-engine/particles)
+
 ## UI and runtime modules
 
 Each section shows an import from the package's public API. The quick starts above cover

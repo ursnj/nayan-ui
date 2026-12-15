@@ -150,43 +150,54 @@ function ComponentSurface({
     const fail = (cause: unknown) => {
       if (alive) current.current.onError?.(cause instanceof Error ? cause : new Error(String(cause)));
     };
-    const rules = stylesheet
-      ? fetch(stylesheet).then((response) => {
+    const initialize = (rules?: unknown) => {
+      if (!alive) return;
+      const surface = new ComponentDocument();
+      owned = surface;
+      if (rules) {
+        surface.request({ action: 'stylesheet', stylesheet: rules });
+        if (!current.current.entrancesReady || current.current.settleInitialEntrances) {
+          surface.dispatch({
+            action: 'environment',
+            entrancesReady: current.current.entrancesReady,
+            settleVisibleEntrances: current.current.settleInitialEntrances
+          });
+        }
+      }
+      renderer.current = createComponentRenderer(
+        (nodes) => {
+          if (alive) {
+            try {
+              surface.setTree(nodes);
+            } catch (error) {
+              fail(error);
+            }
+          }
+        },
+        fail,
+        surface
+      );
+      renderer.current.render(current.current.children);
+      setDocument(surface);
+    };
+    try {
+      const pending = prepareEngine();
+      if (stylesheet) {
+        const rules = fetch(stylesheet).then((response) => {
           if (!response.ok) throw new Error(`UI styles could not load (${response.status})`);
           return response.json();
-        })
-      : undefined;
-    void Promise.all([prepareEngine(), rules])
-      .then(([, rules]) => {
-        if (!alive) return;
-        owned = new ComponentDocument();
-        if (rules) {
-          owned.request({ action: 'stylesheet', stylesheet: rules });
-          if (!current.current.entrancesReady || current.current.settleInitialEntrances) {
-            owned.dispatch({
-              action: 'environment',
-              entrancesReady: current.current.entrancesReady,
-              settleVisibleEntrances: current.current.settleInitialEntrances
-            });
-          }
-        }
-        renderer.current = createComponentRenderer(
-          (nodes) => {
-            if (alive) {
-              try {
-                owned!.setTree(nodes);
-              } catch (error) {
-                fail(error);
-              }
-            }
-          },
-          fail,
-          owned
-        );
-        renderer.current.render(current.current.children);
-        setDocument(owned);
-      })
-      .catch(fail);
+        });
+        void Promise.all([pending, rules])
+          .then(([, result]) => initialize(result))
+          .catch(fail);
+      } else if (pending) {
+        void pending.then(() => initialize()).catch(fail);
+      } else {
+        initialize();
+      }
+    } catch (error) {
+      fail(error);
+    }
     return () => {
       alive = false;
       clearTimeout(readyTimer.current);
@@ -350,11 +361,7 @@ function ComponentSurface({
     createElement(
       'div',
       { style: { flex: 1, minHeight: 0, overflow: 'auto' }, 'data-engine-fallback': true },
-      createElement(
-        ComponentFallbackContext.Provider,
-        { value: true },
-        createElement(PlatformRenderContext.Provider, { value: true }, children)
-      )
+      createElement(ComponentFallbackContext.Provider, { value: true }, createElement(PlatformRenderContext.Provider, { value: true }, children))
     )
   ) : null;
 }

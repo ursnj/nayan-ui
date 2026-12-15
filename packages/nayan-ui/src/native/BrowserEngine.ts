@@ -319,7 +319,9 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       return hit(id, 'world_pick_screen', x, y);
     },
     setView(id, matrix, width, height) {
-      const p = put(0, bytes(matrix));
+      const buffer = buf(matrix);
+      if (buffer.byteLength !== MATRIX_BYTES) throw new RangeError('Engine.setView requires a 16-float view-projection matrix');
+      const p = put(0, new Uint8Array(buffer));
       scalar('world_set_view', id, p, width, height);
     },
     screenRay(id, x, y) {

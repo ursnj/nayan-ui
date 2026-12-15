@@ -3,7 +3,7 @@ import JsonLd from "@/components/helpers/JsonLd";
 import { NText, NView } from 'nayan-ui/components';
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import PenguinAnimation from "@/components/examples/penguin-animation/PenguinAnimation";
 import Sidebar from "@/components/helpers/Sidebar";
 import { H2, LEAD } from "@/design/system";

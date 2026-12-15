@@ -1,5 +1,5 @@
 import { NView, NText } from 'nayan-ui/components';
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { DocsIntro } from '@/design/Primitives';
 import { ArrowRight, Atom, BarChart3, Boxes, Clapperboard, Code2, Gamepad2 } from '@/design/Icons';
 import { ACCENT_SOFT, BUTTON_SMALL, CARD, H4_CARD } from '@/design/system';

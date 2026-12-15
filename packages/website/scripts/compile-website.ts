@@ -1,14 +1,6 @@
-import { cp } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
-const website = resolve(import.meta.dir, '..');
-const output = join(website, '.next/standalone');
-const app = join(output, 'packages/website');
-
-await Promise.all([
-  cp(join(website, 'public'), join(app, 'public'), { recursive: true }),
-  cp(join(website, '.next/static'), join(app, '.next/static'), { recursive: true })
-]);
+const output = resolve(import.meta.dir, '../.next/standalone');
 
 // Next loads its generated routes dynamically. Keep its traced files on disk for
 // package aliases, native libraries and other runtime data.

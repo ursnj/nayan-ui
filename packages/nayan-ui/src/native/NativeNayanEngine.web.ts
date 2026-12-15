@@ -48,12 +48,15 @@ export function clearedAssetStorage(): Promise<void> {
   return storage ? storage.cleared() : Promise.reject(new Error('IndexedDB unavailable'));
 }
 
-export function attachCanvas(id: number, canvas: HTMLCanvasElement): Promise<void> {
+export function attachCanvas(id: number, canvas: HTMLCanvasElement, signal?: AbortSignal): Promise<void> {
   const attach = attaching
     .catch(() => {})
     .then(async () => {
+      if (signal?.aborted) return;
       await prepareEngine();
+      if (signal?.aborted) return;
       await attach_canvas(id, canvas);
+      if (signal?.aborted) detachCanvas(id);
     });
   attaching = attach;
   return attach;

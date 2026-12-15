@@ -332,20 +332,20 @@ export function KeyboardGame({ world, paused, onSwipe, onStart }: Props) {
     slug: "particles",
     title: "Effects, particles and the cleared-piece pop",
     description:
-      "Fire ready-made effects in one call, or shape your own particles with world.burst.",
+      "Trigger fire, explosions, confetti, weather bursts and more, or build custom particles with world.burst.",
     sections: [
       {
         id: "effects",
         title: "Ready-made effects",
         paragraphs: [
-          "Import effects and call one function per event; each layers a few bursts (big slow pieces, small fast ones, a glow, lingering puffs) that move, fade and clean up in Rust. Particles advance with the world, so they pause with the game.",
+          "Import effects and call a particle preset synchronously when a game event happens. Rust moves, fades and cleans up the particles as the world advances, so effects pause with the game.",
           "Every particle takes a world slot, so size the World's capacity for the busiest moment. Effects throw on a disposed world: check world.isDisposed in callbacks that can run late.",
         ],
         table: {
           headers: ["Call", "Use it for"],
           rows: [
             [
-              "effects.confetti(world, options)",
+              "effects.confetti(world, { position })",
               "Wins and level-ups: tumbling paper, glints, a pop of light.",
             ],
             [
@@ -362,7 +362,7 @@ export function KeyboardGame({ world, paused, onSwipe, onStart }: Props) {
               "Scrapes, strikes, electricity: hot streaks and beads.",
             ],
             [
-              "effects.explosion(world, options)",
+              "effects.explosion(world, { position })",
               "Flash, fireball cooling to smoke, embers and optional debris.",
             ],
             [
@@ -388,10 +388,7 @@ export function KeyboardGame({ world, paused, onSwipe, onStart }: Props) {
             code: `import { effects, type Vec3, type World } from "nayan-ui";
 
 export function celebrate(world: World, position: Vec3) {
-  effects.confetti(world, {
-    position, colors: ["#FF4D4D", "#FFD933", "#3399FF"],
-    size: 0.12, speed: 6, count: 40, lifetime: 1.2, gravity: -6,
-  });
+  effects.confetti(world, { position, gravity: -6, spread: Math.PI / 3 });
 }
 
 export function collect(world: World, position: Vec3) {
@@ -403,10 +400,51 @@ export function collect(world: World, position: Vec3) {
         ],
       },
       {
+        id: "particle-presets",
+        title: "Fire, weather and spell presets",
+        paragraphs: [
+          "Each preset needs a world and a position. Override colors, size, speed, count, lifetime, gravity, direction or spread with ParticleEffectOptions. Set direction in world coordinates and spread as a cone half-angle in radians. FireOptions also accepts a custom smoke color or smoke: false.",
+          "These calls return the number of particles spawned. Each effect plays once. Fire includes flames, embers and smoke in its count, and smoke lasts longer than the flame. Fireworks starts at the point in the sky where the stars spread out.",
+        ],
+        table: {
+          headers: ["Call", "Use it for", "Default count"],
+          rows: [
+            ["effects.fire(world, { position })", "A flare of rising flames, embers and smoke.", "20"],
+            ["effects.smoke(world, { position })", "Slow, expanding puffs from fires or wreckage.", "8"],
+            ["effects.steam(world, { position })", "A narrow vapor jet from a vent or kettle.", "12"],
+            ["effects.bubbles(world, { position })", "Translucent spheres rising through water.", "12"],
+            ["effects.snow(world, { position })", "A short flurry of flakes falling from a point.", "24"],
+            ["effects.fireworks(world, { position })", "Colorful stars for a celebration in the sky.", "48"],
+            ["effects.magic(world, { position })", "Luminous motes spreading from a spell or teleport.", "24"],
+            ["effects.heal(world, { position })", "Rising green motes for healing or buff feedback.", "16"],
+          ],
+        },
+        examples: [
+          {
+            title: "Light a flare, vent steam and show a heal",
+            code: `import { effects, type Vec3, type World } from "nayan-ui/games";
+
+export function flare(world: World, position: Vec3) {
+  return effects.fire(world, { position, smoke: false, count: 16 });
+}
+
+export function openValve(world: World, position: Vec3, direction: Vec3) {
+  return effects.steam(world, { position, direction, speed: 3 });
+}
+
+export function showHeal(world: World, position: Vec3) {
+  return effects.heal(world, { position, colors: ["#62f5a5", "#c6ff8a"] });
+}`,
+            platform: "shared",
+            language: "tsx",
+          },
+        ],
+      },
+      {
         id: "effect-options",
         title: "EffectOptions",
         paragraphs: [
-          "confetti, sparkle, shatter, splash, sparks and explosion share EffectOptions; position, colors, size, speed, count and lifetime are required, except colors for explosion. Sizes are world units, speeds units per second and times seconds.",
+          "Sparkle, shatter, splash and sparks require position, colors, size, speed, count and lifetime. ConfettiOptions and ExplosionOptions only require position. Sizes are in world units, speeds are in units per second and times are in seconds.",
         ],
         table: {
           headers: ["Option", "Meaning"],

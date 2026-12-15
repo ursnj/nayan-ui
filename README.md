@@ -25,6 +25,7 @@ Game engine and components for React and React Native, with playable games and d
 | [@nayan-ui/website](./packages/website) | Private | Nayan UI website and documentation |
 
 The engine source and SDK documentation live in [packages/nayan-ui](./packages/nayan-ui).
+For fire, explosions, confetti, weather and spell effects, see the [particle preset examples](./packages/nayan-ui/README.md#game-particle-effects).
 
 ## Engine development
 

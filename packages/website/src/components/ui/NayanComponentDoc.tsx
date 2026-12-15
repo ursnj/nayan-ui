@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import Sidebar from '@/components/helpers/Sidebar';
 import SubHeader from '@/components/helpers/SubHeader';
 import TagsList from '@/components/helpers/TagsList';

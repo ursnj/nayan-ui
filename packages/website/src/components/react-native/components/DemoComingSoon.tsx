@@ -2,7 +2,7 @@
 
 import { NView, NText } from 'nayan-ui/components';
 import { Smartphone } from "@/design/Icons";
-import Link from "next/link";
+import Link from "@/components/helpers/SiteLink";
 import { ACCENT_SOFT, BUTTON_SMALL } from "@/design/system";
 
 interface DemoComingSoonProps {

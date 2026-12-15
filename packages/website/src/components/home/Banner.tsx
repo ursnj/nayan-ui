@@ -1,5 +1,6 @@
-import { NImage, NText, NView } from 'nayan-ui/components';
-import Link from 'next/link';
+import { NText, NView } from 'nayan-ui/components';
+import Link from '@/components/helpers/SiteLink';
+import Image from 'next/image';
 import Code from '@/components/helpers/Code';
 import { ArrowRight, Gamepad2, Github, Layers3, Play } from '@/design/Icons';
 import { SectionDivider } from '@/design/Primitives';
@@ -43,7 +44,15 @@ export default function Banner() {
           </NView>
           <NView tag="div" className="home-hero-media min-w-0 relative isolate">
             <NView tag="div" className="home-hero-artwork overflow-hidden [aspect-ratio:4_/_3] [border-radius:clamp(1.3rem,_2.35vw,_2.4rem)] [background:#d7b9fb] [box-shadow:0_18px_52px_color-mix(in_srgb,_var(--accent)_12%,_transparent)] [&_img]:block [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
-              <NImage src="/home/engine-shapes.webp" alt="" width={1448} height={1086} priority />
+              <Image
+                src="/home/engine-shapes.webp"
+                alt=""
+                width={1448}
+                height={1086}
+                sizes="(min-width: 1312px) 660px, (min-width: 900px) 50vw, (min-width: 640px) calc(100vw - 64px), calc(100vw - 40px)"
+                loading="eager"
+                fetchPriority="high"
+              />
             </NView>
             <NView tag="div" className="home-hero-code relative [max-width:26rem] min-w-0 [margin:-2.25rem_0.65rem_0] [&_.site-code-block]:[box-shadow:0_18px_42px_rgb(38_12_63_/_0.25)] [&_.site-code-scroll_pre]:min-w-0 [&_.site-code-scroll_pre]:[padding-block:0.75rem_0.85rem] [&_.site-code-scroll_pre]:whitespace-pre-wrap [&_.site-code-scroll_pre]:[overflow-wrap:anywhere] [&_.site-code-scroll_pre]:[font-size:clamp(0.63rem,_0.82vw,_0.74rem)] [&_.site-code-scroll_pre]:[line-height:1.5] min-[900px]:absolute min-[900px]:[inset:auto_auto_1rem_1rem] min-[900px]:[width:min(74%,_28.5rem)] min-[900px]:m-0">
               <Code code={scene.code} filename="Scene.tsx" tone="ink" />

@@ -21,6 +21,21 @@ test('bridge rejects unsupported buffers, invalid capacities and unknown or disp
   expect(() => incomplete.generateBuiltinMeshes()).toThrow('missing engine_generate_builtin_meshes');
 });
 
+test('camera bridge rejects invalid matrix buffers before replacing the view', () => {
+  const world = engine.createWorld(1);
+  try {
+    const matrix = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    engine.setView(world, matrix.buffer, 200, 100);
+    expect(() => engine.setView(world, new ArrayBuffer(63), 200, 100)).toThrow(RangeError);
+    expect(() => engine.setView(world, new ArrayBuffer(65), 200, 100)).toThrow(RangeError);
+    const scratch = new Float32Array(engine.getScratch(world));
+    expect(engine.toScreen(world, 0, 0, 0)).toBe(true);
+    expect([...scratch.subarray(0, 2)]).toEqual([100, 50]);
+  } finally {
+    engine.destroyWorld(world);
+  }
+});
+
 test('geometry boundary checks reject invalid contours and outputs without corrupting later operations', () => {
   for (const counts of [[-1], [0.5], [NaN], [2]])
     expect(() => engine.pathExtrude(new Float32Array(2).buffer, counts, 0.1, true)).toThrow('contour counts');

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/helpers/SiteLink';
 import { NImage, NText, NView } from 'nayan-ui/components';
 import { ArrowUpRight, BookOpen, Code2, Link2, Map } from '@/design/Icons';
 import { SectionDivider } from '@/design/Primitives';
