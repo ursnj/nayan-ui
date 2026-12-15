@@ -156,37 +156,42 @@ function ComponentSurface({
           return response.json();
         })
       : undefined;
-    void Promise.all([prepareEngine(), rules])
-      .then(([, rules]) => {
-        if (!alive) return;
-        owned = new ComponentDocument();
-        if (rules) {
-          owned.request({ action: 'stylesheet', stylesheet: rules });
-          if (!current.current.entrancesReady || current.current.settleInitialEntrances) {
-            owned.dispatch({
-              action: 'environment',
-              entrancesReady: current.current.entrancesReady,
-              settleVisibleEntrances: current.current.settleInitialEntrances
-            });
-          }
+    const mount = (rules?: unknown) => {
+      if (!alive) return;
+      owned = new ComponentDocument();
+      if (rules) {
+        owned.request({ action: 'stylesheet', stylesheet: rules });
+        if (!current.current.entrancesReady || current.current.settleInitialEntrances) {
+          owned.dispatch({
+            action: 'environment',
+            entrancesReady: current.current.entrancesReady,
+            settleVisibleEntrances: current.current.settleInitialEntrances
+          });
         }
-        renderer.current = createComponentRenderer(
-          (nodes) => {
-            if (alive) {
-              try {
-                owned!.setTree(nodes);
-              } catch (error) {
-                fail(error);
-              }
+      }
+      renderer.current = createComponentRenderer(
+        (nodes) => {
+          if (alive) {
+            try {
+              owned!.setTree(nodes);
+            } catch (error) {
+              fail(error);
             }
-          },
-          fail,
-          owned
-        );
-        renderer.current.render(current.current.children);
-        setDocument(owned);
-      })
-      .catch(fail);
+          }
+        },
+        fail,
+        owned
+      );
+      renderer.current.render(current.current.children);
+      setDocument(owned);
+    };
+    try {
+      const pending = prepareEngine();
+      if (pending || rules) void Promise.all([pending, rules]).then(([, loaded]) => mount(loaded)).catch(fail);
+      else mount();
+    } catch (error) {
+      fail(error);
+    }
     return () => {
       alive = false;
       clearTimeout(readyTimer.current);

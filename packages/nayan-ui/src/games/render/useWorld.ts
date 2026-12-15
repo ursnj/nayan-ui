@@ -1,6 +1,6 @@
 import { type DependencyList, useEffect, useRef, useState } from 'react';
 import { isEngineAvailable, World } from '../world/World';
-import { warmUpEngine } from './meshes';
+import { warmUpEngineIfNeeded } from './meshes';
 
 /** What `useWorld`'s setup may return: a cleanup, run just before the world is disposed. */
 export type WorldSetup = (world: World) => void | (() => void);
@@ -8,7 +8,7 @@ export type WorldSetup = (world: World) => void | (() => void);
 /**
  * A `World` owned by a component: the engine is warmed up (needed on the web, cheap on mobile), the
  * world is created with `capacity` entity slots and handed to `setup` to fill, and it is disposed on
- * unmount. A change in `deps` replaces it with a fresh one. Returns null until it's ready (one frame),
+ * unmount. A change in `deps` replaces it with a fresh one. Returns null until it's ready,
  * and while the engine is unavailable (Expo Go) or failed to start (`onError`, console by default).
  *
  * ```tsx
@@ -37,7 +37,7 @@ export function useWorld(capacity: number, setup?: WorldSetup, deps: DependencyL
       report(new Error('the native engine is not linked into this build (a development build is needed, not Expo Go)'));
       return;
     }
-    warmUpEngine().then(() => {
+    const createWorld = () => {
       if (!active) return;
       try {
         created = new World(capacity);
@@ -48,7 +48,14 @@ export function useWorld(capacity: number, setup?: WorldSetup, deps: DependencyL
         created = null;
         report(error);
       }
-    }, report);
+    };
+    try {
+      const pending = warmUpEngineIfNeeded();
+      if (pending) void pending.then(createWorld, report);
+      else createWorld();
+    } catch (error) {
+      report(error);
+    }
     return () => {
       active = false;
       setWorld(null);

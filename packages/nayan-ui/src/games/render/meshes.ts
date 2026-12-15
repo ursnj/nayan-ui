@@ -116,6 +116,11 @@ export function uploadBuiltInMeshes() {
  * Repeat calls reuse initialization and mesh registration.
  */
 export function warmUpEngine(): Promise<void> {
+  return warmUpEngineIfNeeded() ?? Promise.resolve();
+}
+
+/** Internal callers can start synchronously on native without changing the public Promise contract. */
+export function warmUpEngineIfNeeded(): Promise<void> | undefined {
   const pending = prepareEngine();
   const warm = () => {
     const native = NativeEngine;
@@ -126,7 +131,7 @@ export function warmUpEngine(): Promise<void> {
   };
   if (pending) return pending.then(warm);
   warm();
-  return Promise.resolve();
+  return undefined;
 }
 
 /** What to draw for a mesh id, or undefined ("none", or unknown). Built-in shapes use native geometry. */

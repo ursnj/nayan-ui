@@ -38,13 +38,10 @@ export function Surface({ surfaceId, style, onSize, onError, touch, onPrimaryAct
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(parent.current!);
-    void attachCanvas(surfaceId, canvas.current!)
-      .then(() => {
-        if (!alive) detachCanvas(surfaceId);
-      })
-      .catch((error) => {
-        if (alive) live.current.onError(error instanceof Error ? error : new Error(String(error)));
-      });
+    const attachment = new AbortController();
+    void attachCanvas(surfaceId, canvas.current!, attachment.signal).catch((error) => {
+      if (alive) live.current.onError(error instanceof Error ? error : new Error(String(error)));
+    });
     const cancel = () => live.current.touch?.cancel();
     const primary = (event: Event) => {
       if (live.current.onPrimaryAction) {
@@ -61,6 +58,7 @@ export function Surface({ surfaceId, style, onSize, onError, touch, onPrimaryAct
     document.addEventListener('visibilitychange', visibility);
     return () => {
       alive = false;
+      attachment.abort();
       observer.disconnect();
       cancel();
       element.removeEventListener(PRIMARY_INPUT_EVENT, primary);

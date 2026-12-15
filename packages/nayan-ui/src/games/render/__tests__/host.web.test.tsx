@@ -6,7 +6,7 @@ const dom = installDom();
 const { createRoot } = await import('react-dom/client');
 let settle: { resolve: () => void; reject: (error: unknown) => void };
 const attach = mock(
-  (_id: number, _canvas: HTMLCanvasElement) =>
+  (_id: number, _canvas: HTMLCanvasElement, _signal: AbortSignal) =>
     new Promise<void>((resolve, reject) => {
       settle = { resolve, reject };
     })
@@ -93,16 +93,17 @@ test('surface measures initially and on resize using latest callbacks without re
   expect(detach).not.toHaveBeenCalled();
 });
 
-test('late GPU attachment after unmount detaches and late errors stay silent', async () => {
+test('unmount cancels GPU attachment and suppresses late errors', async () => {
   await render();
   const first = settle;
   await act(async () => root!.unmount());
   root = undefined;
   expect(detach).toHaveBeenCalledWith(1);
+  expect(attach.mock.calls[0]![2].aborted).toBe(true);
   expect(disconnect).toHaveBeenCalledTimes(1);
   first.resolve();
   await Promise.resolve();
-  expect(detach).toHaveBeenCalledTimes(2);
+  expect(detach).toHaveBeenCalledTimes(1);
   await render(2);
   const second = settle;
   await act(async () => root!.unmount());
