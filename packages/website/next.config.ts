@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
   // cache and 231 MB without it, with no slower pages, which matters in a 512 MB container.
   cacheMaxMemorySize: 0,
   images: {
-    unoptimized: true
+    localPatterns: [
+      { pathname: '/home/engine-shapes.webp', search: '' },
+      { pathname: '/logo.webp', search: '' }
+    ]
   },
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
   turbopack: {

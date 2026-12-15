@@ -63,7 +63,7 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <NTheme surface={false} theme={theme} themes={siteThemes} onThemeChange={changeTheme}>
+    <NTheme surface={false} safeArea={false} theme={theme} themes={siteThemes} onThemeChange={changeTheme}>
       {ready && <SiteAppearance />}
       <NPlatformView>{children}</NPlatformView>
     </NTheme>

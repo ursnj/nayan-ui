@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { NImage, NPress, NText, NView } from "nayan-ui/components";
+import { NPress, NText, NView } from "nayan-ui/components";
 import { AlignJustify, Github, MoonStar, Package, Sun, X } from "@/design/Icons";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, usePathname } from "next/navigation";
 import { CONTAINER } from "@/design/system";
 import { REPO_URL } from "@/services/seo";
@@ -116,7 +117,7 @@ const Header = ({ moduleSlugs }: { moduleSlugs: readonly string[] }) => {
 
         <NView tag="div" className="site-header-row [height:calc(var(--site-header-height)_-_1px)] flex items-center justify-between gap-3 lg:gap-6">
           <Link href="/" aria-label="Nayan UI home" className="flex shrink-0 items-center gap-2.5">
-            <NImage src="/logo.webp" priority alt="" width={32} height={32} className="h-8 w-8 object-contain" />
+            <Image src="/logo.webp" loading="eager" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
             <NText tag="span" className="whitespace-nowrap text-lg font-bold tracking-[-0.045em] text-foreground">
               Nayan UI
             </NText>

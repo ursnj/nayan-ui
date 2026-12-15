@@ -825,11 +825,11 @@ const DevtoolsMain = () => {
           <NView tag="div" className="grid min-w-0 gap-5 lg:grid-cols-2">
             <NView tag="div" className="min-w-0 space-y-4">
               <NView tag="div">
-                <NText tag="h4" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Install</NText>
+                <NText tag="h3" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Install</NText>
                 <Code code={pkg.install} language="bash" filename="terminal" />
               </NView>
               <NView tag="div">
-                <NText tag="h4" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Commands</NText>
+                <NText tag="h3" className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Commands</NText>
                 <Code code={pkg.commands} language="bash" filename="terminal" />
               </NView>
             </NView>
