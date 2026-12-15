@@ -7,9 +7,18 @@
 #import <UIKit/UIKit.h>
 
 #include <engine_core.h>
+#include <deque>
 
 namespace facebook::react {
 void deliverFrame(int surface, double timeMs); // NayanEngineModule.cpp
+}
+
+namespace {
+struct ComponentTouch {
+  int32_t phase;
+  CGPoint point;
+  bool dragMove;
+};
 }
 
 @interface NayanEngineSurfaceView : UIView <UIGestureRecognizerDelegate>
@@ -29,6 +38,10 @@ void deliverFrame(int surface, double timeMs); // NayanEngineModule.cpp
   UIPanGestureRecognizer *_drawingPan;
   CFTimeInterval _lastDrawingEvent;
   BOOL _uiDrawing;
+  std::deque<ComponentTouch> _componentTouches;
+  CGPoint _componentTouchOrigin;
+  BOOL _componentDragging;
+  BOOL _componentFrameHasPendingInput;
 }
 
 + (Class)layerClass
@@ -129,14 +142,19 @@ void deliverFrame(int surface, double timeMs); // NayanEngineModule.cpp
 }
 - (void)setDrawingMode:(NSInteger)value {
   const BOOL ui = value == 3;
+  const NSInteger mode = ui ? 0 : value;
+  if (_uiDrawing != ui || _drawingMode != mode) {
+    if (_uiDrawing) [self cancelComponentInput];
+    else if (_drawingTouch != nil) {
+      engine_drawing_touch((int32_t)_drawingId, 3, 0, 0, 1);
+      _drawingTouch = nil;
+    }
+  }
   _uiDrawing = ui;
   self.opaque = !ui;
   self.layer.opaque = !ui;
-  if (ui) value = 0;
-  if (_drawingTouch != nil) engine_drawing_touch((int32_t)_drawingId, 3, 0, 0, 1);
-  _drawingTouch = nil;
-  _drawingMode = value;
-  _drawingPan.minimumNumberOfTouches = value == 0 ? 2 : 1;
+  _drawingMode = mode;
+  _drawingPan.minimumNumberOfTouches = mode == 0 ? 2 : 1;
 }
 - (void)setDrawingBackground:(NSInteger)value {
   _drawingBackground = value;
@@ -170,22 +188,69 @@ void deliverFrame(int surface, double timeMs); // NayanEngineModule.cpp
 - (void)stopDrawingClock {
   [_drawingClock invalidate];
   _drawingClock = nil;
-  if (_drawingTouch != nil) {
+  if (_uiDrawing) [self cancelComponentInput];
+  else if (_drawingTouch != nil) {
     CGPoint point = [_drawingTouch locationInView:self];
     engine_drawing_touch((int32_t)_drawingId, 2, point.x, point.y, 1);
     _drawingTouch = nil;
   }
 }
+- (void)cancelComponentInput {
+  if (_drawingId >= 0 && (_drawingTouch != nil || _componentFrameHasPendingInput || !_componentTouches.empty())) {
+    engine_drawing_touch((int32_t)_drawingId, 3, 0, 0, 1);
+  }
+  _drawingTouch = nil;
+  _componentTouches.clear();
+  _componentFrameHasPendingInput = NO;
+}
+- (void)queueComponentTouch:(int32_t)phase point:(CGPoint)point {
+  if (phase == 0) {
+    _componentTouchOrigin = point;
+    _componentDragging = NO;
+  } else if (phase == 1) {
+    const CGFloat dx = point.x - _componentTouchOrigin.x;
+    const CGFloat dy = point.y - _componentTouchOrigin.y;
+    constexpr CGFloat dragSlop = 8;
+    _componentDragging |= dx * dx + dy * dy >= dragSlop * dragSlop;
+    if (!_componentTouches.empty() && _componentTouches.back().phase == 1) _componentTouches.pop_back();
+  }
+  _componentTouches.push_back({phase, point, phase == 1 && _componentDragging});
+}
+- (BOOL)applyComponentTouches {
+  if (_componentTouches.empty()) return NO;
+  bool began = false, moved = false;
+  while (!_componentTouches.empty()) {
+    const ComponentTouch touch = _componentTouches.front();
+    // egui calculates movement across layout passes and ignores a drag released in the same pass.
+    if ((began && touch.dragMove) || (moved && touch.phase == 2)) break;
+    _componentTouches.pop_front();
+    engine_drawing_touch((int32_t)_drawingId, touch.phase, touch.point.x, touch.point.y, 1);
+    if (touch.phase == 1) moved |= touch.dragMove;
+    else {
+      began = touch.phase == 0;
+      moved = false;
+    }
+  }
+  return YES;
+}
 - (void)presentDrawing {
   if (_uiDrawing) {
     // React Native can keep inactive screens attached and hide an ancestor.
     for (UIView *view = self; view != nil; view = view.superview) {
-      if (view.hidden) return;
+      if (view.hidden) {
+        [self cancelComponentInput];
+        return;
+      }
     }
+    if (!_componentFrameHasPendingInput) _componentFrameHasPendingInput = [self applyComponentTouches];
   }
-  engine_drawing_present((int32_t)_drawingId, (int32_t)_surfaceId, self.bounds.size.width, self.bounds.size.height, (uint32_t)_drawingBackground);
+  const int32_t presented = engine_drawing_present((int32_t)_drawingId, (int32_t)_surfaceId, self.bounds.size.width, self.bounds.size.height, (uint32_t)_drawingBackground);
+  if (_uiDrawing) {
+    if (presented != 1) return;
+    _componentFrameHasPendingInput = NO;
+  }
   CFTimeInterval now = CACurrentMediaTime();
-  if (_onDrawingChange != nil && now - _lastDrawingEvent >= (_uiDrawing ? 1.0 / 120.0 : 0.1)) {
+  if (_onDrawingChange != nil && (_uiDrawing || now - _lastDrawingEvent >= 0.1)) {
     _lastDrawingEvent = now;
     char *event = engine_drawing_take_event((int32_t)_drawingId);
     if (event != nullptr) {
@@ -212,6 +277,10 @@ void deliverFrame(int surface, double timeMs); // NayanEngineModule.cpp
 }
 - (void)sampleDrawing:(UITouch *)touch phase:(int32_t)phase {
   CGPoint point = [touch locationInView:self];
+  if (_uiDrawing) {
+    [self queueComponentTouch:phase point:point];
+    return;
+  }
   CGFloat pressure = touch.type == UITouchTypePencil && touch.maximumPossibleForce > 0 ? touch.force / touch.maximumPossibleForce : 1;
   engine_drawing_touch((int32_t)_drawingId, phase, point.x, point.y, pressure);
 }
@@ -228,6 +297,10 @@ void deliverFrame(int surface, double timeMs); // NayanEngineModule.cpp
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
   if (_drawingId < 0) { [super touchesMoved:touches withEvent:event]; return; }
   if (_drawingTouch == nil || ![touches containsObject:_drawingTouch]) return;
+  if (_uiDrawing) {
+    [self sampleDrawing:_drawingTouch phase:1];
+    return;
+  }
   NSArray<UITouch *> *samples = [event coalescedTouchesForTouch:_drawingTouch];
   if (samples.count == 0) [self sampleDrawing:_drawingTouch phase:1];
   else for (UITouch *sample in samples) [self sampleDrawing:sample phase:1];
@@ -238,7 +311,12 @@ void deliverFrame(int surface, double timeMs); // NayanEngineModule.cpp
 }
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
   if (_drawingId < 0) { [super touchesCancelled:touches withEvent:event]; return; }
-  if (_drawingTouch != nil && [touches containsObject:_drawingTouch]) { engine_drawing_touch((int32_t)_drawingId, 3, 0, 0, 1); _drawingTouch = nil; }
+  if (_drawingTouch == nil || ![touches containsObject:_drawingTouch]) return;
+  if (_uiDrawing) [self cancelComponentInput];
+  else {
+    engine_drawing_touch((int32_t)_drawingId, 3, 0, 0, 1);
+    _drawingTouch = nil;
+  }
 }
 
 @end

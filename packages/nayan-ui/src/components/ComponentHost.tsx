@@ -374,7 +374,7 @@ const NativeTextField = memo(
     style: ViewStyle;
     blocked: boolean;
     bind: ReturnType<typeof useKeyboardFields>['bind'];
-    onFocus: (id: string) => void;
+    onFocus: ReturnType<typeof useKeyboardFields>['focus'];
     onBlur: (id: string) => void;
     onSubmit: () => boolean;
     last: boolean;
@@ -456,7 +456,7 @@ const NativeTextField = memo(
               : undefined
           }
           onFocus={() => {
-            if (!blocked && !node.disabled && !node.readOnly) onFocus(node.id);
+            if (!blocked && !node.disabled && !node.readOnly) onFocus(node);
           }}
           onBlur={() => {
             if (!node.disabled && !node.readOnly) onBlur(node.id);

@@ -561,7 +561,7 @@ function BrowserTextField({
         onFocus={() => {
           // A browser editor already in focus should stay in place. Explicit field navigation
           // still uses focusInput to reveal fields farther down the engine document.
-          if (!blocked && !node.disabled && !node.readOnly) fields.focus(node.id, false);
+          if (!blocked && !node.disabled && !node.readOnly) fields.focus(node, false);
         }}
         onBlur={() => {
           if (!node.disabled && !node.readOnly) fields.blur(node.id);

@@ -7,8 +7,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Iterator;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
 /** Reads Metro release resources without a temporary file or an Expo module. */
 public final class EngineAssets {
@@ -68,6 +72,48 @@ public final class EngineAssets {
       return input;
     }
     throw new IOException("Unsupported local asset URI: " + scheme);
+  }
+
+  /** Called by the Rust image worker, with encoded bytes returned directly to its decoder. */
+  public static byte[] readImage(String json) throws Exception {
+    JSONObject source = new JSONObject(json);
+    String uri = source.getString("uri");
+    String scheme = Uri.parse(uri).getScheme();
+    if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+      try (InputStream input = open(uri)) { return readImageBytes(input); }
+    }
+    HttpURLConnection connection = (HttpURLConnection) new URL(uri).openConnection();
+    try {
+      connection.setConnectTimeout(10000);
+      connection.setReadTimeout(10000);
+      connection.setUseCaches(false);
+      JSONObject headers = source.optJSONObject("headers");
+      if (headers != null) {
+        for (Iterator<String> names = headers.keys(); names.hasNext();) {
+          String name = names.next();
+          connection.setRequestProperty(name, headers.getString(name));
+        }
+      }
+      int status = connection.getResponseCode();
+      if (status < 200 || status >= 300) throw new IOException("Image request failed (HTTP " + status + ")");
+      if (connection.getContentLengthLong() > MAX_IMAGE_BYTES) throw new IOException("Image file exceeds 32 MiB");
+      try (InputStream input = connection.getInputStream()) { return readImageBytes(input); }
+    } finally {
+      connection.disconnect();
+    }
+  }
+
+  private static final int MAX_IMAGE_BYTES = 32 * 1024 * 1024;
+
+  private static byte[] readImageBytes(InputStream input) throws IOException {
+    ByteArrayOutputStream output = new ByteArrayOutputStream();
+    byte[] chunk = new byte[16384];
+    int count;
+    while ((count = input.read(chunk)) != -1) {
+      if (count > MAX_IMAGE_BYTES - output.size()) throw new IOException("Image file exceeds 32 MiB");
+      output.write(chunk, 0, count);
+    }
+    return output.toByteArray();
   }
 
   private static native void nativeCompleted(long token, byte[] bytes, String error);

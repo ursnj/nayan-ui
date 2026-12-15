@@ -77,6 +77,8 @@ struct Resource {
     policy: String,
     cache_key: String,
     started: bool,
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    loading_natively: bool,
     state: State,
     mask: Option<egui::TextureHandle>,
     target: Option<Target>,
@@ -167,6 +169,13 @@ pub(super) struct Request<'a> {
     source: &'a Value,
     cache_policy: &'a str,
     decode: Option<Target>,
+}
+#[cfg(any(target_os = "android", target_os = "ios", test))]
+pub(crate) struct NativeRequest {
+    pub request: u64,
+    pub source: Value,
+    pub policy: String,
+    pub decode: [u32; 3],
 }
 impl Target {
     fn layout(size: Vec2, density: f32, props: &Value) -> Self {
@@ -309,6 +318,8 @@ impl Images {
                     policy: policy.into(),
                     cache_key,
                     started: false,
+                    #[cfg(any(target_os = "android", target_os = "ios", test))]
+                    loading_natively: false,
                     state,
                     mask: None,
                     target,
@@ -467,6 +478,9 @@ impl Images {
     }
 
     pub(super) fn request_data(&self) -> Vec<Request<'_>> {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
+            return Vec::new();
+        }
         let mut requests: Vec<_> = self.active_requests().collect();
         requests.sort_unstable_by_key(|r| r.request);
         requests
@@ -478,6 +492,29 @@ impl Images {
                 decode: r.target,
             })
             .collect()
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    pub(super) fn next_native_request(&mut self) -> Option<NativeRequest> {
+        let resource = self
+            .resources
+            .values_mut()
+            .filter(|r| r.started && !r.loading_natively && matches!(r.state, State::Pending))
+            .min_by_key(|r| r.request)?;
+        let target = resource.target?;
+        resource.loading_natively = true;
+        Some(NativeRequest {
+            request: resource.request,
+            source: resource.source.clone(),
+            policy: resource.policy.clone(),
+            decode: [target.width, target.height, target.fit],
+        })
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    pub(super) fn native_request_is_pending(&self, request: u64) -> bool {
+        self.active_requests()
+            .any(|r| r.request == request && r.loading_natively)
     }
 
     pub fn complete(&mut self, request: u64, image: Option<Arc<Image>>, error: Option<&str>) {

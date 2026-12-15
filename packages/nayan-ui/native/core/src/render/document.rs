@@ -219,10 +219,63 @@ fn prepare_components(
 }
 
 #[cfg(feature = "components")]
-fn present_components(document: &Mutex<Document>, surface: i32, width: f32, height: f32) -> Result<bool, String> {
-    super::draw_component_frame(surface, width, height, |new_target, ratio| {
+fn present_components(document: &Arc<Mutex<Document>>, surface: i32, width: f32, height: f32) -> Result<bool, String> {
+    let presented = super::draw_component_frame(surface, width, height, |new_target, ratio| {
         prepare_components(document, width, height, ratio, new_target)
-    })
+    });
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    if matches!(presented, Ok(true)) {
+        start_component_images(document);
+    }
+    presented
+}
+
+#[cfg(all(feature = "components", any(target_os = "android", target_os = "ios")))]
+fn start_component_images(document: &Arc<Mutex<Document>>) {
+    use crate::components::image_native::{WorkerSlot, load};
+
+    while let Some(slot) = WorkerSlot::reserve() {
+        let Some(job) = document.try_lock().ok().and_then(|mut entry| match &mut *entry {
+            Document::Components(ui) => ui.next_native_image(),
+            #[cfg(feature = "drawing")]
+            Document::Drawing(_) => None,
+        }) else {
+            return;
+        };
+        let request = job.request;
+        let owner = Arc::downgrade(document);
+        let started = std::thread::Builder::new().name("Nayan UI image".into()).spawn(move || {
+            let _slot = slot;
+            let pending = owner.upgrade().is_some_and(|doc| {
+                doc.lock().is_ok_and(|entry| match &*entry {
+                    Document::Components(ui) => ui.native_image_is_pending(request),
+                    #[cfg(feature = "drawing")]
+                    Document::Drawing(_) => false,
+                })
+            });
+            if pending {
+                let result = load(&job);
+                if let Some(doc) = owner.upgrade() {
+                    finish_component_image(&doc, request, result);
+                }
+            }
+        });
+        if started.is_err() {
+            finish_component_image(document, request, Err("Could not start image loading".into()));
+            return;
+        }
+    }
+}
+
+#[cfg(all(feature = "components", any(target_os = "android", target_os = "ios")))]
+fn finish_component_image(document: &Mutex<Document>, request: u64, result: Result<crate::assets::texture::Image, String>) {
+    if let Ok(mut entry) = document.lock() {
+        match &mut *entry {
+            Document::Components(ui) => ui.native_image_complete(request, result),
+            #[cfg(feature = "drawing")]
+            Document::Drawing(_) => {}
+        }
+    }
 }
 
 pub(crate) fn present(id: i32, surface: i32, width: f32, height: f32, color: u32) -> Result<bool, String> {
