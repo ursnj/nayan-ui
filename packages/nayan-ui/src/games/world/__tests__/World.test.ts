@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from 'bun:test';
 import { createTestCore } from '../../../native/__tests__/core';
 import type { Font } from '../../assets/font';
+import { effects } from '../effects';
 import type { AnimateOptions, Entity, PickHit, RaycastHit } from '../types';
 
 const native = await createTestCore();
@@ -290,6 +291,24 @@ test('particles respect capacity and expire without removing permanent actors', 
   expect(world.count).toBe(1);
   expect(world.has(permanent)).toBe(true);
   expect(world.burst({ position: [0, 0, 0] })).toBe(4);
+});
+
+test('each particle preset spawns synchronously and releases its slots in Rust', () => {
+  const world = scene(13);
+  const permanent = world.spawn();
+  const position = [0, 2, 0] as const;
+  for (const preset of [effects.fire, effects.smoke, effects.steam, effects.bubbles, effects.snow, effects.fireworks, effects.magic, effects.heal]) {
+    expect(preset(world, { position, count: 30 })).toBe(12);
+    expect(world.count).toBe(13);
+    advance(world, 2);
+    expect(world.count).toBe(1);
+    expect(world.has(permanent)).toBe(true);
+  }
+  expect(effects.fire(world, { position, count: 10 })).toBe(10);
+  advance(world, 0.8);
+  expect(world.count).toBe(3);
+  advance(world, 0.8);
+  expect(world.count).toBe(1);
 });
 
 test('failed text creation releases root and glyphs; text updates remain owned by the root', () => {

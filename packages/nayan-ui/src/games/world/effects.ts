@@ -34,6 +34,21 @@ export type EffectOptions = {
   flash?: boolean;
 };
 
+/** Options for particle presets. Only the spawn position is required. */
+export type ParticleEffectOptions = Pick<EffectOptions, 'position'> & Partial<Omit<EffectOptions, 'position' | 'flash'>>;
+
+/** A flame burst with embers and optional smoke. */
+export type FireOptions = ParticleEffectOptions & {
+  /** Smoke color (alpha controls opacity), or false to skip smoke. */
+  smoke?: ColorInput | false;
+};
+
+/** Confetti with an optional flash. */
+export type ConfettiOptions = ParticleEffectOptions & Pick<EffectOptions, 'flash'>;
+
+/** A fiery blast with optional debris and a configurable smoke color. */
+export type ExplosionOptions = ParticleEffectOptions & Pick<EffectOptions, 'flash'> & { debris?: readonly ColorInput[]; smoke?: ColorInput };
+
 /** A soft cloud of puffs that swell and fade: landing dust, kicked-up sand, sawdust, steam, muzzle smoke. */
 export type DustOptions = {
   position: Vec3;
@@ -149,7 +164,7 @@ function flash(world: World, o: FlashOptions): number {
 }
 
 /** A glow that swells and fades at the source, in the effect's own hue. */
-function glowFlash(world: World, e: EffectOptions, colors: Rgba[], size: number) {
+function glowFlash(world: World, e: Pick<EffectOptions, 'position'>, colors: Rgba[], size: number) {
   flash(world, { position: e.position, color: hot(mean(colors), 2, 0.85), size });
 }
 
@@ -171,26 +186,29 @@ function dust(world: World, o: DustOptions): number {
   });
 }
 
+const CONFETTI = ['#ff5c7c', '#ffcf44', '#43d9bb', '#806dff'];
+
 /** Celebration confetti: tumbling paper in two layers, a few glinting sparkles, and a pop of light. */
-function confetti(world: World, e: EffectOptions) {
-  const colors = list(e.colors);
+function confetti(world: World, e: ConfettiOptions) {
+  const { size = 0.12, speed = 6, count = 32, lifetime = 1.2 } = e;
+  const colors = list(e.colors ?? CONFETTI);
   const g = (e.gravity ?? 0) * 0.65; // paper drifts down rather than dropping
   const base = { ...aim(e), mesh: 'cube' as const, gravity: g, color: colors, endSize: 0.3 };
-  world.burst({ ...base, count: part(e.count, 0.55), size: e.size, speed: e.speed, lifetime: e.lifetime * 1.15 });
-  world.burst({ ...base, count: part(e.count, 0.3), size: e.size * 0.7, speed: e.speed * 0.5, lifetime: e.lifetime });
+  world.burst({ ...base, count: part(count, 0.55), size, speed, lifetime: lifetime * 1.15 });
+  world.burst({ ...base, count: part(count, 0.3), size: size * 0.7, speed: speed * 0.5, lifetime });
   const glint = colors.slice(0, 4).map((c) => hot(pale(c, 0.5, 1), 2.4));
   world.burst({
     ...aim(e),
-    count: part(e.count, 0.15),
+    count: part(count, 0.15),
     mesh: 'flame',
-    size: e.size * 1.1,
-    speed: e.speed * 0.8,
-    lifetime: e.lifetime * 0.8,
+    size: size * 1.1,
+    speed: speed * 0.8,
+    lifetime: lifetime * 0.8,
     gravity: g * 0.5,
     color: glint,
     endSize: 0
   });
-  if (e.flash !== false) glowFlash(world, e, [[1, 0.95, 0.8, 1]], e.size * 7);
+  if (e.flash !== false) glowFlash(world, e, [[1, 0.95, 0.8, 1]], size * 7);
 }
 
 /** Glitter for a reward: solid bright beads (seen on any background) with additive glints around them. */
@@ -289,62 +307,239 @@ const EMBERS: readonly Color[] = [
   [2.6, 1.3, 0.3, 1]
 ];
 
+const SMOKE: Color = [0.28, 0.25, 0.24, 0.6];
+
+type ParticleDefaults = Omit<BurstOptions, 'position'> & Required<Pick<BurstOptions, 'color' | 'count' | 'lifetime'>>;
+
+function particleBurst(world: World, options: ParticleEffectOptions, defaults: ParticleDefaults): number {
+  const {
+    position,
+    colors = defaults.color,
+    count = defaults.count,
+    lifetime = defaults.lifetime,
+    size = defaults.size,
+    speed = defaults.speed,
+    gravity = defaults.gravity,
+    direction = defaults.direction,
+    spread = defaults.spread
+  } = options;
+  const nativeLifetime = Math.fround(lifetime);
+  if (count < 1 || !Number.isFinite(count) || !(nativeLifetime > 0) || !Number.isFinite(nativeLifetime)) return 0;
+  const palette = list(colors).slice(0, 4);
+  if (palette.length === 0) return 0;
+  return world.burst({
+    position,
+    count,
+    lifetime,
+    size,
+    speed,
+    gravity,
+    direction,
+    spread,
+    mesh: defaults.mesh,
+    endSize: defaults.endSize,
+    color: palette,
+    endColor: fade(mean(palette))
+  });
+}
+
+function smoke(world: World, e: ParticleEffectOptions): number {
+  return particleBurst(world, e, {
+    mesh: 'puff',
+    color: SMOKE,
+    count: 8,
+    size: 0.32,
+    speed: 0.8,
+    lifetime: 1.3,
+    gravity: 0.35,
+    spread: 0.55,
+    endSize: 3
+  });
+}
+
+function steam(world: World, e: ParticleEffectOptions): number {
+  return particleBurst(world, e, {
+    mesh: 'puff',
+    color: [0.84, 0.93, 1, 0.48],
+    count: 12,
+    size: 0.19,
+    speed: 1.8,
+    lifetime: 0.9,
+    gravity: 0.65,
+    spread: 0.27,
+    endSize: 3.6
+  });
+}
+
+function bubbles(world: World, e: ParticleEffectOptions): number {
+  return particleBurst(world, e, {
+    mesh: 'sphere',
+    color: [0.53, 0.86, 1, 0.36],
+    count: 12,
+    size: 0.13,
+    speed: 0.85,
+    lifetime: 1.6,
+    gravity: 0.45,
+    spread: 0.65,
+    endSize: 1.35
+  });
+}
+
+function snow(world: World, e: ParticleEffectOptions): number {
+  return particleBurst(world, e, {
+    mesh: 'sphere',
+    color: [1.12, 1.2, 1.3, 0.95],
+    count: 24,
+    size: 0.045,
+    speed: 0.8,
+    lifetime: 1.9,
+    direction: [0, -1, 0],
+    gravity: -0.5,
+    spread: 1.15,
+    endSize: 0.65
+  });
+}
+
+function fireworks(world: World, e: ParticleEffectOptions): number {
+  return particleBurst(world, e, {
+    mesh: 'flame',
+    color: [
+      [2.6, 0.5, 1.5],
+      [0.45, 2.2, 2.6],
+      [2.6, 2, 0.4],
+      [1.6, 0.8, 2.6]
+    ],
+    count: 48,
+    size: 0.14,
+    speed: 6.4,
+    lifetime: 1.1,
+    gravity: -4,
+    endSize: 0
+  });
+}
+
+function magic(world: World, e: ParticleEffectOptions): number {
+  return particleBurst(world, e, {
+    mesh: 'flame',
+    color: [
+      [0.9, 0.5, 2.6, 0.95],
+      [1.9, 0.7, 2.6, 0.85],
+      [0.35, 1.9, 2.6, 0.8]
+    ],
+    count: 24,
+    size: 0.22,
+    speed: 2.6,
+    lifetime: 0.75,
+    gravity: 0.4,
+    spread: Math.PI * 0.7,
+    endSize: 1.8
+  });
+}
+
+function heal(world: World, e: ParticleEffectOptions): number {
+  return particleBurst(world, e, {
+    mesh: 'sphere',
+    color: [
+      [0.35, 2.2, 0.75],
+      [0.95, 2.1, 0.9],
+      [0.55, 1.8, 1.4]
+    ],
+    count: 16,
+    size: 0.075,
+    speed: 1.4,
+    lifetime: 0.95,
+    gravity: 0.75,
+    spread: 0.6,
+    endSize: 0.2
+  });
+}
+
+function fire(world: World, e: FireOptions): number {
+  const { count = 20, size = 0.35, speed = 2, lifetime = 0.55, smoke: smokeColor = SMOKE } = e;
+  if (count < 1 || !Number.isFinite(count)) return 0;
+  const embers = Math.floor(count * 0.2);
+  const puffs = smokeColor === false ? 0 : Math.floor(count * 0.2);
+  const puffColor = puffs > 0 && smokeColor !== false ? resolveColor(smokeColor) : SMOKE;
+  const base = { position: e.position, colors: e.colors, direction: e.direction, spread: e.spread, gravity: e.gravity };
+  let spawned = particleBurst(world, base, {
+    mesh: 'flame',
+    color: FIRE,
+    count: count - embers - puffs,
+    size,
+    speed,
+    lifetime,
+    gravity: 1.4,
+    spread: 0.44,
+    endSize: 0.15
+  });
+  spawned += particleBurst(world, base, {
+    mesh: 'flame',
+    color: EMBERS,
+    count: embers,
+    size: size * 0.26,
+    speed: speed * 1.6,
+    lifetime: lifetime * 1.3,
+    gravity: 0.6,
+    spread: 0.6,
+    endSize: 0
+  });
+  return spawned + smoke(world, { ...base, colors: puffColor, count: puffs, size: size * 0.8, speed: speed * 0.55, lifetime: lifetime * 2.6 });
+}
+
 /**
  * A fiery blast: a white-hot flash, a fireball that cools into smoke, embers thrown out and, given
  * `debris` colors, chunks of whatever blew up. `size` is the fireball's puff size; `colors` its fire.
  * The fire and smoke swell every way; `direction`, `spread` and `gravity` aim the embers and debris.
  */
-function explosion(
-  world: World,
-  e: Omit<EffectOptions, 'colors'> & { colors?: EffectOptions['colors']; debris?: readonly ColorInput[]; smoke?: ColorInput }
-) {
+function explosion(world: World, e: ExplosionOptions) {
+  const { size = 0.55, speed = 5, count = 24, lifetime = 0.7 } = e;
   const fire = list(e.colors ?? FIRE);
-  const smoke = rgba(e.smoke ?? [0.28, 0.25, 0.24, 0.6]);
+  const smoke = rgba(e.smoke ?? SMOKE);
   const g = e.gravity ?? 0;
   const around = { position: e.position, spread: Math.PI, gravity: 0 };
   if (e.flash !== false) {
-    flash(world, { position: e.position, color: [3, 2.7, 2.1, 1], size: e.size * 1.6, lifetime: 0.2, endSize: 2, endColor: [2.4, 0.9, 0.2, 0] });
+    flash(world, { position: e.position, color: [3, 2.7, 2.1, 1], size: size * 1.6, lifetime: 0.2, endSize: 2, endColor: [2.4, 0.9, 0.2, 0] });
   }
   world.burst({
     ...around,
-    count: part(e.count, 0.5),
+    count: part(count, 0.5),
     mesh: 'puff',
-    size: e.size,
-    speed: e.speed,
-    lifetime: e.lifetime,
+    size,
+    speed,
+    lifetime,
     color: fire,
     endSize: 2.2,
     endColor: [smoke[0], smoke[1], smoke[2], 0]
   });
   world.burst({
     ...around,
-    count: part(e.count, 0.2),
+    count: part(count, 0.2),
     mesh: 'flame',
-    size: e.size * 0.8,
-    speed: e.speed * 0.5,
-    lifetime: e.lifetime * 0.6,
+    size: size * 0.8,
+    speed: speed * 0.5,
+    lifetime: lifetime * 0.6,
     color: fire,
     endSize: 1.8,
     endColor: [2, 0.5, 0.1, 0]
   });
   world.burst({
     ...around,
-    count: part(e.count, 0.25),
+    count: part(count, 0.25),
     mesh: 'puff',
-    size: e.size * 0.9,
-    speed: e.speed * 0.6,
-    lifetime: e.lifetime * 1.7,
+    size: size * 0.9,
+    speed: speed * 0.6,
+    lifetime: lifetime * 1.7,
     color: smoke,
     endSize: 2.8,
     endColor: fade(smoke)
   });
   world.burst({
     ...aim(e),
-    count: part(e.count, 0.4),
+    count: part(count, 0.4),
     mesh: 'flame',
-    size: e.size * 0.12,
-    speed: e.speed * 2.4,
-    lifetime: e.lifetime * 0.9,
+    size: size * 0.12,
+    speed: speed * 2.4,
+    lifetime: lifetime * 0.9,
     gravity: g,
     color: EMBERS,
     endSize: 0
@@ -352,11 +547,11 @@ function explosion(
   if (e.debris) {
     world.burst({
       ...aim(e),
-      count: part(e.count, 0.5),
+      count: part(count, 0.5),
       mesh: 'cube',
-      size: e.size * 0.16,
-      speed: e.speed * 1.8,
-      lifetime: e.lifetime * 1.2,
+      size: size * 0.16,
+      speed: speed * 1.8,
+      lifetime: lifetime * 1.2,
       gravity: g,
       color: e.debris,
       endSize: 0.3
@@ -391,7 +586,9 @@ function pop(world: World, entity: Entity, o: PopOptions): Promise<void> {
  * Ready-made effects. Each is one call; particles then live, fall, shrink and recolor in Rust.
  *
  * ```ts
- * effects.confetti(world, { position, colors: [RED, GOLD], size: 0.12, speed: 6, count: 40, lifetime: 1.2, gravity: -6 });
+ * effects.confetti(world, { position, gravity: -6 });
+ * effects.explosion(world, { position });
+ * effects.fire(world, { position, smoke: false });
  * effects.dust(world, { position: feet, color: [0.8, 0.75, 0.65, 0.6], size: 0.3, speed: 1.5, count: 6, lifetime: 0.5 });
  * effects.flash(world, { position: hit, color: effects.hot(ORANGE), size: 0.8 });
  * await effects.pop(world, candy, { scale: 1, color: RED });
@@ -411,6 +608,22 @@ export const effects = {
   sparks,
   /** Fiery blast: flash, fireball cooling to smoke, embers and optional debris. */
   explosion,
+  /** A short flame burst with hot embers and optional rising smoke. Returns the spawned count. */
+  fire,
+  /** Rising puffs that grow and thin out. Returns the spawned count. */
+  smoke,
+  /** A narrow jet of fast, pale vapor. Returns the spawned count. */
+  steam,
+  /** Translucent spheres that float and fade. Returns the spawned count. */
+  bubbles,
+  /** A short flurry of drifting flakes. Returns the spawned count. */
+  snow,
+  /** An aerial burst of multicolored stars. Returns the spawned count. */
+  fireworks,
+  /** A spreading burst of luminous motes for spells and teleports. Returns the spawned count. */
+  magic,
+  /** Rising green motes for healing or buffs. Returns the spawned count. */
+  heal,
   /** Soft swelling puffs: dust, sand, sawdust, steam, smoke. */
   dust,
   /** One swelling glow: hits, strikes, muzzle flashes. */

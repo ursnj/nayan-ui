@@ -4,7 +4,17 @@
 export { World, isEngineAvailable } from './world/World';
 export { quat, type MutableQuat } from './world/quat';
 export { toColor, type ColorInput } from './world/color';
-export { effects, type DustOptions, type EffectOptions, type FlashOptions, type PopOptions } from './world/effects';
+export {
+  effects,
+  type ConfettiOptions,
+  type DustOptions,
+  type EffectOptions,
+  type ExplosionOptions,
+  type FireOptions,
+  type FlashOptions,
+  type ParticleEffectOptions,
+  type PopOptions
+} from './world/effects';
 export { Scoreboard, type ScoreboardHandlers } from './world/Scoreboard';
 export type {
   AnimateOptions,
