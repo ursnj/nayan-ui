@@ -39,11 +39,12 @@ COPY --from=engine-wasm /app/packages/nayan-ui/native/core/build/web ./packages/
 RUN cd packages/nayan-ui && bun scripts/build-web.mjs
 
 # Keep one copy of identical route payloads and image assets.
-RUN bun run --filter @nayan-ui/website build:standalone && \
+RUN bun run --filter @nayan-ui/website build && \
     apk add --no-cache util-linux-misc && \
     cd packages/website/.next/standalone/packages/website && \
     hardlink --content --include '\.(rsc|png|jpe?g|webp|ico)$' .next/server/app public .next/static/media
 
+# Compile-in-place uses the same paths in the builder and runner.
 FROM alpine:3.24 AS runner
 WORKDIR /app/packages/website/.next/standalone
 
@@ -51,7 +52,7 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 # libvips uses Fontconfig and DejaVu to draw text on image watermarks.
-RUN apk add --no-cache nodejs icu-data-full libc6-compat libstdc++ fontconfig ttf-dejavu && \
+RUN apk add --no-cache libc6-compat libstdc++ fontconfig ttf-dejavu && \
     addgroup --system --gid 1001 nextjs && \
     adduser --system --uid 1001 --ingroup nextjs nextjs
 
@@ -66,9 +67,11 @@ EXPOSE 7100
 
 ENV PORT=7100
 ENV HOSTNAME="0.0.0.0"
+# A smaller JS heap leaves more memory for native PDF and image processing.
+ENV BUN_OPTIONS="--smol"
 
 # Swarm replaces a task that stops answering.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:7100/api/health || exit 1
 
-CMD ["node", "--expose-gc", "packages/website/server.js"]
+CMD ["./nayan-website"]
