@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import { dirname, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { componentReferences } from '../../website/src/services/ui/component-reference.ts';
@@ -7,7 +7,14 @@ const extensions = ['.ts', '.tsx', '/index.ts', '/index.tsx'];
 
 export async function readMcpSources(root) {
   const src = resolve(root, 'src');
+  const realRoot = await realpath(root);
   const modules = new Map();
+
+  async function packageText(path, directory = realRoot) {
+    const resolved = await realpath(path);
+    if (!resolved.startsWith(directory + sep)) throw new Error(`MCP source resolves outside its package directory: ${path}`);
+    return readFile(resolved, 'utf8');
+  }
 
   async function readModule(path) {
     if (!path.startsWith(src + sep)) throw new Error('MCP source must stay inside the engine package.');
@@ -15,7 +22,7 @@ export async function readMcpSources(root) {
       let found;
       for (const extension of extensions) {
         const file = path + extension;
-        const text = await readFile(file, 'utf8').catch((error) => {
+        const text = await packageText(file, resolve(realRoot, 'src')).catch((error) => {
           if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
           return undefined;
         });
@@ -80,7 +87,7 @@ export async function readMcpSources(root) {
   }
 
   const palettePath = 'native/components/rust/theme.rs';
-  const theme = await readFile(resolve(root, palettePath), 'utf8');
+  const theme = await packageText(resolve(root, palettePath));
   const palettes = Object.fromEntries(
     ['light', 'dark'].map((mode) => {
       const body = theme.match(new RegExp(`const ${mode.toUpperCase()}:.*?= &\\[([\\s\\S]*?)\\];`))?.[1];

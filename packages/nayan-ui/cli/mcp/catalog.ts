@@ -26,6 +26,7 @@ export interface Entry {
   importPath?: string;
   markdown: string;
   aliases?: readonly string[];
+  platformMarkdown?: Partial<Record<ReferencePlatform, string>>;
 }
 
 export function codeBlock(code: string, language: string) {
@@ -70,9 +71,11 @@ const componentAliases: Record<string, readonly string[]> = {
 };
 
 const moduleAliases: Record<string, readonly string[]> = {
+  files: ['save downloaded file', 'temporary PDF file', 'open file in another app', 'share file URI'],
   haptics: ['vibrate when pressed', 'vibration', 'tactile button feedback'],
   'image-picker': ['crop a photo', 'edit image before upload', 'choose photo library'],
   'keep-awake': ['prevent screen sleep', 'keep display awake', 'screen dimming'],
+  microphone: ['record audio clip', 'phone microphone recording', 'capture sound WAV'],
   storage: ['local settings persistence', 'encrypted key value storage', 'save app preferences']
 };
 
@@ -100,6 +103,30 @@ const componentEntries: Entry[] = componentReferences.map(({ slug, title, symbol
   const example = standaloneExamples[slug];
   const signature = components[symbol];
   const nativeSignature = (native as Partial<typeof components>)[symbol];
+  const render = (platform?: ReferencePlatform) => {
+    const combined = Boolean(nativeSignature && !platform);
+    const current = nativeSignature && platform && platform !== 'web' ? nativeSignature : signature;
+    return [
+      `# ${title}`,
+      codeBlock(`import { ${symbol} } from '${importPath}';`, 'ts'),
+      useCase,
+      implementation,
+      ...signatureList(combined ? 'Web props' : 'Props', current.props),
+      ...signatureList(combined ? 'Web methods' : 'Methods', current.methods),
+      ...signatureList(combined ? 'Web returned values' : 'Returned values', current.value),
+      ...(platform
+        ? []
+        : [
+            ...signatureList('Native props', nativeSignature?.props ?? []),
+            ...signatureList('Native methods', nativeSignature?.methods ?? []),
+            ...signatureList('Native returned values', nativeSignature?.value ?? [])
+          ]),
+      ...(example ? ['## Example', example.note, codeBlock(example.code, 'tsx')] : []),
+      related.length ? `Related: ${related.map((slug) => `[${slug}](${sourceLink(`/components/${slug}`)})`).join(', ')}` : undefined
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+  };
   return {
     id: `component-${slug}`,
     kind: 'component',
@@ -110,21 +137,8 @@ const componentEntries: Entry[] = componentReferences.map(({ slug, title, symbol
     platforms,
     symbol,
     importPath,
-    markdown: [
-      `# ${title}`,
-      codeBlock(`import { ${symbol} } from '${importPath}';`, 'ts'),
-      useCase,
-      implementation,
-      ...signatureList('Props', signature.props),
-      ...signatureList('Methods', signature.methods),
-      ...signatureList('Returned values', signature.value),
-      ...signatureList('Native props', nativeSignature?.props ?? []),
-      ...signatureList('Native methods', nativeSignature?.methods ?? []),
-      ...(example ? ['## Example', example.note, codeBlock(example.code, 'tsx')] : []),
-      related.length ? `Related: ${related.map((slug) => `[${slug}](${sourceLink(`/components/${slug}`)})`).join(', ')}` : undefined
-    ]
-      .filter(Boolean)
-      .join('\n\n')
+    markdown: render(),
+    ...(nativeSignature ? { platformMarkdown: Object.fromEntries(platforms.map((platform) => [platform, render(platform)])) } : {})
   };
 });
 
@@ -236,12 +250,12 @@ export function entryFor(id: string) {
 }
 
 export function entryInfo(entry: Entry) {
-  const { markdown: _, aliases: _aliases, summary, ...info } = entry;
+  const { markdown: _, aliases: _aliases, platformMarkdown: _platformMarkdown, summary, ...info } = entry;
   return { ...info, summary: summary.length > 280 ? `${summary.slice(0, 277)}…` : summary, uri: documentPrefix + entry.id };
 }
 
-export function entryDetail(entry: Entry) {
-  return { ...entryInfo(entry), markdown: entry.markdown };
+export function entryDetail(entry: Entry, platform?: ReferencePlatform) {
+  return { ...entryInfo(entry), markdown: (platform && entry.platformMarkdown?.[platform]) || entry.markdown };
 }
 
 export const componentDirectory = componentEntries;

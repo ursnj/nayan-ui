@@ -78,7 +78,8 @@ documentation links where applicable.
 
 | Tool | Use it for |
 | --- | --- |
-| `search_nayan_ui_docs` | Find relevant entries by question, task, symbol, or import path. |
+| `search_nayan_ui_docs` | Find entries by question, task, symbol, or import path. Relevant results can include a short excerpt. |
+| `get_nayan_ui_api` | Check exact TypeScript signatures and public imports for symbols, methods, and props, such as `World.setView`, `effects.fire`, or `NInput.onChange`. Use the platform filter for the app you are building. |
 | `list_components` | Browse public names and imports, with optional platform and search filters. |
 | `get_component_docs` | Get imports, props, guidance, and available examples for up to three components. |
 | `get_component_source_code` | Inspect the bundled TypeScript implementation for a component and platform. |

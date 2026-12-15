@@ -27,3 +27,13 @@ test('exact lookups favor component documentation and respect platform filters',
   expect(searchDocs('Browser keyboard input', 5, 'guide', 'android')).toEqual([]);
   expect(searchDocs('quuxflork xyzzyp', 5)).toEqual([]);
 });
+
+test('search cites relevant local prose and drops incidental backend terminology', () => {
+  expect(searchDocs('How can I show a fallback when a remote image fails?', 1)[0]).toMatchObject({
+    id: 'component-image',
+    evidence: expect.stringMatching(/image/i)
+  });
+  expect(searchDocs('Deploy kubernetes nginx native hosting server across 3 regions', 5)).toEqual([]);
+  expect(searchDocs('postgresql golang typescript clickhouse component', 5)).toEqual([]);
+  expect(searchDocs('How do I use PostgreSQL CREATE TABLE concurrency locking safely?', 5)).toEqual([]);
+});

@@ -24,7 +24,7 @@ beforeAll(async () => {
   const build = Bun.spawn([process.execPath, join(packageRoot, 'scripts/build-mcp.mjs'), cli], { cwd: packageRoot, stderr: 'pipe' });
   const [exitCode, stderr] = await Promise.all([build.exited, new Response(build.stderr).text()]);
   if (exitCode !== 0) throw new Error(stderr);
-});
+}, 45_000);
 
 afterAll(async () => {
   if (fixture) await rm(fixture, { recursive: true, force: true });
@@ -71,7 +71,16 @@ test.each(['legacy', 'auto'] as const)('%s MCP client can discover tools, search
     expect(Boolean(client.getDiscoverResult())).toBe(mode === 'auto');
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual(
-      [get, search, 'list_components', 'get_component_docs', 'get_component_source_code', 'get_docs', 'get_theme_variables'].sort()
+      [
+        get,
+        search,
+        'list_components',
+        'get_component_docs',
+        'get_component_source_code',
+        'get_docs',
+        'get_theme_variables',
+        'get_nayan_ui_api'
+      ].sort()
     );
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
@@ -97,6 +106,59 @@ test.each(['legacy', 'auto'] as const)('%s MCP client can discover tools, search
     expect(contents[0]).toMatchObject({ uri, mimeType: 'text/markdown', text: expect.stringContaining('## Example') });
     const api = await client.callTool({ name: get, arguments: { id: 'api-World' } });
     expect(api.structuredContent).toMatchObject({ entry: { symbol: 'World', kind: 'api' } });
+  } finally {
+    await client.close();
+  }
+});
+
+test('exact methods and props use the shipped platform signatures and public imports', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const result = await client.callTool({
+      name: 'get_nayan_ui_api',
+      arguments: { names: ['World.setView', 'effects.fire', 'Storage.getString'], platform: 'ios' }
+    });
+    expect(result.structuredContent).toMatchObject({
+      entries: [
+        {
+          name: 'World',
+          member: 'setView',
+          importPath: 'nayan-ui/games',
+          signatures: ['setView(viewProj: Float32Array, width: number, height: number): void']
+        },
+        { name: 'effects', member: 'fire', importPath: 'nayan-ui/games', signatures: ['fire(world: World, e: FireOptions): number'] },
+        {
+          name: 'Storage',
+          member: 'getString',
+          typeOnly: true,
+          importPath: 'nayan-ui/storage',
+          signatures: ['getString(key: string): string | undefined']
+        }
+      ],
+      unavailable: []
+    });
+
+    const input = await client.callTool({ name: 'get_nayan_ui_api', arguments: { names: ['NInput.onChange'] } });
+    expect(input.structuredContent).toMatchObject({
+      entries: expect.arrayContaining([
+        expect.objectContaining({ platforms: ['web'], category: 'prop', signatures: [expect.stringContaining('ComponentTextChange')] }),
+        expect.objectContaining({ platforms: ['native'], category: 'prop', signatures: [expect.stringContaining('value: string')] })
+      ])
+    });
+
+    const searchResult = await client.callTool({ name: search, arguments: { query: 'DrawingDocument.resetView()' } });
+    expect(searchResult.structuredContent).toMatchObject({
+      results: [{ id: 'api-DrawingDocument' }],
+      api: [{ member: 'resetView', signatures: ['resetView(): DrawingState'] }]
+    });
+    const absent = await client.callTool({ name: search, arguments: { query: 'World.teleportThroughWalls' } });
+    expect(absent.structuredContent).toMatchObject({ results: [], hint: expect.stringContaining('unavailable') });
+    const alias = await client.callTool({
+      name: 'get_nayan_ui_api',
+      arguments: { names: ['useStorage'], importPath: 'nayan-ui/games' }
+    });
+    expect(alias.structuredContent).toMatchObject({ entries: [], unavailable: ['useStorage'] });
   } finally {
     await client.close();
   }
@@ -157,7 +219,7 @@ test('validation rejects unexpected arguments and accepts only catalog IDs and U
     await client.connect(transport);
     for (const args of [
       { query: 'nayan', extra: true },
-      { query: 'x'.repeat(161) },
+      { query: 'x'.repeat(321) },
       { query: 'button', limit: 16 },
       { query: 'button', platform: 'desktop' }
     ]) {

@@ -42,6 +42,12 @@
     "guide": "/game-engine/particles"
   },
   {
+    "name": "ConfettiOptions",
+    "module": "games/world/effects",
+    "typeOnly": true,
+    "guide": "/game-engine/particles"
+  },
+  {
     "name": "DustOptions",
     "module": "games/world/effects",
     "typeOnly": true,
@@ -54,7 +60,25 @@
     "guide": "/game-engine/particles"
   },
   {
+    "name": "ExplosionOptions",
+    "module": "games/world/effects",
+    "typeOnly": true,
+    "guide": "/game-engine/particles"
+  },
+  {
+    "name": "FireOptions",
+    "module": "games/world/effects",
+    "typeOnly": true,
+    "guide": "/game-engine/particles"
+  },
+  {
     "name": "FlashOptions",
+    "module": "games/world/effects",
+    "typeOnly": true,
+    "guide": "/game-engine/particles"
+  },
+  {
+    "name": "ParticleEffectOptions",
     "module": "games/world/effects",
     "typeOnly": true,
     "guide": "/game-engine/particles"

@@ -3,11 +3,16 @@ import { readFile, readdir } from 'node:fs/promises';
 import { isBuiltin } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { readMcpSources } from './mcp-sources.mjs';
+import { readMcpApi } from './mcp-api.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const outputDir = process.argv[2] ? resolve(process.argv[2]) : join(root, 'cli');
-const embedded = await readMcpSources(root);
+const embedded = {
+  ...(await readMcpSources(root)),
+  compressedApi: gzipSync(JSON.stringify(await readMcpApi(root))).toString('base64')
+};
 const result = await Bun.build({
   entrypoints: [join(root, 'cli/mcp/stdio.ts')],
   naming: 'mcp-server.mjs',

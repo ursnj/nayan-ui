@@ -17,11 +17,12 @@ import {
   version,
   type Entry
 } from './catalog';
-import { searchDocs } from './search';
+import { searchDocs, searchEntries } from './search';
+import { apiNamePattern, apiPlatforms, importPathPattern, lookupApi } from './api';
 
 export const overviewUri = 'nayan-ui://catalog/overview';
 const instructions =
-  'For a named component, call get_component_docs to retrieve imports, props and examples together. For a task or error message, call search_nayan_ui_docs, then read the best entry with get_docs or get_nayan_ui_doc. Use list_components to discover components, get_component_source_code to inspect their implementation and get_theme_variables for renderer colors. Use get_docs with /game-engine/installation for setup. Check the returned version and platform against the app.';
+  'For an exact API, method, or prop such as World.setView or NInput.onChange, call get_nayan_ui_api with the target platform before writing code. For a named component, use get_component_docs for usage examples. For a task or error message, call search_nayan_ui_docs, then read the best entry with get_docs or get_nayan_ui_doc. Use list_components to discover components, get_component_source_code to inspect their implementation and get_theme_variables for renderer colors. Use get_docs with /game-engine/installation for setup. Check the returned version and platform against the app.';
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const id = z.string().regex(documentIdPattern).describe('Exact entry ID returned by search_nayan_ui_docs.');
 const info = z.object({
@@ -33,16 +34,35 @@ const info = z.object({
   uri: z.url(),
   platforms: z.array(z.enum(platforms)).readonly(),
   symbol: z.string().optional(),
-  importPath: z.string().optional()
+  importPath: z.string().optional(),
+  evidence: z.string().optional()
 });
-const searchOutput = z.object({ version: z.string(), results: z.array(info) });
+const apiEntry = z.object({
+  name: z.string(),
+  member: z.string().optional(),
+  category: z.enum(['member', 'static', 'prop']).optional(),
+  typeOnly: z.boolean(),
+  importPath: z.string(),
+  source: z.string(),
+  platforms: z.array(z.enum(['web', 'native'])),
+  signatures: z.array(z.string()),
+  description: z.string(),
+  documentation: info.optional(),
+  members: z.array(z.string()).optional()
+});
+const searchOutput = z.object({
+  version: z.string(),
+  results: z.array(info),
+  api: z.array(apiEntry).optional(),
+  hint: z.string().optional()
+});
 const detail = info.extend({ markdown: z.string() });
 const docOutput = z.object({ version: z.string(), entry: detail });
 const query = z
   .string()
   .trim()
   .min(1)
-  .max(160)
+  .max(320)
   .regex(/[A-Za-z0-9]/)
   .describe('A coding question, symbol, import path, or a few keywords.');
 const offset = z.number().int().min(0).max(1000).default(0);
@@ -100,9 +120,65 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
       outputSchema: searchOutput
     },
     ({ query, kind, platform, limit }) => {
+      if ((!kind || kind === 'api') && query.includes('.') && apiNamePattern.test(query)) {
+        const { knownOwner, entries } = lookupApi(query, platform);
+        if (knownOwner) {
+          audit?.('search_nayan_ui_docs', entries.length ? 'ok' : 'not_found');
+          if (!entries.length) {
+            return structured({
+              version,
+              results: [],
+              hint: 'The exact member is unavailable for this platform. Use get_nayan_ui_api with the owner to list its members.'
+            });
+          }
+          const docs = entries.flatMap(({ documentation }) => (documentation ? [documentation] : []));
+          const results = [...new Map(docs.map((doc) => [doc.id, doc])).values()].slice(0, limit);
+          return structured({ version, results, api: entries.slice(0, limit) });
+        }
+      }
       const results = searchDocs(query, limit, kind, platform);
-      audit?.('search_nayan_ui_docs', 'ok');
-      return structured({ version, results });
+      audit?.('search_nayan_ui_docs', results.length ? 'ok' : 'not_found');
+      return structured(
+        results.length
+          ? { version, results }
+          : { version, results, hint: 'Search for a Nayan UI symbol or describe one SDK task. Check the platform and category filters.' }
+      );
+    }
+  );
+
+  server.registerTool(
+    'get_nayan_ui_api',
+    {
+      title: 'Look up public TypeScript signatures',
+      description:
+        'Get compiler-derived signatures, import paths, public member names, and source locations for exact Nayan UI symbols, methods, or props. Specify the target platform to see the matching types.',
+      annotations,
+      inputSchema: z.strictObject({
+        names: z
+          .array(z.string().trim().max(100).regex(apiNamePattern))
+          .min(1)
+          .max(3)
+          .describe('Exact public names such as useWorld, World.setView, effects.fire, or NInput.onChange.'),
+        platform: z.enum(apiPlatforms).optional(),
+        importPath: z
+          .string()
+          .max(100)
+          .regex(importPathPattern)
+          .optional()
+          .describe('Optional export to disambiguate a name, such as nayan-ui/games.')
+      }),
+      outputSchema: z.object({ version: z.string(), entries: z.array(apiEntry), unavailable: z.array(z.string()) })
+    },
+    ({ names, platform, importPath }) => {
+      const entries = [];
+      const unavailable = [];
+      for (const name of new Set(names)) {
+        const result = lookupApi(name, platform, importPath);
+        if (result.entries.length) entries.push(...result.entries.slice(0, 4));
+        else unavailable.push(name);
+      }
+      audit?.('get_nayan_ui_api', entries.length ? 'ok' : 'not_found');
+      return structured({ version, entries, unavailable });
     }
   );
 
@@ -138,9 +214,9 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
     },
     ({ query, platform, offset, limit }) => {
       const directory = query
-        ? searchDocs(query, componentDirectory.length, 'component', platform)
-        : componentDirectory.filter((entry) => !platform || entry.platforms.includes(platform)).map(entryInfo);
-      const components = directory.slice(offset, offset + limit);
+        ? searchEntries(query, componentDirectory.length, 'component', platform)
+        : componentDirectory.filter((entry) => !platform || entry.platforms.includes(platform));
+      const components = directory.slice(offset, offset + limit).map(entryInfo);
       const nextOffset = offset + limit < directory.length ? offset + limit : null;
       audit?.('list_components', 'ok');
       return structured({ version, components, total: directory.length, nextOffset });
@@ -160,7 +236,7 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
       const { entries, unavailable } = selectComponents(components, platform);
       audit?.('get_component_docs', entries.length ? 'ok' : 'not_found');
       if (!entries.length) return toolError('No matching components for this platform. Use list_components for supported names.');
-      const documents = entries.map(entryDetail);
+      const documents = entries.map((entry) => entryDetail(entry, platform));
       const markdown = documents.map((entry) => entry.markdown).join('\n\n---\n\n');
       return structured(
         { version, components: documents, unavailable },
@@ -234,7 +310,7 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
       if (!doc) return toolError('Unknown documentation path. Search for a valid entry or use /game-engine/installation.');
       const entry = entryDetail(doc);
       const allSections = guideSections(doc);
-      const sections = allSections.slice(offset, offset + sectionLimit).map(entryDetail);
+      const sections = allSections.slice(offset, offset + sectionLimit).map((section) => entryDetail(section));
       const nextOffset = offset + sectionLimit < allSections.length ? offset + sectionLimit : null;
       return structured(
         { version, entry, sections, totalSections: allSections.length, nextOffset },
