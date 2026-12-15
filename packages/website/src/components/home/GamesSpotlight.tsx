@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight, Box } from '@/design/Icons';
+import Image from 'next/image';
 import Link from '@/components/helpers/SiteLink';
-import { NView, NText, NCode, NImage } from 'nayan-ui/components';
+import { NView, NText, NCode } from 'nayan-ui/components';
 import { Section, SectionDivider } from '@/design/Primitives';
 import { BODY, BUTTON_SECONDARY, CARD, EYEBROW, H2, H3, LEAD } from '@/design/system';
 import { starterSetupCode } from '@/services/GamesCodeBlocks';
@@ -31,11 +32,12 @@ export default function GamesSpotlight() {
 
             return (
               <Link key={id} href={`/games/${id}`} data-genre={game.category} className="game-spotlight-card relative flex items-end overflow-hidden [min-height:13.5rem] [aspect-ratio:5_/_4] [border:1px_solid_color-mix(in_srgb,_var(--tone-ink,_var(--accent))_18%,_transparent)] [border-radius:1.3rem] [background:var(--tone-paper,_var(--surface-tertiary))] [&_img]:[height:calc(100%_-_3.7rem)] sm:[aspect-ratio:1] motion-reduce:[&_img]:[transform:none]! motion-reduce:[&_img]:[transition:none]! group">
-                <NImage
+                <Image
                   src={`/games/${id}.png`}
                   alt=""
                   width={512}
                   height={512}
+                  sizes="(min-width: 1312px) 372px, (min-width: 1024px) calc((100vw - 198px) / 3), (min-width: 640px) calc((100vw - 182px) / 3), calc(100vw - 58px)"
                   loading="lazy"
                   className="absolute inset-0 block h-full w-full object-contain p-2 sm:p-3 transition-transform duration-300 group-hover:scale-105"
                 />

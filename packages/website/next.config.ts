@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   images: {
     localPatterns: [
       { pathname: '/home/engine-shapes.webp', search: '' },
+      { pathname: '/games/block-blast.png', search: '' },
+      { pathname: '/games/car-racing.png', search: '' },
+      { pathname: '/games/treasure-hunt.png', search: '' },
       { pathname: '/logo.webp', search: '' }
     ]
   },
