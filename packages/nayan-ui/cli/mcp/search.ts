@@ -17,10 +17,14 @@ const synonyms: Readonly<Record<string, string>> = {
   changing: 'change',
   children: 'child',
   choices: 'choice',
+  clicked: 'click',
+  clicks: 'click',
   collect: 'input',
   display: 'render',
   drawing: 'draw',
   draws: 'draw',
+  disposed: 'dispose',
+  disposing: 'dispose',
   efficiently: 'performance',
   examples: 'example',
   entities: 'entity',
@@ -42,6 +46,7 @@ const synonyms: Readonly<Record<string, string>> = {
   mobile: 'native',
   moves: 'move',
   moving: 'move',
+  muted: 'mute',
   objects: 'object',
   particles: 'particle',
   pictures: 'image',
@@ -133,6 +138,10 @@ const weight = { prose: 1, summary: 3, title: 7, alias: 5, symbol: 9 };
 function buildIndex() {
   const byTerm = new Map<string, Posting[]>();
   const byName = new Map<string, Set<Entry>>();
+  const vocabulary = new Set<string>();
+  const remember = (value: string) => {
+    for (const token of value.toLowerCase().match(/[a-z][a-z0-9-]*/g) ?? []) vocabulary.add(token);
+  };
   for (const entry of entries) {
     const names = [entry.title, entry.id, entry.symbol, entry.importPath, ...(entry.aliases ?? [])].filter((name) => name !== undefined);
     for (const name of names) {
@@ -143,9 +152,11 @@ function buildIndex() {
 
     const weights = new Map<string, number>();
     const add = (value: string, weight: number) => {
+      remember(value);
       for (const term of terms(value)) weights.set(term, Math.max(weights.get(term) ?? 0, weight));
     };
-    for (const { keywords } of searchPassages(entry)) {
+    for (const { text, keywords } of searchPassages(entry)) {
+      remember(text);
       for (const term of keywords) weights.set(term, weight.prose);
     }
     add(entry.summary, weight.summary);
@@ -161,17 +172,21 @@ function buildIndex() {
       byTerm.get(term)!.push({ entry, weight });
     }
   }
-  return { byTerm, byName };
+  return { byTerm, byName, vocabulary };
 }
 
 let index: ReturnType<typeof buildIndex> | undefined;
 
 function rankEntries(query: string, limit: number, kind?: Entry['kind'], platform?: ReferencePlatform) {
-  const { byTerm, byName } = (index ??= buildIndex());
+  const { byTerm, byName, vocabulary } = (index ??= buildIndex());
   const matchesKind = (entry: Entry) => !kind || entry.kind === kind;
   const matchesPlatform = (entry: Entry) => !platform || entry.platforms.includes(platform);
   const exact = [...(byName.get(identity(query)) ?? [])].filter(matchesKind);
   if (exact.length && exact.every((entry) => !matchesPlatform(entry))) return [];
+  // A product specified as the tool or environment changes the question's scope.
+  // Match intact names so CamelCase products don't become incidental prose terms.
+  const environments = query.matchAll(/\b(?:from|in|on|using|via|with) +(?:(?:a|an|the) +)?([A-Z][\w-]*(?: +[A-Z][\w-]*){0,2})\b/g);
+  if (!exact.length && [...environments].some(([, name]) => name!.split(/ +/).some((token) => !vocabulary.has(token.toLowerCase())))) return [];
 
   const queryTerms = terms(query);
   const results = new Map<Entry, Match>();
@@ -247,12 +262,13 @@ function searchPassages(entry: Entry) {
     if (
       codeFence ||
       text.length < 20 ||
-      text.startsWith('#') ||
+      /^#{1,2} (?:Example|Props|Methods|Related|Returned values)\b/.test(text) ||
       /^(?:Related:|Package entry:|See \[the API reference\])/.test(text) ||
       text.includes('nayan-ui://')
     )
       continue;
-    result.push({ text, keywords: terms(text) });
+    const prose = text.replace(/^#{1,6} +/, '');
+    result.push({ text: prose, keywords: terms(prose) });
   }
   passages.set(entry, result);
   return result;

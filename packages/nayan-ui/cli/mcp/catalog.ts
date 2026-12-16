@@ -55,6 +55,7 @@ function signatureList(heading: string, ids: readonly number[]) {
 // Task vocabulary supplements API names and helps agents find the right component by intent.
 const componentAliases: Record<string, readonly string[]> = {
   carousel: ['swipe between pages', 'scrollable pages side by side', 'horizontal page swipe'],
+  'empty-state': ['search returns nothing', 'no matching results', 'empty list prompt'],
   image: ['remote image fallback', 'broken image', 'image loading placeholder', 'image cache'],
   list: ['large scrolling list', 'virtualized list', 'infinite scroll', 'masonry grid', 'windowed rows'],
   input: ['single line text input', 'text field', 'editable form field'],
@@ -62,6 +63,7 @@ const componentAliases: Record<string, readonly string[]> = {
   'input-otp': ['one time password', 'SMS verification code', 'six digit code', 'PIN input'],
   keyboard: ['keyboard focus next field', 'form field navigation', 'enter key submit', 'software keyboard'],
   loading: ['loading spinner', 'assistive technology accessibility', 'announce loading status'],
+  'number-field': ['increase or decrease a number', 'minimum and maximum limits', 'bounded numeric input'],
   'game-view': ['render game world', 'React Native game screen', 'game canvas', 'game camera'],
   'drawing-canvas': ['draw on a canvas', 'paint strokes', 'export drawing', 'drawing canvas'],
   theme: ['dark mode', 'light mode', 'design tokens', 'theme variables', 'palette'],
@@ -78,14 +80,16 @@ const moduleAliases: Record<string, readonly string[]> = {
   capture: ['take a screenshot', 'capture the screen as an image', 'discard a temporary screenshot'],
   'document-picker': ['PDF file chooser', 'pick multiple files', 'restrict selectable files by MIME type'],
   files: ['save downloaded file', 'temporary PDF file', 'open file in another app', 'share file URI'],
-  haptics: ['vibrate when pressed', 'vibration', 'tactile button feedback'],
+  haptics: ['vibrate when pressed', 'light vibration', 'tactile button feedback', 'successful selection feedback'],
   'image-picker': ['crop a photo', 'edit image before upload', 'choose photo library'],
   'keep-awake': ['prevent screen sleep', 'keep display awake', 'screen dimming'],
   location: ['watch location changes', 'stop watching position with AbortSignal', 'subscribe to GPS updates'],
   microphone: ['record audio clip', 'phone microphone recording', 'capture sound WAV'],
   network: ['device goes offline', 'online offline status', 'watch for connectivity changes'],
+  sharing: ['share an image', 'phone share sheet', 'send a file to another app'],
   storage: ['local settings persistence', 'encrypted key value storage', 'save app preferences', 'persist React state across app restarts'],
-  tts: ['speak a string out loud', 'read text aloud', 'phone voice synthesis']
+  tts: ['speak a string out loud', 'read text aloud', 'phone voice synthesis'],
+  video: ['muted video preview', 'repeat video', 'loop video without sound']
 };
 
 const guideAliases: Record<string, readonly string[]> = {
@@ -97,20 +101,32 @@ const guideAliases: Record<string, readonly string[]> = {
 };
 
 const sectionAliases: Record<string, readonly string[]> = {
+  'audio-haptics--settings-and-autoplay': ['browser sound silent until click', 'first user gesture starts audio', 'web audio autoplay'],
   'audio-haptics--voices': ['loop a sound during gameplay', 'repeat background music', 'stop looping audio on unmount'],
   'cache-performance--transform-batches': ['transform batches', 'move several objects each frame in one engine call', 'batch entity positions'],
   'camera-lighting--follow-shake': ['follow a character without snapping', 'smooth camera tracking', 'camera shake'],
   'drawing--brushes-and-tools': ['paintbrush thickness and color', 'choose brush size', 'change stroke width'],
-  'drawing--layers-and-view': ['lock a background layer', 'paint over another layer', 'layer opacity and visibility'],
+  'drawing--layers-and-view': [
+    'lock a background layer',
+    'paint over another layer',
+    'layer opacity and visibility',
+    'fit the whole painting in the drawing area'
+  ],
+  'drawing--read-strokes': ['read points from a pen stroke', 'export stroke coordinates', 'get stroke centerline and outline'],
   'drawing--score-drawings': ['score a drawn outline', 'match a drawing against a reference', 'compare traced shapes'],
+  'game-view--overlay': ['player score HUD above a game', 'overlay that does not intercept taps', 'draw a world in front of the scene'],
   'input-picking--browser-keyboard': ['game keyboard controls', 'spacebar jump', 'player movement keys'],
   'input-picking--pick-and-project': ['touch a 3D entity on the viewport', 'detect which entity was clicked', 'screen coordinates to a world ray'],
   'particles--burst': ['make a sprite face the camera', 'camera facing billboard puff flame'],
   'particles--particle-presets': ['explosion smoke', 'fire confetti', 'burst destroyed entity', 'particle presets'],
+  'physics-collisions--move-bodies': ['rigid body impulse', 'push a dynamic body without setting its speed', 'knockback or jump'],
   'physics-collisions--raycast': ['downward ray', 'find ground beneath a character', 'probe ground height'],
   'physics-collisions--sensors-layers': ['trigger zone without pushing', 'detect overlap without a physical collision', 'sensor collider'],
+  'procedural-geometry--paths-and-extrusion': ['give a flat shape depth', 'extrude 2D geometry into a 3D solid'],
+  'skeletal-animation--load-a-rig': ['load a rigged glTF character', 'list skeletal animation clips', 'read animations from a model'],
   'solid-modelling--optimize-and-lod': ['simpler mesh for faraway scenery', 'level of detail by distance', 'reduce polygon count'],
-  'world-entities--parenting': ['attach an entity to a parent', 'move an entity with its parent', 'inherit transforms from another entity']
+  'world-entities--parenting': ['attach an entity to a parent', 'move an entity with its parent', 'inherit transforms from another entity'],
+  'world-entities--reset-and-dispose': ['dispose a world when leaving a scene', 'clean up entities on unmount', 'reset or dispose a world']
 };
 
 const guidePlatforms: Record<string, readonly ReferencePlatform[]> = {

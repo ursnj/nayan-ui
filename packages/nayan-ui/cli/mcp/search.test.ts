@@ -66,4 +66,7 @@ test.each([
 test('unrelated product questions need more than incidental SDK vocabulary', () => {
   expect(searchDocs('How do I set a custom domain in Vercel?', 5)).toEqual([]);
   expect(searchDocs('How do I filter uploaded documents in an Elasticsearch index?', 5)).toEqual([]);
+  expect(searchDocs('How do I set a background color in Microsoft PowerPoint?', 5)).toEqual([]);
+  expect(searchDocs('How do I record audio with an OBS plugin?', 5)).toEqual([]);
+  expect(searchDocs('How do I crop a photo from the library on Android?', 1)[0]?.id).toBe('module-image-picker');
 });
