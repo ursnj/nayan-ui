@@ -25,56 +25,120 @@ interface ApiRecord {
   members: MemberRecord[];
 }
 
-let byName: Map<string, ApiRecord[]> | undefined;
+interface NamedIcon {
+  slug: string;
+  name: string;
+  preferred: boolean;
+}
 
-function catalog() {
-  if (!byName) {
-    const records = JSON.parse(gunzipSync(Buffer.from(compressedApi, 'base64')).toString('utf8')) as ApiRecord[];
-    byName = new Map();
-    for (const record of records) {
-      const key = record.name.toLowerCase();
-      const similar = byName.get(key);
-      if (similar) similar.push(record);
-      else byName.set(key, [record]);
-    }
+interface EmbeddedApi {
+  records: ApiRecord[];
+  icons: NamedIcon[];
+  namedIconProps: string;
+  namedIconOmittedProps: string[];
+  iconOutlineType: string;
+}
+
+function indexByName<T extends { name: string }>(items: T[]) {
+  const indexed = new Map<string, T[]>();
+  for (const item of items) {
+    const key = item.name.toLowerCase();
+    const similar = indexed.get(key);
+    if (similar) similar.push(item);
+    else indexed.set(key, [item]);
   }
-  return byName;
+  return indexed;
+}
+
+function readCatalog() {
+  const { records, icons, ...iconTypes } = JSON.parse(gunzipSync(Buffer.from(compressedApi, 'base64')).toString('utf8')) as EmbeddedApi;
+  return {
+    byName: indexByName(records),
+    iconsByName: indexByName(icons),
+    iconSlugs: new Set(icons.map(({ slug }) => slug)),
+    iconTypes
+  };
+}
+
+let catalog: ReturnType<typeof readCatalog> | undefined;
+
+function generatedIconRecords(owner: string, importPath?: string): ApiRecord[] {
+  const { byName, iconsByName, iconSlugs, iconTypes } = (catalog ??= readCatalog());
+  const outlineSlug = owner === 'default' && importPath?.match(/^nayan-ui\/icons\/([^/]+)$/)?.[1];
+  if (outlineSlug && iconSlugs.has(outlineSlug)) {
+    return [
+      {
+        name: 'default',
+        typeOnly: false,
+        imports: [`nayan-ui/icons/${outlineSlug}`],
+        path: `lib/web/components/icons/paths/${outlineSlug}.d.ts`,
+        platforms: ['web', 'native'],
+        signatures: [`declare const outline: ${iconTypes.iconOutlineType};\nexport default outline;`],
+        description: 'Prebuilt SVG path data for a Lucide icon.',
+        members: []
+      }
+    ];
+  }
+  const icons = iconsByName.get(owner.toLowerCase()) ?? [];
+  return icons
+    .filter(({ preferred }) => preferred || importPath)
+    .flatMap(({ slug, name, preferred }) =>
+      (byName.get('npathicon') ?? []).map(({ members, platforms }) => {
+        const subpath = `nayan-ui/icons/components/${slug}`;
+        return {
+          name,
+          typeOnly: false,
+          imports: preferred ? ['nayan-ui/icons', 'nayan-ui/icons/named', subpath] : [subpath],
+          path: `lib/web/components/icons/named/components/${slug}.d.ts`,
+          platforms,
+          signatures: [`${name}(props: ${iconTypes.namedIconProps}): ReactElement`],
+          description: 'Lucide icon component with a built-in outline.',
+          members: members.filter(({ name }) => !iconTypes.namedIconOmittedProps.includes(name))
+        };
+      })
+    );
 }
 
 export function lookupApi(name: string, platform?: ApiPlatform, importPath?: string) {
-  const [owner, member] = name.replace(/\(\)$/, '').split('.');
-  const matches = catalog().get(owner!.toLowerCase()) ?? [];
+  const [owner = '', member] = name.replace(/\(\)$/, '').split('.');
+  const { byName } = (catalog ??= readCatalog());
+  const matches = [...(byName.get(owner.toLowerCase()) ?? []), ...generatedIconRecords(owner, importPath)];
   const exact = matches.filter((record) => record.name === owner);
-  const profile = platform && (platform === 'web' ? 'web' : 'native');
+  const browserAlias = importPath === 'nayan-ui/web';
+  const profile = platform ? (platform === 'web' ? 'web' : 'native') : browserAlias ? 'web' : undefined;
+  if (browserAlias && profile === 'native') return { knownOwner: matches.length > 0, entries: [] };
+  const resolvedImport = browserAlias ? 'nayan-ui' : importPath;
   const candidates = (exact.length ? exact : matches).filter(
-    (record) => (!profile || record.platforms.includes(profile)) && (!importPath || record.imports.includes(importPath))
+    (record) => (!profile || record.platforms.includes(profile)) && (!resolvedImport || record.imports.includes(resolvedImport))
   );
   const entries = candidates.flatMap((record) => {
-    const target =
-      member &&
-      (record.members.find((item) => item.name === member) ?? record.members.find((item) => item.name.toLowerCase() === member.toLowerCase()));
-    if (member && !target) return [];
+    const exactMembers = record.members.filter((item) => item.name === member);
+    const targets = !member
+      ? [undefined]
+      : exactMembers.length
+        ? exactMembers
+        : record.members.filter((item) => item.name.toLowerCase() === member.toLowerCase());
     const { name, path, typeOnly, platforms } = record;
-    const component = componentFor(name);
+    const match = componentFor(name);
+    const component = match?.importPath && record.imports.includes(match.importPath) ? match : undefined;
     const module = record.imports.map(moduleForImport).find((entry) => entry !== undefined);
     const scopedDoc = component ?? module;
     const unavailableOn = !typeOnly && scopedDoc ? referencePlatforms.filter((platform) => !scopedDoc.platforms.includes(platform)) : [];
-    const doc = component ?? (unavailableOn.length ? module : (entryFor(`api-${name}`) ?? module));
-    return [
-      {
-        name,
-        ...(target ? { member: target.name, category: target.category } : {}),
-        typeOnly,
-        importPath: importPath ?? record.imports[0]!,
-        source: path,
-        platforms,
-        ...(unavailableOn.length ? { unavailableOn } : {}),
-        signatures: target ? target.signatures : record.signatures,
-        description: target ? target.description : record.description,
-        ...(doc ? { documentation: entryInfo(doc) } : {}),
-        ...(!target ? { members: record.members.map(({ name }) => name) } : {})
-      }
-    ];
+    const explicitDoc = importPath ? moduleForImport(importPath) : undefined;
+    const doc = unavailableOn.length ? scopedDoc : (explicitDoc ?? component ?? entryFor(`api-${name}`) ?? module);
+    return targets.map((target) => ({
+      name,
+      ...(target ? { member: target.name, category: target.category } : {}),
+      typeOnly,
+      importPath: importPath ?? record.imports[0]!,
+      source: path,
+      platforms: browserAlias ? ['web' as const] : platforms,
+      ...(unavailableOn.length ? { unavailableOn } : {}),
+      signatures: target ? target.signatures : record.signatures,
+      description: target ? target.description : record.description,
+      ...(doc ? { documentation: entryInfo(doc) } : {}),
+      ...(!target ? { members: [...new Set(record.members.map(({ name }) => name))] } : {})
+    }));
   });
   return { knownOwner: matches.length > 0, entries };
 }

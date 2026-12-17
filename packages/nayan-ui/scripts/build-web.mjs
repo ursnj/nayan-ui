@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { copyFile, cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, extname, resolve } from 'node:path';
-import { lucidePaths } from '../src/components/icons/lucide';
+import { iconOutlineType, namedIconProps, readIconExports } from './icon-exports.mjs';
 
 const root = resolve(import.meta.dir, '..');
 // Native and website builds can request this package concurrently. One writer owns the generated
@@ -110,42 +110,26 @@ await mkdir(resolve(namedIconDirectory, 'components'), { recursive: true });
 await writeFile(resolve(iconDirectory, 'package.json'), '{"type":"module"}\n');
 await writeFile(resolve(namedIconDirectory, 'package.json'), '{"type":"module"}\n');
 await copyFile(resolve(root, 'src/components/icons/LICENSE.lucide'), resolve(iconDirectory, 'LICENSE.lucide'));
-const namedIcons = new Map();
-for (const [name, paths] of Object.entries(lucidePaths)) {
+const { icons, preferred } = readIconExports();
+for (const { slug, name, paths } of icons) {
   const outline = JSON.stringify({ paths, viewBox: 24, strokeWidth: 2 });
-  await writeFile(resolve(iconDirectory, `${name}.js`), `// Lucide, ISC license (see LICENSE.lucide)\nexport default ${outline};\n`);
-  await writeFile(
-    resolve(iconDirectory, `${name}.d.ts`),
-    'declare const outline: Readonly<{ paths: readonly string[]; viewBox: 24; strokeWidth: 2 }>;\nexport default outline;\n'
-  );
-
-  const exported =
-    name
-      .split('-')
-      .map((part) => part[0].toUpperCase() + part.slice(1))
-      .join('') + 'Icon';
-  if (!/^[A-Z][A-Za-z0-9]*Icon$/.test(exported)) throw new Error(`Invalid named icon export: ${name}`);
-  const previous = namedIcons.get(exported);
-  // Digit-separated Lucide aliases can normalize to the same component name.
-  if (previous && JSON.stringify(lucidePaths[previous]) !== JSON.stringify(paths)) {
-    throw new Error(`Named icon export collision: ${previous}, ${name}`);
-  }
-  if (!previous || name.length < previous.length) namedIcons.set(exported, name);
+  await writeFile(resolve(iconDirectory, `${slug}.js`), `// Lucide, ISC license (see LICENSE.lucide)\nexport default ${outline};\n`);
+  await writeFile(resolve(iconDirectory, `${slug}.d.ts`), `declare const outline: ${iconOutlineType};\nexport default outline;\n`);
 
   await writeFile(
-    resolve(namedIconDirectory, 'components', `${name}.js`),
+    resolve(namedIconDirectory, 'components', `${slug}.js`),
     `'use client';\nimport { createElement } from 'react';\nimport { NPathIcon } from 'nayan-ui/icons/outline';\n` +
-      `import outline from '../../paths/${name}.js';\n` +
-      `export function ${exported}({ strokeWidth = outline.strokeWidth, ...props }) {\n` +
+      `import outline from '../../paths/${slug}.js';\n` +
+      `export function ${name}({ strokeWidth = outline.strokeWidth, ...props }) {\n` +
       `  return createElement(NPathIcon, { ...props, ...outline, strokeWidth });\n}\n`
   );
   await writeFile(
-    resolve(namedIconDirectory, 'components', `${name}.d.ts`),
+    resolve(namedIconDirectory, 'components', `${slug}.d.ts`),
     `import type { ReactElement } from 'react';\nimport type { NIconProps } from 'nayan-ui/icons/outline';\n` +
-      `export declare function ${exported}(props: Omit<NIconProps, 'name' | 'paths' | 'viewBox'>): ReactElement;\n`
+      `export declare function ${name}(props: ${namedIconProps}): ReactElement;\n`
   );
 }
-const iconExports = [...namedIcons].map(([exported, name]) => `export { ${exported} } from './components/${name}.js';`).join('\n');
+const iconExports = [...preferred].map(([name, slug]) => `export { ${name} } from './components/${slug}.js';`).join('\n');
 await writeFile(resolve(namedIconDirectory, 'index.js'), `'use client';\n${iconExports}\n`);
 await writeFile(resolve(namedIconDirectory, 'index.d.ts'), `${iconExports}\n`);
 

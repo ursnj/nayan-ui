@@ -185,7 +185,7 @@ function rankEntries(query: string, limit: number, kind?: Entry['kind'], platfor
   if (exact.length && exact.every((entry) => !matchesPlatform(entry))) return [];
   // A product specified as the tool or environment changes the question's scope.
   // Match intact names so CamelCase products don't become incidental prose terms.
-  const environments = query.matchAll(/\b(?:from|in|on|using|via|with) +(?:(?:a|an|the) +)?([A-Z][\w-]*(?: +[A-Z][\w-]*){0,2})\b/g);
+  const environments = query.matchAll(/\b(?:from|in|on|to|using|via|with) +(?:(?:a|an|the) +)?([A-Z][\w-]*(?: +[A-Z][\w-]*){0,2})\b/g);
   if (!exact.length && [...environments].some(([, name]) => name!.split(/ +/).some((token) => !vocabulary.has(token.toLowerCase())))) return [];
 
   const queryTerms = terms(query);

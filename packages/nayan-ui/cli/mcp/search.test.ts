@@ -65,8 +65,23 @@ test.each([
 
 test('unrelated product questions need more than incidental SDK vocabulary', () => {
   expect(searchDocs('How do I set a custom domain in Vercel?', 5)).toEqual([]);
+  expect(searchDocs('How can I deploy a Next.js app to Vercel?', 5, undefined, 'web')).toEqual([]);
   expect(searchDocs('How do I filter uploaded documents in an Elasticsearch index?', 5)).toEqual([]);
   expect(searchDocs('How do I set a background color in Microsoft PowerPoint?', 5)).toEqual([]);
   expect(searchDocs('How do I record audio with an OBS plugin?', 5)).toEqual([]);
   expect(searchDocs('How do I crop a photo from the library on Android?', 1)[0]?.id).toBe('module-image-picker');
+});
+
+test.each([
+  ['How do I take a photo with the phone camera?', 'module-camera', /camera\.takePhoto/],
+  ['How do I ask users to rate my app?', 'module-review', /app store review prompt/],
+  ['How do I hide the status bar?', 'component-use-system-bars', /statusBarHidden/],
+  ['How do I switch the language of spoken text?', 'module-tts', /speech\.speak/]
+])('search finds the documented iOS feature for %s', (query, id, evidence) => {
+  expect(searchDocs(query, 1, undefined, 'ios')[0]).toMatchObject({ id, evidence: expect.stringMatching(evidence) });
+});
+
+test('task searches respect runtime platform availability', () => {
+  expect(searchDocs('How do I ask users to rate my app?', 5, undefined, 'web')).toEqual([]);
+  expect(searchDocs('How do I hide the status bar?', 5, undefined, 'web')).toEqual([]);
 });

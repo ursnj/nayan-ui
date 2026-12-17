@@ -1,10 +1,20 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, extname, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { iconOutlineType, namedIconOmittedProps, namedIconProps, readIconExports } from './icon-exports.mjs';
 
 const typeFormat = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
 const publicMember = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-const bounded = (values, max) => [...new Set(values)].filter((value) => value.length <= max).slice(0, 8);
+const unique = (values) => [...new Set(values)];
+const nativeSource = './src/';
+const webTypes = './lib/web/types/src/';
+const compatibilityImports = new Set(['nayan-ui', 'nayan-ui/modules']);
+
+function isNonPublic(declaration) {
+  return (
+    ts.canHaveModifiers(declaration) && Boolean(ts.getCombinedModifierFlags(declaration) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected))
+  );
+}
 
 export async function readMcpApi(root) {
   const { exports } = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
@@ -12,9 +22,13 @@ export async function readMcpApi(root) {
   const canonicalSrc = resolve(await realpath(root), 'src');
   const entryPoints = Object.entries(exports).flatMap(([path, conditions]) => {
     const source = conditions?.['react-native']?.source;
-    return source?.startsWith('./src/') && !path.startsWith('./icons/')
-      ? [[path === '.' ? 'nayan-ui' : 'nayan-ui' + path.slice(1), resolve(root, source)]]
-      : [];
+    const types = conditions?.types;
+    const file = source?.startsWith(nativeSource)
+      ? source
+      : types?.startsWith(webTypes) && types.replace(webTypes, nativeSource).replace(/\.d\.ts$/, '.ts');
+    if (path === './icons') return [{ importPath: 'nayan-ui/icons', file: resolve(src, 'components/icons/index.ts') }];
+    if (!file || path === './web') return []; // The browser entry aliases the root web profile.
+    return [{ importPath: 'nayan-ui' + path.slice(1), file: resolve(root, file) }];
   });
   const candidates = new Map();
   const localFiles = new Map();
@@ -54,10 +68,10 @@ export async function readMcpApi(root) {
         }
         return ts.resolveModuleName(text, importer, compilerOptions, host, resolutionCache);
       });
-    const program = ts.createProgram([...new Set(entryPoints.map(([, file]) => file))], compilerOptions, host);
+    const program = ts.createProgram(unique(entryPoints.map(({ file }) => file)), compilerOptions, host);
     const checker = program.getTypeChecker();
     const symbols = new Map();
-    for (const [importPath, file] of entryPoints) {
+    for (const { importPath, file } of entryPoints) {
       const entry = program.getSourceFile(file);
       const module = entry && checker.getSymbolAtLocation(entry);
       if (!module) throw new Error(`Could not read MCP public exports from ${file}.`);
@@ -65,8 +79,10 @@ export async function readMcpApi(root) {
         const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
         const declaration = target.valueDeclaration ?? target.declarations?.[0];
         if (!publicMember.test(exported.name) || !declaration || !isLocal(declaration)) continue;
-        const key = `${exported.name}:${declaration.getSourceFile().fileName}:${declaration.pos}`;
-        if (!symbols.has(key)) symbols.set(key, { target, declaration, name: exported.name, imports: new Set() });
+        // A runtime declaration can be re-exported as a type, including through a barrel.
+        const typeOnly = !(target.flags & ts.SymbolFlags.Value) || Boolean(checker.getTypeOnlyAliasDeclaration(exported, ts.SymbolFlags.Value));
+        const key = `${exported.name}:${declaration.getSourceFile().fileName}:${declaration.pos}:${typeOnly}`;
+        if (!symbols.has(key)) symbols.set(key, { target, declaration, name: exported.name, typeOnly, imports: new Set() });
         symbols.get(key).imports.add(importPath);
       }
     }
@@ -77,45 +93,38 @@ export async function readMcpApi(root) {
 
     function signatures(type, name, node, optional = '') {
       const calls = type.getCallSignatures();
-      return bounded(
-        calls.length
-          ? calls.map((call) => `${name}${optional}${checker.signatureToString(call, node, typeFormat)}`)
-          : [`${name}${optional}: ${checker.typeToString(type, node, typeFormat)}`],
-        1200
-      );
+      return calls.length
+        ? calls.map((call) => `${name}${optional}${checker.signatureToString(call, node, typeFormat)}`)
+        : [`${name}${optional}: ${checker.typeToString(type, node, typeFormat)}`];
     }
 
     function memberInfo(type, names, category) {
       for (const symbol of checker.getPropertiesOfType(type)) {
         const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
         if (!declaration || !isLocal(declaration) || !publicMember.test(symbol.name)) continue;
-        if (
-          ts.canHaveModifiers(declaration) &&
-          ts.getModifiers(declaration)?.some((m) => [ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ProtectedKeyword].includes(m.kind))
-        )
-          continue;
+        if (isNonPublic(declaration)) continue;
         const memberType = checker.getTypeOfSymbolAtLocation(symbol, declaration);
         const optional = (symbol.flags & ts.SymbolFlags.Optional) !== 0 ? '?' : '';
         const memberSignatures = signatures(memberType, symbol.name, declaration, optional);
-        const prior = names.get(symbol.name);
-        names.set(symbol.name, {
+        const key = category === 'static' ? `static:${symbol.name}` : symbol.name;
+        const prior = names.get(key);
+        names.set(key, {
           name: symbol.name,
           category: prior?.category ?? category,
-          signatures: bounded([...(prior?.signatures ?? []), ...memberSignatures], 1200),
+          signatures: unique([...(prior?.signatures ?? []), ...memberSignatures]),
           description: prior?.description || documentation(symbol)
         });
       }
     }
 
-    for (const { target, declaration, name, imports } of symbols.values()) {
+    for (const { target, declaration, name, typeOnly, imports } of symbols.values()) {
       const isClass = (target.flags & ts.SymbolFlags.Class) !== 0;
-      const isType = (target.flags & ts.SymbolFlags.Value) === 0;
-      const value = isType ? checker.getDeclaredTypeOfSymbol(target) : checker.getTypeOfSymbolAtLocation(target, declaration);
+      const value = typeOnly ? checker.getDeclaredTypeOfSymbol(target) : checker.getTypeOfSymbolAtLocation(target, declaration);
       const members = new Map();
       const calls = value.getCallSignatures();
-      const constructors = value.getConstructSignatures();
-      if (isClass || isType) memberInfo(checker.getDeclaredTypeOfSymbol(target), members, 'member');
-      if (!calls.length && !isType) memberInfo(value, members, isClass ? 'static' : 'member');
+      const constructors = typeOnly ? [] : value.getConstructSignatures().filter(({ declaration }) => !declaration || !isNonPublic(declaration));
+      if (isClass || typeOnly) memberInfo(checker.getDeclaredTypeOfSymbol(target), members, 'member');
+      if (!calls.length && !typeOnly) memberInfo(value, members, isClass ? 'static' : 'member');
       const isComponent =
         /^[A-Z]/.test(name) &&
         [...imports].some(
@@ -126,10 +135,12 @@ export async function readMcpApi(root) {
             entry === 'nayan-ui/drawing' ||
             entry === 'nayan-ui/video' ||
             entry === 'nayan-ui/markdown' ||
-            entry === 'nayan-ui/animations'
+            entry === 'nayan-ui/animations' ||
+            entry.startsWith('nayan-ui/icons')
         );
-      if (isComponent && !isType && !isClass) {
-        for (const call of value.isUnion() ? value.types.flatMap((type) => type.getCallSignatures()) : calls) {
+      const callable = value.isUnion() ? value.types.flatMap((type) => type.getCallSignatures()) : calls;
+      if (isComponent && !typeOnly && !isClass) {
+        for (const call of callable) {
           const [props] = call.getParameters();
           const node = props?.valueDeclaration ?? props?.declarations?.[0];
           if (props && node) memberInfo(checker.getTypeOfSymbolAtLocation(props, node), members, 'prop');
@@ -141,20 +152,17 @@ export async function readMcpApi(root) {
         declarationText = constructors.length
           ? constructors.map((call) => `new ${name}${checker.signatureToString(call, declaration, typeFormat)}`)
           : [`class ${name}`];
-      } else if (isType) {
+      } else if (typeOnly) {
         declarationText = [declaration.getText()];
       } else {
         declarationText = signatures(value, name, declaration);
       }
       const record = {
         name,
-        typeOnly: isType,
-        imports: [...imports].sort(
-          (a, b) =>
-            Number(a === 'nayan-ui' || a === 'nayan-ui/modules') - Number(b === 'nayan-ui' || b === 'nayan-ui/modules') || a.localeCompare(b, 'en')
-        ),
+        typeOnly,
+        imports: [...imports].sort((a, b) => Number(compatibilityImports.has(a)) - Number(compatibilityImports.has(b)) || a.localeCompare(b, 'en')),
         path: relative(root, declaration.getSourceFile().fileName).split(sep).join('/'),
-        signatures: bounded(declarationText, 2800),
+        signatures: unique(declarationText),
         description: documentation(target),
         members: [...members.values()].filter(({ name }) => name !== 'prototype').sort((a, b) => a.name.localeCompare(b.name, 'en'))
       };
@@ -165,5 +173,12 @@ export async function readMcpApi(root) {
     }
   }
 
-  return [...candidates.values()];
+  const { icons, preferred } = readIconExports();
+  return {
+    records: [...candidates.values()],
+    icons: icons.map(({ slug, name }) => ({ slug, name, preferred: preferred.get(name) === slug })),
+    namedIconProps,
+    namedIconOmittedProps,
+    iconOutlineType
+  };
 }

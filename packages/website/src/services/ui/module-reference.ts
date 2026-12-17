@@ -87,7 +87,7 @@ export async function captureSize() {
 }`,
     note: 'Call from a user action. Expo apps enable the image picker in the nayan-ui plugin and rebuild. Web camera capture requires a supported secure context.',
     details: [
-      'Use getPermission() and requestPermission() to check and request camera access. The camera opens a system capture view on mobile and a live preview in browsers.',
+      'Use camera.takePhoto() to take a photo with the phone camera or a browser live preview. Call getPermission() and requestPermission() to check and request camera access.',
       'Set allowEditing: true to open the photo editor after capture. Crop defaults to square. Use aspect to choose another ratio. The existing allowsEditing option takes precedence when both spellings are provided.',
       'Canceling either capture or editing returns null. Release the temporary URI after use. The browser stops its media stream when the camera preview closes.'
     ],
@@ -391,7 +391,7 @@ export async function requestCameraAccess() {
     slug: 'review',
     title: 'Store Review',
     entry: './review',
-    description: 'Ask a supported app store to show its native review prompt.',
+    description: 'Ask users to rate your app with the native app store review prompt.',
     platforms: NATIVE_PLATFORMS,
     code: `import { review } from 'nayan-ui/review';
 
@@ -494,7 +494,7 @@ export function SoundSetting() {
 export async function readAloud(text: string) {
   await speech.speak(text, { language: 'en-US' });
 }`,
-    note: 'Available voices depend on the platform and the installed languages.'
+    note: 'Pass a language such as en-US to speech.speak() to choose the language of spoken text. Available voices depend on the platform and installed languages.'
   },
   {
     slug: 'uuid',

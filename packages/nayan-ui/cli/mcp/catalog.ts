@@ -73,10 +73,12 @@ const componentAliases: Record<string, readonly string[]> = {
   'radio-group': ['select one choice', 'one option selected at a time', 'deselect the previous choice'],
   dialog: ['modal', 'popup', 'confirmation window'],
   sheet: ['bottom sheet', 'panel that slides up from the bottom', 'swipe down to dismiss modal'],
-  tooltip: ['hover hint', 'hover over an icon', 'short explanation beside a control']
+  tooltip: ['hover hint', 'hover over an icon', 'short explanation beside a control'],
+  'use-system-bars': ['hide the status bar', 'hide the navigation bar', 'change system bar appearance']
 };
 
 const moduleAliases: Record<string, readonly string[]> = {
+  camera: ['take a photo with the phone camera', 'capture a picture', 'open the device camera'],
   capture: ['take a screenshot', 'capture the screen as an image', 'discard a temporary screenshot'],
   'document-picker': ['PDF file chooser', 'pick multiple files', 'restrict selectable files by MIME type'],
   files: ['save downloaded file', 'temporary PDF file', 'open file in another app', 'share file URI'],
@@ -86,9 +88,10 @@ const moduleAliases: Record<string, readonly string[]> = {
   location: ['watch location changes', 'stop watching position with AbortSignal', 'subscribe to GPS updates'],
   microphone: ['record audio clip', 'phone microphone recording', 'capture sound WAV'],
   network: ['device goes offline', 'online offline status', 'watch for connectivity changes'],
+  review: ['ask users to rate my app', 'prompt for an app rating', 'request a store review'],
   sharing: ['share an image', 'phone share sheet', 'send a file to another app'],
   storage: ['local settings persistence', 'encrypted key value storage', 'save app preferences', 'persist React state across app restarts'],
-  tts: ['speak a string out loud', 'read text aloud', 'phone voice synthesis'],
+  tts: ['speak a string out loud', 'read text aloud', 'phone voice synthesis', 'switch the language of spoken text', 'choose a speech language'],
   video: ['muted video preview', 'repeat video', 'loop video without sound']
 };
 
@@ -247,22 +250,26 @@ const guideEntries: Entry[] = engineGuides.flatMap(({ slug, title, description, 
   ];
 });
 
-const apiEntries: Entry[] = apiInventory.map(({ name, guide, typeOnly }) => ({
-  id: `api-${name}`,
-  kind: 'api',
-  title: name,
-  summary: `Public ${typeOnly ? 'type' : 'runtime export'} from nayan-ui.`,
-  url: sourceLink(guide),
-  platforms,
-  symbol: name,
-  importPath: 'nayan-ui',
-  markdown: [
-    `# ${name}`,
-    codeBlock(`import ${typeOnly ? 'type ' : ''}{ ${name} } from 'nayan-ui';`, 'ts'),
-    ...apiExamples(name, guide, typeOnly),
-    `See [the API reference](${site}/game-engine/api-reference) for signatures and [the usage guide](${sourceLink(guide)}) for examples.`
-  ].join('\n\n')
-}));
+const modulePlatformsByUrl = new Map(moduleEntries.map(({ url, platforms }) => [url, platforms]));
+const apiEntries: Entry[] = apiInventory.map(({ name, guide, typeOnly }) => {
+  const url = sourceLink(guide);
+  return {
+    id: `api-${name}`,
+    kind: 'api',
+    title: name,
+    summary: `Public ${typeOnly ? 'type' : 'runtime export'} from nayan-ui.`,
+    url,
+    platforms: typeOnly ? platforms : (modulePlatformsByUrl.get(url) ?? platforms),
+    symbol: name,
+    importPath: 'nayan-ui',
+    markdown: [
+      `# ${name}`,
+      codeBlock(`import ${typeOnly ? 'type ' : ''}{ ${name} } from 'nayan-ui';`, 'ts'),
+      ...apiExamples(name, guide, typeOnly),
+      `See [the API reference](${site}/game-engine/api-reference) for signatures and [the usage guide](${url}) for examples.`
+    ].join('\n\n')
+  };
+});
 
 function apiExamples(name: string, guide: string, typeOnly: boolean) {
   if (typeOnly) return [];
@@ -309,7 +316,7 @@ export function componentFor(name: string) {
 }
 
 export function moduleForImport(importPath: string) {
-  return modulesByImport.get(importPath);
+  return modulesByImport.get(importPath) ?? modulesByImport.get(importPath.replace(/\/[^/]+$/, '/*'));
 }
 
 export function docFor(path: string) {

@@ -11,6 +11,7 @@ import manifest from '../../package.json';
 const packageRoot = fileURLToPath(new URL('../../', import.meta.url));
 const search = 'search_nayan_ui_docs';
 const get = 'get_nayan_ui_doc';
+const apiTool = 'get_nayan_ui_api';
 let fixture: string;
 let cli: string;
 
@@ -83,6 +84,11 @@ test('runtime platform limits are distinct from TypeScript declaration availabil
       results: [],
       api: [{ member: 'requestReview', unavailableOn: ['web'] }],
       hint: expect.stringContaining('runtime feature is unavailable')
+    });
+    const review = await client.callTool({ name: search, arguments: { query: 'review', platform: 'web' } });
+    expect(review.structuredContent).toMatchObject({
+      results: [],
+      api: [{ name: 'review', unavailableOn: ['web'] }]
     });
   } finally {
     await client.close();
@@ -185,6 +191,99 @@ test('exact methods and props use the shipped platform signatures and public imp
       arguments: { names: ['useStorage'], importPath: 'nayan-ui/games' }
     });
     expect(alias.structuredContent).toMatchObject({ entries: [], unavailable: ['useStorage'] });
+  } finally {
+    await client.close();
+  }
+});
+
+test('API lookups preserve type-only re-exports and long signatures', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    for (const importPath of ['nayan-ui', 'nayan-ui/games', 'nayan-ui/web']) {
+      const batch = await client.callTool({
+        name: apiTool,
+        arguments: { names: ['TransformBatch', 'TransformBatch.flush', 'World'], importPath, platform: 'web' }
+      });
+      expect(batch.structuredContent).toMatchObject({
+        entries: [
+          { name: 'TransformBatch', importPath, typeOnly: true, signatures: ['class TransformBatch'], members: expect.arrayContaining(['flush']) },
+          { name: 'TransformBatch', member: 'flush', typeOnly: true, signatures: ['flush(): number'] },
+          { name: 'World', typeOnly: false, signatures: [expect.stringMatching(/^new World\(/)] }
+        ],
+        unavailable: []
+      });
+    }
+    const webAlias = await client.callTool({ name: apiTool, arguments: { names: ['World'], importPath: 'nayan-ui/web', platform: 'ios' } });
+    expect(webAlias.structuredContent).toMatchObject({ entries: [], unavailable: ['World'] });
+    const solid = await client.callTool({ name: apiTool, arguments: { names: ['Solid', 'Solid.union'], platform: 'web' } });
+    expect(solid.structuredContent).toMatchObject({
+      entries: [
+        { name: 'Solid', typeOnly: false, signatures: ['class Solid'] },
+        { member: 'union', category: 'member', signatures: ['union(other: Solid): Solid'] },
+        { member: 'union', category: 'static', signatures: ['union(...solids: readonly Solid[]): Solid'] }
+      ],
+      unavailable: []
+    });
+
+    const long = await client.callTool({ name: apiTool, arguments: { names: ['audio', 'NText', 'GameViewProps'], platform: 'web' } });
+    expect(long.structuredContent).toMatchObject({
+      entries: [
+        { name: 'audio', signatures: [expect.stringContaining('encodeWav')] },
+        { name: 'NText', signatures: [expect.stringContaining('ComponentProps')] },
+        { name: 'GameViewProps', signatures: [expect.stringContaining('type GameViewProps')] }
+      ],
+      unavailable: []
+    });
+  } finally {
+    await client.close();
+  }
+});
+
+test('API lookups cover styles and the generated icon subpaths', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    for (const importPath of ['nayan-ui/icons', 'nayan-ui/icons/named', 'nayan-ui/icons/components/sparkles']) {
+      const result = await client.callTool({
+        name: apiTool,
+        arguments: { names: ['SparklesIcon', 'SparklesIcon.size', 'SparklesIcon.name'], importPath, platform: 'web' }
+      });
+      expect(result.structuredContent).toMatchObject({
+        entries: [
+          { name: 'SparklesIcon', importPath, signatures: ["SparklesIcon(props: Omit<NIconProps, 'name' | 'paths' | 'viewBox'>): ReactElement"] },
+          { member: 'size', category: 'prop', signatures: ['size?: number | undefined'] }
+        ],
+        unavailable: ['SparklesIcon.name']
+      });
+    }
+    const outline = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['NPathIcon.paths'], importPath: 'nayan-ui/icons/outline', platform: 'ios' }
+    });
+    expect(outline.structuredContent).toMatchObject({ entries: [{ member: 'paths', category: 'prop' }], unavailable: [] });
+
+    const path = await client.callTool({ name: apiTool, arguments: { names: ['default'], importPath: 'nayan-ui/icons/check' } });
+    expect(path.structuredContent).toMatchObject({
+      entries: [{ name: 'default', signatures: [expect.stringContaining('readonly string[]')] }],
+      unavailable: []
+    });
+    const wrongImport = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['SparklesIcon'], importPath: 'nayan-ui/icons/components/check' }
+    });
+    expect(wrongImport.structuredContent).toMatchObject({ entries: [], unavailable: ['SparklesIcon'] });
+
+    const styles = await client.callTool({ name: apiTool, arguments: { names: ['buildStyles'], importPath: 'nayan-ui/styles' } });
+    expect(styles.structuredContent).toMatchObject({
+      entries: [{ importPath: 'nayan-ui/styles', signatures: [expect.stringContaining('buildStyles(options: EngineStylesOptions)')] }],
+      unavailable: []
+    });
+    const symbol = await client.callTool({ name: search, arguments: { query: 'SparklesIcon', platform: 'android', limit: 1 } });
+    expect(symbol.structuredContent).toMatchObject({
+      results: [{ id: 'module-icons' }],
+      api: [{ name: 'SparklesIcon', importPath: 'nayan-ui/icons', platforms: ['native'] }]
+    });
   } finally {
     await client.close();
   }

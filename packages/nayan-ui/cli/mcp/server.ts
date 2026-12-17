@@ -121,31 +121,40 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
       outputSchema: searchOutput
     },
     ({ query, kind, platform, limit }) => {
-      if ((!kind || kind === 'api') && query.includes('.') && apiNamePattern.test(query)) {
+      const exactMember = query.includes('.') && apiNamePattern.test(query);
+      const ranked = exactMember ? [] : searchDocs(query, limit, kind, platform);
+      const exactName = query.replace(/\(\)$/, '').toLowerCase();
+      if (apiNamePattern.test(query) && (exactMember || !ranked.some(({ symbol }) => symbol?.toLowerCase() === exactName))) {
         const { knownOwner, entries } = lookupApi(query, platform);
-        if (knownOwner) {
-          audit?.('search_nayan_ui_docs', entries.length ? 'ok' : 'not_found');
-          if (!entries.length) {
-            return structured({
-              version,
-              results: [],
-              hint: 'The exact member is unavailable for this platform. Use get_nayan_ui_api with the owner to list its members.'
-            });
-          }
-          const docs = entries.flatMap(({ documentation }) =>
-            documentation && (!platform || documentation.platforms.includes(platform)) ? [documentation] : []
-          );
-          const results = [...new Map(docs.map((doc) => [doc.id, doc])).values()].slice(0, limit);
-          const unsupported = platform && entries.every(({ unavailableOn }) => unavailableOn?.includes(platform));
+        if (exactMember && knownOwner && !entries.length) {
+          audit?.('search_nayan_ui_docs', 'not_found');
           return structured({
             version,
-            results,
-            api: entries.slice(0, limit),
-            ...(unsupported ? { hint: 'This API has a TypeScript declaration, but its runtime feature is unavailable on this platform.' } : {})
+            results: [],
+            hint: 'The exact member is unavailable for this platform. Use get_nayan_ui_api with the owner to list its members.'
           });
         }
+        if (entries.length) {
+          const unsupported = platform && entries.every(({ unavailableOn }) => unavailableOn?.includes(platform));
+          const docs = entries.flatMap(({ documentation }) =>
+            documentation && (!kind || kind === documentation.kind) && (!platform || documentation.platforms.includes(platform))
+              ? [documentation]
+              : []
+          );
+          const results = [...new Map([...docs, ...(unsupported ? [] : ranked)].map((doc) => [doc.id, doc])).values()].slice(0, limit);
+          const api = !kind || kind === 'api' ? entries.slice(0, limit) : undefined;
+          if (results.length || api) {
+            audit?.('search_nayan_ui_docs', 'ok');
+            return structured({
+              version,
+              results,
+              ...(api ? { api } : {}),
+              ...(unsupported ? { hint: 'This API has a TypeScript declaration, but its runtime feature is unavailable on this platform.' } : {})
+            });
+          }
+        }
       }
-      const results = searchDocs(query, limit, kind, platform);
+      const results = exactMember ? searchDocs(query, limit, kind, platform) : ranked;
       audit?.('search_nayan_ui_docs', results.length ? 'ok' : 'not_found');
       return structured(
         results.length
@@ -167,14 +176,14 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
           .array(z.string().trim().max(100).regex(apiNamePattern))
           .min(1)
           .max(3)
-          .describe('Exact public names such as useWorld, World.setView, effects.fire, or NInput.onChange.'),
+          .describe('Exact public names such as useWorld, World.setView, or NInput.onChange. For a default export, supply its importPath.'),
         platform: z.enum(apiPlatforms).optional(),
         importPath: z
           .string()
           .max(100)
           .regex(importPathPattern)
           .optional()
-          .describe('Optional export to disambiguate a name, such as nayan-ui/games.')
+          .describe('Optional package subpath, such as nayan-ui/games or nayan-ui/icons/check.')
       }),
       outputSchema: z.object({ version: z.string(), entries: z.array(apiEntry), unavailable: z.array(z.string()) })
     },
