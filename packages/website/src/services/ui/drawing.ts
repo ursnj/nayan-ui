@@ -239,7 +239,7 @@ export const restore = (drawing: DrawingDocument, project: string) => drawing.lo
         id: "export-svg-and-png",
         title: "Export SVG and PNG",
         paragraphs: [
-          "exportSVG() returns transparent SVG markup and snapshot() a transparent PNG as { base64, width, height }, both independent of zoom and pan. exportPaths() returns the legacy path array without layers.",
+          "To save a drawing as an image, use snapshot() for a transparent PNG as { base64, width, height } or exportSVG() for transparent SVG markup. Both are independent of zoom and pan. exportPaths() returns the legacy path array without layers.",
         ],
         examples: [
           {

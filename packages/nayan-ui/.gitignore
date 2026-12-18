@@ -1,4 +1,7 @@
 lib/
 cli/template.json
+cli/mcp-server.mjs
+cli/mcp-notices.txt
+cli/mcp-sbom.json
 native/core/build/
 shared/android/build/

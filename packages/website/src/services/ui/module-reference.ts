@@ -87,7 +87,7 @@ export async function captureSize() {
 }`,
     note: 'Call from a user action. Expo apps enable the image picker in the nayan-ui plugin and rebuild. Web camera capture requires a supported secure context.',
     details: [
-      'Use getPermission() and requestPermission() to check and request camera access. The camera opens a system capture view on mobile and a live preview in browsers.',
+      'Use camera.takePhoto() to take a photo with the phone camera or a browser live preview. Call getPermission() and requestPermission() to check and request camera access.',
       'Set allowEditing: true to open the photo editor after capture. Crop defaults to square. Use aspect to choose another ratio. The existing allowsEditing option takes precedence when both spellings are provided.',
       'Canceling either capture or editing returns null. Release the temporary URI after use. The browser stops its media stream when the camera preview closes.'
     ],
@@ -198,7 +198,10 @@ export async function initialize() {
 
 export function describeDevice() {
   return device.getEnvironment();
-}`
+}`,
+    details: [
+      'Use device.isVirtualDevice() to detect an Android emulator or an iOS simulator, and device.isPhysicalDevice() to detect a physical device.'
+    ]
   },
   {
     slug: 'drawing',
@@ -371,7 +374,11 @@ import { NText } from 'nayan-ui/components';
 export function NetworkStatus() {
   const online = useOnline();
   return <NText>{online === null ? 'Checking…' : online ? 'Online' : 'Offline'}</NText>;
-}`
+}`,
+    details: [
+      'Use network.subscribe() to be notified when the platform reports that internet connectivity is lost or restored. Call the returned function to unsubscribe. The status reflects overall connectivity, so switching between Wi-Fi and cellular may leave it online.',
+      'Use checkReachability() to check whether your own server is reachable.'
+    ]
   },
   {
     slug: 'permissions',
@@ -391,7 +398,7 @@ export async function requestCameraAccess() {
     slug: 'review',
     title: 'Store Review',
     entry: './review',
-    description: 'Ask a supported app store to show its native review prompt.',
+    description: 'Ask users to rate your app with the native app store review prompt.',
     platforms: NATIVE_PLATFORMS,
     code: `import { review } from 'nayan-ui/review';
 
@@ -473,6 +480,7 @@ export function SoundSetting() {
 }`,
     note: 'On iOS and Android, supply an app-managed encryptionKey for encrypted storage. Browsers support ordinary storage only.',
     details: [
+      'Use useStorage() or useStorageJSON() for React state that should survive an app restart or browser reload.',
       'Store strings, numbers, booleans, bytes or JSON. useStorage() and useStorageJSON() subscribe to changes. Native writes are buffered until flush() or a lifecycle flush.',
       'Native encryption supports AES-128 and AES-256. A matching key is required on every reopen. Use isEncrypted to inspect the mode, encrypt(newKey, type) to rotate, or decrypt() to rewrite the store as plaintext.',
       'The application generates and protects the key. Browser storage uses localStorage and rejects encryption requests.'
@@ -493,7 +501,7 @@ export function SoundSetting() {
 export async function readAloud(text: string) {
   await speech.speak(text, { language: 'en-US' });
 }`,
-    note: 'Available voices depend on the platform and the installed languages.'
+    note: 'Pass a language such as en-US to speech.speak() to choose the language of spoken text. Available voices depend on the platform and installed languages.'
   },
   {
     slug: 'uuid',

@@ -101,6 +101,39 @@ export default function Example() {
 }`;
 
 export const standaloneExamples: Record<string, { code: string; note?: string }> = {
+  button: {
+    code: componentSource('NButton', '<NButton onPress={onSave}>Save</NButton>').replace(
+      'function Example()',
+      'function Example({ onSave }: { onSave: () => void })'
+    )
+  },
+  image: {
+    code: componentSource(
+      'NImage',
+      '<NImage source={photo} fallbackSource={fallback} alt="Profile photo" width={96} height={96} contentFit="cover" />'
+    ).replace('function Example()', 'function Example({ photo, fallback }: { photo: string; fallback: string })')
+  },
+  input: {
+    code: componentSource(
+      'NInput',
+      '<NInput label="Name" placeholder="Your name" value={name} onChangeText={setName} />',
+      "const [name, setName] = useState('');"
+    )
+  },
+  list: {
+    code: componentSource(
+      'NList, NText',
+      `<NList
+        height={240}
+        itemSize={40}
+        data={rows}
+        keyExtractor={(row) => row.id}
+        renderItem={({ item }) => <NView className="h-10 justify-center"><NText>{item.label}</NText></NView>}
+      />`,
+      '',
+      'fill'
+    ).replace('function Example()', 'function Example({ rows }: { rows: readonly { id: string; label: string }[] })')
+  },
   'animation-view': {
     code: `'use client';
 
@@ -114,7 +147,11 @@ export default function Example() {
   const [faded, setFaded] = useState(false);
   return (
     <NView className="${PREVIEW_STACK}">
-      <AnimationView animatedStyle={style} className="component-animation-block [border-radius:0.75rem] [border:1px_solid_color-mix(in_srgb,_var(--accent)_22%,_var(--surface))] [background:color-mix(in_srgb,_var(--accent)_12%,_var(--surface))] text-foreground [padding:1.5rem]"><NText>Animated view</NText></AnimationView>
+      <AnimationView animatedStyle={style}>
+        <NView className="rounded-xl border border-border bg-surface-secondary p-6">
+          <NText>Animated view</NText>
+        </NView>
+      </AnimationView>
       <NButton className="${PREVIEW_BUTTON}" onPress={() => {
         opacity.value = withTiming(faded ? 1 : 0.4);
         setFaded(!faded);
@@ -234,7 +271,7 @@ export default function Controls() {
 
   return (
     <NView className="${PREVIEW_STACK}">
-      <Joystick state={stick} size={120} style={{ background: '#2e1853', borderColor: '#8655d8' }} />
+      <Joystick state={stick} size={120} style={{ backgroundColor: '#2e1853', borderColor: '#8655d8' }} />
       <NText tag="p">X, Y: {position}</NText>
     </NView>
   );

@@ -425,11 +425,13 @@ export function makeFacing(world: World, model: Entity, stick: JoystickState) {
         id: "read-first",
         title: "Read first",
         paragraphs: [
+          "Connect your agent to the local nayan-ui/mcp entry point for version-matched API references and examples. The npm package README has the client configuration. Search by task with search_nayan_ui_docs, read props and usage with get_component_docs, or open a setup or engine guide with get_docs.",
           "Start from /nayan-game-engine.json and the first game; check every name in the API reference. Never guess names from another engine.",
         ],
         table: {
           headers: ["Need", "Page"],
           rows: [
+            ["Local MCP setup", "https://www.npmjs.com/package/nayan-ui#use-nayan-ui-with-an-ai-coding-agent"],
             ["Machine summary", "/nayan-game-engine.json"],
             ["Working baseline", "/game-engine/first-game"],
             ["One feature", "/game-engine/recipes"],

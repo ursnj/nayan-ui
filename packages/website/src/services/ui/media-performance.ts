@@ -279,7 +279,7 @@ sfx.play("coin");`,
         id: "voices",
         title: "Play, loop and stop voices",
         paragraphs: [
-          "Playing returns a Voice (or null); keep it and pass it to audio.stop when leaving. A screen owns its loops and stops them on unmount.",
+          "Set loop: true with bank.play or audio.play to repeat a sound or background music during gameplay. Keep the returned Voice and pass it to audio.stop when the screen unmounts. Playback can return null if audio is unavailable.",
         ],
         table: {
           headers: ["Audio API", "Behavior"],

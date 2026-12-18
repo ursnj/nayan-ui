@@ -2,7 +2,9 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
-const usage = 'Usage: nayan-ui new <project-name>\n\nCreate a Nayan UI starter workspace for web, iOS, and Android.';
+const usage = `Usage:
+  nayan-ui new <project-name>  Create a starter workspace for web, iOS, and Android.
+  nayan-ui mcp                 Serve the bundled documentation over MCP stdio.`;
 const args = process.argv.slice(2);
 
 async function scaffold(name) {
@@ -55,8 +57,15 @@ if (!args.length || args.at(-1) === '--help' || args.at(-1) === '-h') {
   console.log(usage);
 } else {
   try {
-    if (args[0] !== 'new' || args.length !== 2) throw new Error(usage);
-    await scaffold(args[1]);
+    if (args[0] === 'new' && args.length === 2) {
+      await scaffold(args[1]);
+    } else if (args[0] === 'mcp' && args.length === 1) {
+      if (Number(process.versions.node.split('.')[0]) < 20) throw new Error('Nayan UI MCP requires Node.js 20 or later.');
+      const { startMcp } = await import('nayan-ui/mcp');
+      startMcp();
+    } else {
+      throw new Error(usage);
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

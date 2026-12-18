@@ -18,7 +18,7 @@
       "dependencies": {
         "@nayan-ui/shared": "workspace:*",
         "expo": "^58.0.0",
-        "nayan-ui": "1.0.0-beta.9",
+        "nayan-ui": "1.0.0",
         "react": "19.3.0",
         "react-native": "0.88.0",
       },
@@ -30,7 +30,7 @@
       "name": "@nayan-ui/shared",
       "version": "1.0.0",
       "peerDependencies": {
-        "nayan-ui": "1.0.0-beta.9",
+        "nayan-ui": "1.0.0",
         "react": "*",
       },
     },
@@ -39,7 +39,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@nayan-ui/shared": "workspace:*",
-        "nayan-ui": "1.0.0-beta.9",
+        "nayan-ui": "1.0.0",
         "react": "19.3.0",
         "react-dom": "19.3.0",
       },
@@ -720,7 +720,7 @@
 
     "nanoid": ["nanoid@3.3.20", "", { "bin": { "nanoid": "bin/nanoid.cjs" } }, "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ=="],
 
-    "nayan-ui": ["nayan-ui@1.0.0-beta.9", "", { "optionalDependencies": { "react-reconciler": "^0.34.0" }, "peerDependencies": { "lightningcss": "^1.30.1", "react": "*", "react-native": "*" }, "optionalPeers": ["lightningcss", "react-native"], "bin": { "nayan-ui": "cli/index.mjs" } }, "sha512-X9bzyv2ziCyw7y7gEQC0oGiNrCiKnjc0aJTNJOLNWa6hj2Xs6EzRxtXKYfvKT6jUfkClP+V5dctZ1cuMboejnQ=="],
+    "nayan-ui": ["nayan-ui@1.0.0", "", { "optionalDependencies": { "react-reconciler": "^0.34.0" }, "peerDependencies": { "lightningcss": "^1.30.1", "react": "*", "react-native": "*" }, "optionalPeers": ["lightningcss", "react-native"], "bin": { "nayan-ui": "cli/index.mjs" } }, "sha512-ebZ9nXg4/1XLUmIukYekGx7Ysw/cx9SI5bGRUsDy25vsdsOU3xEn4S4vIeylHoA+FhIeaUV+0w+1q43XC1m4Tg=="],
 
     "negotiator": ["negotiator@0.6.3", "", {}, "sha512-+EUsqGPLsM+j/zdChZjsnX51g4XrHFOIXwfnCVPGlQk/k5giakcKsuxCObBRu6DSm9opw/O6slWbJdghQM4bBg=="],
 

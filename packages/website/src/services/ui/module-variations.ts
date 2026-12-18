@@ -499,6 +499,20 @@ export async function startConnectivityListener(onChange: NetworkListener) {
       note: 'Call the returned function to stop receiving changes.'
     },
     {
+      title: 'Notify when connectivity is lost',
+      code: `import { network } from 'nayan-ui/network';
+
+export function watchForConnectionLoss(notify: () => void) {
+  let wasOnline = false;
+  return network.subscribe((online) => {
+    if (online === null) return;
+    if (wasOnline && !online) notify();
+    wasOnline = online;
+  });
+}`,
+      note: 'This reports a transition from online to offline. Call the returned function when the listener is no longer needed.'
+    },
+    {
       title: 'Wait for connectivity and check your service',
       code: `import { network, checkReachability } from 'nayan-ui/network';
 

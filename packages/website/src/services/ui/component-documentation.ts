@@ -111,7 +111,7 @@ export const componentDocumentation = {
   ],
   input: [
     'Use NInput for a single line of text such as a display name or an email address. Put the question in a visible label and reserve placeholder text for a brief example of the expected value.',
-    'Use value and onChangeText when form state owns the value. Put validation feedback in error and instructions in helperText so the user knows what to correct. Pick a type appropriate to the field and use NTextarea where longer answers can span lines.',
+    'Use value and onChangeText when form state owns the value. Put validation feedback in error and instructions in helperText so the user knows what to correct. Pick a type appropriate to the field and use NTextarea where longer answers can span lines. On the web, type="file" renders a browser file input with accept, multiple, and a React change event whose currentTarget.files contains the selected files.',
     ['textarea', 'search-field']
   ],
   'input-otp': [
@@ -336,7 +336,7 @@ export const componentDocumentation = {
   ],
   'use-system-bars': [
     'Use useNSystemBars when an iOS or Android screen needs native system bars to match a surface, such as a full-screen photo or a dark playback view. Choose a bar appearance that keeps the system icons legible over the current background.',
-    'Use a compatible navigation focus source when the override belongs to one screen in a stack. Let the surrounding appearance take effect when the screen leaves that focus. Test on each platform because Android also has a navigation bar and device settings can affect its appearance.',
+    'Set statusBarHidden to hide the status bar on iOS or Android. Use navigationBarHidden for the Android navigation bar. Pass a compatible navigation focus source to restore the surrounding appearance when the screen loses focus.',
     ['theme', 'safe-area']
   ],
   'use-theme': [

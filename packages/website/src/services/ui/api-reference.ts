@@ -3,7 +3,7 @@ import type { EngineGuide } from "./types";
 export const apiReferenceGuide: EngineGuide = {
   "slug": "api-reference",
   "title": "Public API reference",
-  "description": "287 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
+  "description": "291 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
   "sections": [
     {
       "id": "reading-the-reference",
@@ -243,7 +243,7 @@ export declare class World implements RenderSource {
         number,
         number
     ] | null;
-    /** Called by GameView after drawing a frame, with the camera matrix and the view size in points. */
+    /** Sets the 16 column-major view-projection floats and the view size in points. */
     setView(viewProj: Float32Array, width: number, height: number): void;
     /** Default [0, -9.81, 0]. */
     get gravity(): Vec3;
@@ -409,6 +409,11 @@ export type ColorInput = Color | string;`
             "/game-engine/particles"
           ],
           [
+            "ConfettiOptions",
+            "TypeScript type",
+            "/game-engine/particles"
+          ],
+          [
             "DustOptions",
             "TypeScript type",
             "/game-engine/particles"
@@ -419,7 +424,22 @@ export type ColorInput = Color | string;`
             "/game-engine/particles"
           ],
           [
+            "ExplosionOptions",
+            "TypeScript type",
+            "/game-engine/particles"
+          ],
+          [
+            "FireOptions",
+            "TypeScript type",
+            "/game-engine/particles"
+          ],
+          [
             "FlashOptions",
+            "TypeScript type",
+            "/game-engine/particles"
+          ],
+          [
+            "ParticleEffectOptions",
             "TypeScript type",
             "/game-engine/particles"
           ],
@@ -439,7 +459,9 @@ export type ColorInput = Color | string;`
  * Ready-made effects. Each is one call; particles then live, fall, shrink and recolor in Rust.
  *
  * \`\`\`ts
- * effects.confetti(world, { position, colors: [RED, GOLD], size: 0.12, speed: 6, count: 40, lifetime: 1.2, gravity: -6 });
+ * effects.confetti(world, { position, gravity: -6 });
+ * effects.explosion(world, { position });
+ * effects.fire(world, { position, smoke: false });
  * effects.dust(world, { position: feet, color: [0.8, 0.75, 0.65, 0.6], size: 0.3, speed: 1.5, count: 6, lifetime: 0.5 });
  * effects.flash(world, { position: hit, color: effects.hot(ORANGE), size: 0.8 });
  * await effects.pop(world, candy, { scale: 1, color: RED });
@@ -459,6 +481,22 @@ export declare const effects: {
     sparks: typeof sparks;
     /** Fiery blast: flash, fireball cooling to smoke, embers and optional debris. */
     explosion: typeof explosion;
+    /** A short flame burst with hot embers and optional rising smoke. Returns the spawned count. */
+    fire: typeof fire;
+    /** Rising puffs that grow and thin out. Returns the spawned count. */
+    smoke: typeof smoke;
+    /** A narrow jet of fast, pale vapor. Returns the spawned count. */
+    steam: typeof steam;
+    /** Translucent spheres that float and fade. Returns the spawned count. */
+    bubbles: typeof bubbles;
+    /** A short flurry of drifting flakes. Returns the spawned count. */
+    snow: typeof snow;
+    /** An aerial burst of multicolored stars. Returns the spawned count. */
+    fireworks: typeof fireworks;
+    /** A spreading burst of luminous motes for spells and teleports. Returns the spawned count. */
+    magic: typeof magic;
+    /** Rising green motes for healing or buffs. Returns the spawned count. */
+    heal: typeof heal;
     /** Soft swelling puffs: dust, sand, sawdust, steam, smoke. */
     dust: typeof dust;
     /** One swelling glow: hits, strikes, muzzle flashes. */
@@ -472,6 +510,9 @@ export declare const effects: {
     /** Part way (\`t\`, 0..1) to white. */
     pale: typeof pale;
 };
+
+/** Confetti with an optional flash. */
+export type ConfettiOptions = ParticleEffectOptions & Pick<EffectOptions, 'flash'>;
 
 /** A soft cloud of puffs that swell and fade: landing dust, kicked-up sand, sawdust, steam, muzzle smoke. */
 export type DustOptions = {
@@ -522,6 +563,18 @@ export type EffectOptions = {
     flash?: boolean;
 };
 
+/** A fiery blast with optional debris and a configurable smoke color. */
+export type ExplosionOptions = ParticleEffectOptions & Pick<EffectOptions, 'flash'> & {
+    debris?: readonly ColorInput[];
+    smoke?: ColorInput;
+};
+
+/** A flame burst with embers and optional smoke. */
+export type FireOptions = ParticleEffectOptions & {
+    /** Smoke color (alpha controls opacity), or false to skip smoke. */
+    smoke?: ColorInput | false;
+};
+
 /** One glow that swells and fades at a point: a hit, a strike, a muzzle flash. */
 export type FlashOptions = {
     position: Vec3;
@@ -541,6 +594,9 @@ export type FlashOptions = {
     /** Default 0. */
     speed?: number;
 };
+
+/** Options for particle presets. Only the spawn position is required. */
+export type ParticleEffectOptions = Pick<EffectOptions, 'position'> & Partial<Omit<EffectOptions, 'position' | 'flash'>>;
 
 /** The cleared-piece pop: swell, flash white, settle, shrink away. */
 export type PopOptions = {
