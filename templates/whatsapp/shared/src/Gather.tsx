@@ -260,6 +260,9 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
   const feedImageHeight = Math.max(150, Math.min(415, Math.round(feedWidth * 0.62)));
   const authWidth = Math.min(contentWidth, 460);
   const authFieldWidth = native ? Math.max(0, authWidth - 38) : undefined;
+  const tabWidth = Math.min(width, 710);
+  const composerWidth = Math.min(width, 720);
+  const insetContent = native ? Math.max(0, (width - 2 * gutter - contentWidth) / 2) : undefined;
   const communityCardWidth = contentWidth >= 650 ? Math.floor((contentWidth - 14) / 2) : contentWidth;
   const safeHorizontal = { paddingLeft: insets.left, paddingRight: insets.right };
   const [posts, setPosts] = useState<Post[]>([]);
@@ -467,7 +470,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
             style={{
               width: authWidth,
               maxWidth: 460,
-              alignSelf: 'center',
+              alignSelf: native ? 'flex-start' : 'center',
+              marginLeft: native ? Math.max(0, (width - 2 * gutter - authWidth) / 2) : undefined,
               paddingTop: native ? 12 : wide ? 68 : 36,
               gap: 14
             }}
@@ -1170,6 +1174,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
           style={{
             ...styles.pane,
             width: contentWidth,
+            alignSelf: native ? 'flex-start' : 'center',
+            marginLeft: insetContent,
             flexDirection: splitFeed ? 'row' : 'column',
             alignItems: splitFeed ? 'flex-start' : 'stretch'
           }}
@@ -1225,7 +1231,10 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
       </Scroll>
       {chatRoom && (
         <NView style={{ flexShrink: 0, backgroundColor: palette.card, borderTopWidth: 1, borderColor: palette.line }}>
-          <NView style={{ width: '100%', maxWidth: 720, alignSelf: 'center', padding: 10, gap: 6 }}>
+          <NView
+            width={composerWidth}
+            style={{ alignSelf: native ? 'flex-start' : 'center', marginLeft: native ? (width - composerWidth) / 2 : undefined, padding: 10, gap: 6 }}
+          >
             {(reply || edit) && (
               <NView style={{ ...styles.between, gap: 6, backgroundColor: palette.tint, padding: 8, borderRadius: 10 }}>
                 <Label size={12} lines={1}>
@@ -1268,7 +1277,16 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
           borderColor: palette.line
         }}
       >
-        <NView style={{ ...styles.row, width: '100%', maxWidth: 710, alignSelf: 'center', paddingHorizontal: 5, paddingTop: 6 }}>
+        <NView
+          width={tabWidth}
+          style={{
+            ...styles.row,
+            alignSelf: native ? 'flex-start' : 'center',
+            marginLeft: native ? (width - tabWidth) / 2 : undefined,
+            paddingHorizontal: 5,
+            paddingTop: 6
+          }}
+        >
           {tabs.map(([name, Icon]) => {
             const selected = name === tab;
             const count = name === 'Notifications' ? unread : name === 'Chats' ? unreadChats : 0;
