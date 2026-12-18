@@ -6,8 +6,8 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  background: #f5f6fa;
-  color: #17172c;
+  background: #f4f5f0;
+  color: #19261f;
   overflow-wrap: anywhere;
 }
 * {
@@ -36,20 +36,20 @@ textarea {
   min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #b5b9cc;
-  border-radius: 11px;
-  background: #f5f6fa;
-  color: #17172c;
+  border: 1px solid #aabbb0;
+  border-radius: 8px;
+  background: #f4f5f0;
+  color: #19261f;
 }
 #root textarea {
   min-height: 76px;
   resize: vertical;
 }
 #root :is(input, textarea)::placeholder {
-  color: #5c6175;
+  color: #52635a;
   opacity: 1;
 }
 :focus-visible {
-  outline: 2px solid #4938bd;
+  outline: 2px solid #186047;
   outline-offset: 2px;
 }
