@@ -394,6 +394,7 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
     messages,
     connection,
     problem,
+    clearProblem: () => setProblem(''),
     activity,
     historyBusy,
     hasMore: history?.roomId === roomId && history.hasMore,
