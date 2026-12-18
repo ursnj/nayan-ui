@@ -140,7 +140,7 @@ export function ReferencePage({ entry }: { entry: ReferenceEntry }) {
               <NText tag="p" className="mb-3 text-sm text-muted">
                 The starter defines its light and dark palettes in shared/src/theme.ts, persists the theme choice through nayan-ui/storage, and passes the same theme to NTheme in Expo and Vite. Browser layouts apply the matching data-theme attribute and generated CSS variables.
               </NText>
-              <Link href={`${REPO_URL}/blob/main/templates/nayan-ui/shared/src/theme.ts`} className={BUTTON_SMALL}>View the full starter palette</Link>
+              <Link href={`${REPO_URL}/blob/main/templates/blank/shared/src/theme.ts`} className={BUTTON_SMALL}>View the full starter palette</Link>
             </SubHeader>
           )}
           <ComponentAttributes symbol={entry.symbol} />

@@ -29,7 +29,7 @@ async function scaffold(name) {
   appConfig.expo.android.package = `com.example.${name.replaceAll('-', '_')}`;
   files.set('package.json', `${JSON.stringify(manifest, null, 2)}\n`);
   files.set('mobile/app.json', `${JSON.stringify(appConfig, null, 2)}\n`);
-  files.set('web/index.html', files.get('web/index.html').toString().replace('<title>Nayan UI Starter</title>', `<title>${name}</title>`));
+  files.set('web/index.html', files.get('web/index.html').toString().replace(/<title>[^<]*<\/title>/, `<title>${name}</title>`));
 
   const target = resolve(name);
   try {

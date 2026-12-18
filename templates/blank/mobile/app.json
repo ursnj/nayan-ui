@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Nayan UI Starter",
-    "slug": "nayan-ui-starter",
+    "name": "Blank",
+    "slug": "blank",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "nayan-ui-starter",
+    "scheme": "blank",
     "ios": {
-      "bundleIdentifier": "com.nayanui.example"
+      "bundleIdentifier": "com.example.blank"
     },
     "android": {
-      "package": "com.nayanui.example"
+      "package": "com.example.blank"
     },
     "plugins": [
       ["./plugins/withAndroidMinSdk", 26],

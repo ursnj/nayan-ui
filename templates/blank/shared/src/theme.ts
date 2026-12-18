@@ -81,7 +81,7 @@ export const starterTheme = {
       'segment-foreground': '#f8fafc'
     }
   } satisfies Record<'light' | 'dark', StarterPalette>,
-  persistence: { storage: createStorage({ id: 'nayan-ui-starter' }), key: 'theme' }
+  persistence: { storage: createStorage({ id: 'nayan-ui-blank' }), key: 'theme' }
 } satisfies NThemeProps;
 
 export default {

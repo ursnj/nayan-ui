@@ -84,7 +84,7 @@ The production build uses Bun's experimental ahead-of-time compiler on the Next.
 
 ## Starter template
 
-The [Nayan UI starter](./templates/nayan-ui) is a standalone Bun project for web, iOS, and Android. It uses `nayan-ui@1.0.0-beta.9` from npm.
+The [Blank starter](./templates/blank) is a standalone Bun project for web, iOS, and Android. It uses `nayan-ui@1.0.0` from npm.
 
 The [starter CLI instructions](./packages/nayan-ui/README.md#create-a-starter-project) cover creating a new project from npm and running it on web, iOS, or Android.
 
@@ -92,7 +92,7 @@ The [starter CLI instructions](./packages/nayan-ui/README.md#create-a-starter-pr
 
 ```bash
 git clone --depth 1 https://github.com/ursnj/nayan-ui.git
-cd nayan-ui/templates/nayan-ui
+cd nayan-ui/templates/blank
 bun install --frozen-lockfile
 bun run web
 ```
@@ -104,7 +104,7 @@ packages/
   nayan-ui/  nayan-ui  — Game engine and components
   website/   @nayan-ui/website — nayanui.com (Next.js)
 templates/
-  nayan-ui/  Standalone starter for Expo and Vite
+  blank/     Standalone starter for Expo and Vite
 .github/     engine CI and website image publishing
 ```
 

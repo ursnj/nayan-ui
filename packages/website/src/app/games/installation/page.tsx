@@ -51,7 +51,7 @@ const schemas = [
       { name: "Get the starter", text: "Clone https://github.com/ursnj/nayan-ui.git." },
       {
         name: "Install",
-        text: "Open templates/nayan-ui and run bun install --frozen-lockfile.",
+        text: "Open templates/blank and run bun install --frozen-lockfile.",
       },
       { name: "Run in the browser", text: "Run bun run web." },
       {

@@ -3,7 +3,7 @@ import { lstat, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const template = fileURLToPath(new URL('../../../templates/nayan-ui/', import.meta.url));
+const template = fileURLToPath(new URL('../../../templates/blank/', import.meta.url));
 const paths = execFileSync('git', ['ls-files', '-z', '--', '.'], { cwd: template, encoding: 'utf8' }).split('\0').filter(Boolean);
 for (const path of ['package.json', 'bun.lock', 'mobile/app.json', 'web/index.html']) {
   if (!paths.includes(path)) throw new Error(`Missing starter template file ${path}.`);

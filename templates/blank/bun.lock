@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "nayan-ui-starter",
+      "name": "blank",
       "dependencies": {
         "react-reconciler": "^0.34.0",
       },

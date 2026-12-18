@@ -78,7 +78,7 @@ export function engineGuideSchemas(guide: EngineGuide, url = SITE_URL + canonica
       name: "Nayan UI starter",
       description:
         "A Bun workspace with a landing page shared by Expo and Vite apps.",
-      codeRepository: `${REPO_URL}/tree/main/templates/nayan-ui`,
+      codeRepository: `${REPO_URL}/tree/main/templates/blank`,
       programmingLanguage: ["TypeScript", "React", "React Native"],
       runtimePlatform: ["iOS", "Android", "Web"],
       targetProduct: engineAbout,

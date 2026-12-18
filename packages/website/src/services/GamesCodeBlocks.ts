@@ -4,14 +4,14 @@
 // ── Installation ──────────────────────────────────────────────────────
 
 export const starterSetupCode = `git clone --depth 1 https://github.com/ursnj/nayan-ui.git
-cd nayan-ui/templates/nayan-ui
+cd nayan-ui/templates/blank
 bun install --frozen-lockfile`;
 
-export const starterCliCode = `npx nayan-ui@1.0.0-beta.6 new my-app
+export const starterCliCode = `npx nayan-ui new my-app
 cd my-app
 bun install --frozen-lockfile`;
 
-export const starterCliNote = 'The CLI requires nayan-ui 1.0.0-beta.6 on npm. Use the repository template if that release is unavailable. The generated workspace starts on the published beta.5 and can be upgraded when you need the beta.6 module APIs.';
+export const starterCliNote = 'The CLI creates a workspace from the Blank starter and pins its Nayan UI SDK version.';
 
 export const createProjectCode = `${starterSetupCode}
 bun run web        # browser

@@ -29,7 +29,7 @@ export const PracticalGuides: EngineGuide[] = [
 bun run web`,
           },
         ],
-        note: "For iOS and Android, follow the native build instructions in templates/nayan-ui/README.md.",
+        note: "For iOS and Android, follow the native build instructions in templates/blank/README.md.",
       },
       {
         id: "project-layout",

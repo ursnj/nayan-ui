@@ -46,7 +46,7 @@ The starter includes Vite, Expo and shared app code. Run `bun run ios` or
 and Android package in `mobile/app.json` before distribution. The generated
 workspace pins its own SDK version.
 
-[Starter template](https://github.com/ursnj/nayan-ui/tree/main/templates/nayan-ui) · [Installation guide](https://www.nayanui.com/game-engine/installation)
+[Blank starter](https://github.com/ursnj/nayan-ui/tree/main/templates/blank) · [Installation guide](https://www.nayanui.com/game-engine/installation)
 
 ### Use Nayan UI with an AI coding agent
 

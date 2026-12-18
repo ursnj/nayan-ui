@@ -14,8 +14,8 @@ ignorePatterns = [
   "**/build/",
   "**/target/",
   "**/coverage/",
-  "templates/nayan-ui/mobile/ios/",
-  "templates/nayan-ui/mobile/android/",
+  "templates/blank/mobile/ios/",
+  "templates/blank/mobile/android/",
   "packages/nayan-ui/lib/",
   "**/shared/cpp/generated/",
   "**/expo-env.d.ts",
@@ -33,7 +33,7 @@ ignorePatterns = [
   "packages/nayan-ui/lib/**",
   "packages/nayan-ui/native/core/build/**",
   "**/shared/cpp/generated/**",
-  "templates/nayan-ui/mobile/ios/**",
-  "templates/nayan-ui/mobile/android/**",
+  "templates/blank/mobile/ios/**",
+  "templates/blank/mobile/android/**",
   "packages/website/src/app/nayan-ui-styles.ts"
 ]

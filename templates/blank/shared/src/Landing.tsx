@@ -8,7 +8,7 @@ export function Landing() {
       <NCard className="flex w-full max-w-[520px] flex-col gap-5 rounded-2xl border border-border bg-surface p-6">
         <NView className="flex flex-col gap-2">
           <NText tag="h1" accessibilityRole="header" className="m-0 text-[32px] font-bold text-foreground">
-            Nayan UI
+            Blank
           </NText>
           <NText tag="p" className="m-0 text-[16px] text-muted">
             Your starter app is ready. Build for the web, iOS, and Android with nayan-ui.
