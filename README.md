@@ -82,11 +82,60 @@ bun run website:start
 
 The production build uses Bun's experimental ahead-of-time compiler on the Next.js standalone output. It writes the executable and its runtime files to `packages/website/.next/standalone`. Keep that directory at its build path so the executable can load Next.js assets and native modules. Rebuild if you move the checkout or change platforms. The Docker image builds and runs the executable at the same path.
 
-## Starter template
+## Templates
 
 The [Blank starter](./templates/blank) is a standalone Bun project for web, iOS, and Android. It uses `nayan-ui@1.0.0` from npm.
 
+The [WhatsApp template](./templates/whatsapp) is a messaging example for web, iOS, and Android with a shared Nayan UI SQLite cache and a NestJS and PostgreSQL backend.
+
 The [starter CLI instructions](./packages/nayan-ui/README.md#create-a-starter-project) cover creating a new project from npm and running it on web, iOS, or Android.
+
+## Run the WhatsApp template
+
+Relay Chat runs on the web and Expo for iOS and Android. NestJS runs on Node.js, PostgreSQL stores server data, and both clients share a Nayan UI SQLite cache and offline outbox.
+
+### Set up PostgreSQL and the server
+
+Install Bun, Node.js 24, and Docker with Docker Compose. For iOS, install Xcode, an iOS simulator runtime, and CocoaPods. For Android, install Android Studio and start an Android emulator.
+
+From the repository root, install the template dependencies and start PostgreSQL. The committed `.env` supplies dummy credentials for the loopback-only Docker database. For a different deployment, provide your own `POSTGRES_PASSWORD` and `DATABASE_URL` as environment variables.
+
+```sh
+cd templates/whatsapp
+bun install --frozen-lockfile
+docker compose up -d --wait
+bun run server
+```
+
+The server listens on `127.0.0.1:4318`. Check it with `curl http://127.0.0.1:4318/health`. PostgreSQL listens on `127.0.0.1:5439` and keeps data in a Docker volume. To use an existing PostgreSQL instance, set `DATABASE_URL` to its connection string and start the server directly.
+
+### Start the clients
+
+Open a separate terminal in `templates/whatsapp` for each client. Keep the server running.
+
+| Client | Start it |
+| --- | --- |
+| Web | Run `bun run web` and open [http://127.0.0.1:5173](http://127.0.0.1:5173). |
+| iOS | Boot an iPhone simulator and run `bun run ios`. |
+| Android | Boot an Android emulator and run `bun run android`. |
+
+The mobile commands build and install the native app with Nayan UI SQLite. To reach another backend, set `VITE_CHAT_SERVER_URL` for web or `EXPO_PUBLIC_CHAT_SERVER_URL` for mobile. The Android emulator uses `10.0.2.2:4318` by default. Set `CHAT_ALLOWED_ORIGINS` when using a different web origin, including a different Vite port.
+
+### Verify messaging
+
+Create two accounts in separate clients or browser profiles. Open **New message**, enter the other account’s username, and send a message. Enter several usernames and a group name to create a group. For an offline check, stop the NestJS server after opening a chat, send a message, and restart the server. The queued message should sync automatically.
+
+NestJS authenticates accounts over HTTP and uses Socket.IO WebSockets for messaging, typing, and sync. PostgreSQL holds accounts, sessions, room membership, and accepted messages. Device SQLite caches conversations and history, and stores local read state and pending sends. After a full app restart, sign in again to access the cache and resume pending sends.
+
+Run verification from `templates/whatsapp` with PostgreSQL running.
+
+```sh
+bun run typecheck
+bun run web:build
+bun run server:test
+```
+
+For event details and server configuration, see the [template README](./templates/whatsapp/README.md).
 
 ## Quick Start
 
@@ -105,6 +154,7 @@ packages/
   website/   @nayan-ui/website — nayanui.com (Next.js)
 templates/
   blank/     Standalone starter for Expo and Vite
+  whatsapp/  Local-first messaging example for Expo and Vite
 .github/     engine CI and website image publishing
 ```
 

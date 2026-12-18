@@ -16,6 +16,8 @@ ignorePatterns = [
   "**/coverage/",
   "templates/blank/mobile/ios/",
   "templates/blank/mobile/android/",
+  "templates/whatsapp/mobile/ios/",
+  "templates/whatsapp/mobile/android/",
   "packages/nayan-ui/lib/",
   "**/shared/cpp/generated/",
   "**/expo-env.d.ts",
@@ -35,5 +37,7 @@ ignorePatterns = [
   "**/shared/cpp/generated/**",
   "templates/blank/mobile/ios/**",
   "templates/blank/mobile/android/**",
+  "templates/whatsapp/mobile/ios/**",
+  "templates/whatsapp/mobile/android/**",
   "packages/website/src/app/nayan-ui-styles.ts"
 ]

@@ -1,0 +1,19 @@
+name: nayan-whatsapp
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: relay_chat
+      POSTGRES_USER: relay_chat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local .env file}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5439}:5432'
+    volumes:
+      - chat-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'relay_chat', '-d', 'relay_chat']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  chat-data:

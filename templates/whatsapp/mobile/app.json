@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Relay Chat",
+    "slug": "relay-chat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "relay-chat",
+    "ios": {
+      "bundleIdentifier": "com.example.relaychat",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.example.relaychat"
+    },
+    "plugins": [
+      [
+        "./plugins/withAndroidMinSdk",
+        26
+      ],
+      [
+        "nayan-ui",
+        {
+          "systemTheme": true,
+          "features": [
+            "components",
+            "sqlite"
+          ]
+        }
+      ]
+    ],
+    "userInterfaceStyle": "automatic"
+  }
+}

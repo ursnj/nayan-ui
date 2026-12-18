@@ -1,0 +1,16 @@
+{
+  "name": "@relay-chat/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "nayan-ui": "1.3.0",
+    "react": "*"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}
