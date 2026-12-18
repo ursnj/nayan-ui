@@ -187,6 +187,7 @@ const sqliteWorker = await Bun.build({
 if (!sqliteWorker.success) throw new AggregateError(sqliteWorker.logs, 'SQLite worker build failed');
 await copyFile(resolve(wasmDir, 'engine_core_bg.wasm'), resolve(root, 'lib/web/engine_core_bg.wasm'));
 await copyFile(resolve(wasmDir, 'engine_core.js'), resolve(root, 'lib/web/wasm-runtime.js'));
+await copyFile(resolve(wasmDir, 'engine_core.d.ts'), resolve(root, 'lib/web/wasm-runtime.d.ts'));
 await cp(resolve(wasmDir, 'snippets'), resolve(root, 'lib/web/snippets'), { recursive: true });
 const styles = await Bun.build({
   entrypoints: [resolve(root, 'src/styles/index.ts')],

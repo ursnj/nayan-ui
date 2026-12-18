@@ -147,7 +147,11 @@ export default function Example() {
   const [faded, setFaded] = useState(false);
   return (
     <NView className="${PREVIEW_STACK}">
-      <AnimationView animatedStyle={style} className="component-animation-block [border-radius:0.75rem] [border:1px_solid_color-mix(in_srgb,_var(--accent)_22%,_var(--surface))] [background:color-mix(in_srgb,_var(--accent)_12%,_var(--surface))] text-foreground [padding:1.5rem]"><NText>Animated view</NText></AnimationView>
+      <AnimationView animatedStyle={style}>
+        <NView className="rounded-xl border border-border bg-surface-secondary p-6">
+          <NText>Animated view</NText>
+        </NView>
+      </AnimationView>
       <NButton className="${PREVIEW_BUTTON}" onPress={() => {
         opacity.value = withTiming(faded ? 1 : 0.4);
         setFaded(!faded);
@@ -267,7 +271,7 @@ export default function Controls() {
 
   return (
     <NView className="${PREVIEW_STACK}">
-      <Joystick state={stick} size={120} style={{ background: '#2e1853', borderColor: '#8655d8' }} />
+      <Joystick state={stick} size={120} style={{ backgroundColor: '#2e1853', borderColor: '#8655d8' }} />
       <NText tag="p">X, Y: {position}</NText>
     </NView>
   );

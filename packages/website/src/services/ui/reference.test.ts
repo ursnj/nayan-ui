@@ -145,6 +145,35 @@ test('each reference entry has valid example code for the built engine package',
   expect(exampleDiagnostics(examples)).toBe('');
 }, 15_000);
 
+test('AnimationView and Joystick reference examples accept React Native props', () => {
+  const source = new URL('../../../../nayan-ui/src/', import.meta.url).pathname;
+  const examples: [string, string][] = [
+    ['animation-view.tsx', standaloneExamples['animation-view'].code],
+    ['joystick.tsx', standaloneExamples.joystick.code]
+  ];
+  expect(
+    exampleDiagnostics(examples, {
+      customConditions: ['react-native'],
+      types: ['node'],
+      paths: {
+        'nayan-ui': [join(source, 'index.ts')],
+        'nayan-ui/animations': [join(source, 'animations/index.ts')],
+        'nayan-ui/components': [join(source, 'components/index.ts')],
+        'nayan-ui/games': [join(source, 'games/index.ts')]
+      }
+    })
+  ).toBe('');
+}, 15_000);
+
+test('WASM runtime reference examples use shipped TypeScript declarations', () => {
+  const runtime = moduleReferences.find(({ slug }) => slug === 'wasm-runtime')!;
+  const examples: [string, string][] = [
+    ['wasm-runtime.ts', runtime.code],
+    ...runtime.variations.map(({ code }, index): [string, string] => [`wasm-runtime-${index}.ts`, code])
+  ];
+  expect(exampleDiagnostics(examples, { allowJs: false })).toBe('');
+}, 15_000);
+
 test('all chart examples use the typed public data and config API', () => {
   const examples: [string, string][] = chartEntries.map((entry) => [`chart-${entry.slug}.tsx`, chartExampleCode(entry)]);
   examples.push(['chart-type-errors.tsx', `import { NChart, type NChartConfig, type NChartData } from 'nayan-ui/charts';
@@ -183,7 +212,7 @@ test('every chart guide has attributes for its own data and config', () => {
   expect(field(charts.surface3d.data, 'z')).toMatchObject({ required: true, type: 'readonly number[]' });
 });
 
-function exampleDiagnostics(examples: [string, string][]) {
+function exampleDiagnostics(examples: [string, string][], overrides: ts.CompilerOptions = {}) {
   const options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ESNext,
     module: ts.ModuleKind.ESNext,
@@ -193,7 +222,8 @@ function exampleDiagnostics(examples: [string, string][]) {
     strict: true,
     skipLibCheck: true,
     noEmit: true,
-    types: []
+    types: [],
+    ...overrides
   };
   const root = new URL('../../../', import.meta.url).pathname;
   const sources = new Map(examples.map(([file, code]) => [join(root, `reference-example-${file}`), code]));

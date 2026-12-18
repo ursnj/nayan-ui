@@ -766,7 +766,10 @@
       "types": "./lib/web/types/src/styles/index.d.ts",
       "default": "./lib/web/styles/index.js"
     },
-    "./wasm-runtime": "./lib/web/wasm-runtime.js",
+    "./wasm-runtime": {
+      "types": "./lib/web/wasm-runtime.d.ts",
+      "default": "./lib/web/wasm-runtime.js"
+    },
     "./mcp": {
       "types": "./cli/mcp.d.mts",
       "node": "./cli/mcp-server.mjs"
