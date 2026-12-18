@@ -3,7 +3,7 @@
     "name": "Gather",
     "slug": "gather-social",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "scheme": "relay-chat",
     "ios": {
       "bundleIdentifier": "com.example.relaychat",
@@ -11,7 +11,8 @@
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
-      }
+      },
+      "supportsTablet": true
     },
     "android": {
       "package": "com.example.relaychat"

@@ -7,12 +7,23 @@ import './chat.css';
 const endpoint = import.meta.env.VITE_CHAT_SERVER_URL || window.location.protocol + '//' + window.location.hostname + ':4318';
 
 function WebApp() {
-  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1000px)').matches);
+  const [width, setWidth] = useState(() => document.documentElement.clientWidth);
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 1000px)');
-    const change = () => setWide(media.matches);
-    media.addEventListener('change', change);
-    return () => media.removeEventListener('change', change);
+    const viewport = window.visualViewport;
+    const resize = () => {
+      const root = document.documentElement;
+      setWidth(root.clientWidth);
+      if (viewport?.scale === 1) root.style.setProperty('--gather-viewport-height', viewport.height + 'px');
+      else root.style.removeProperty('--gather-viewport-height');
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    viewport?.addEventListener('resize', resize);
+    return () => {
+      window.removeEventListener('resize', resize);
+      viewport?.removeEventListener('resize', resize);
+      document.documentElement.style.removeProperty('--gather-viewport-height');
+    };
   }, []);
   return (
     <NTheme
@@ -33,7 +44,7 @@ function WebApp() {
     >
       <NSafeAreaProvider>
         <NPlatformView style={{ flex: 1, minHeight: 0 }}>
-          <Gather endpoint={endpoint} wide={wide} />
+          <Gather endpoint={endpoint} viewportWidth={width} />
         </NPlatformView>
       </NSafeAreaProvider>
     </NTheme>

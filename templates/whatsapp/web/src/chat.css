@@ -8,6 +8,7 @@
     sans-serif;
   background: #f6f3ef;
   color: #241c30;
+  overflow-wrap: anywhere;
 }
 * {
   box-sizing: border-box;
@@ -21,7 +22,7 @@ body {
 #root {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: var(--gather-viewport-height, 100dvh);
   min-height: 0;
 }
 button,

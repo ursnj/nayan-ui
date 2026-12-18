@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   NImage,
   NInput,
+  NList,
   NPress,
   NScrollView,
   NText,
@@ -49,7 +50,7 @@ const palette = {
 const styles = {
   row: { flexDirection: 'row', alignItems: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  card: { backgroundColor: palette.card, borderColor: palette.line, borderWidth: 1, borderRadius: 20 },
+  card: { backgroundColor: palette.card, borderColor: palette.line, borderWidth: 1, borderRadius: 20, minWidth: 0 },
   box: { padding: 18, gap: 12 },
   fill: { flex: 1, minHeight: 0, minWidth: 0 },
   pane: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 15 }
@@ -121,6 +122,8 @@ function Button({
   label,
   onPress,
   icon,
+  width,
+  testID,
   primary = false,
   disabled = false,
   quiet = false
@@ -128,13 +131,18 @@ function Button({
   label: string;
   onPress: () => void;
   icon?: ReactNode;
+  width?: number;
+  testID?: string;
   primary?: boolean;
   disabled?: boolean;
   quiet?: boolean;
 }) {
   return (
     <NPress
+      accessibilityLabel={label}
       accessibilityRole="button"
+      testID={testID}
+      width={width}
       onPress={onPress}
       disabled={disabled}
       style={{
@@ -195,16 +203,34 @@ function Avatar({ name, id, size = 42, online }: { name: string; id: string; siz
   );
 }
 
-function Panel({ children, style }: { children: ReactNode; style?: ComponentProps['style'] }) {
-  return <NView style={[styles.card, styles.box, style]}>{children}</NView>;
+function Panel({ children, style, width }: { children: ReactNode; style?: ComponentProps['style']; width?: number }) {
+  return (
+    <NView width={width} style={[styles.card, styles.box, { maxWidth: '100%' }, style]}>
+      {children}
+    </NView>
+  );
 }
 
-function Scroll({ children, wide = false, native = false }: { children: ReactNode; wide?: boolean; native?: boolean }) {
+const scrollItem = ['content'] as const;
+
+function Scroll({ children, gutter, native = false, screenKey }: { children: ReactNode; gutter: number; native?: boolean; screenKey: string }) {
+  const spacing = { paddingTop: 18, paddingBottom: 24, paddingHorizontal: gutter };
+  if (native) {
+    return (
+      <NList
+        key={screenKey}
+        data={scrollItem}
+        estimatedItemSize={620}
+        separatorSize={0}
+        fillViewport
+        style={styles.fill}
+        contentContainerStyle={spacing}
+        renderItem={() => children}
+      />
+    );
+  }
   return (
-    <NScrollView
-      style={[styles.fill, !native && { overflowY: 'auto', overflowX: 'hidden' }]}
-      contentContainerStyle={{ paddingTop: 18, paddingBottom: 24, paddingHorizontal: wide ? 28 : 15 }}
-    >
+    <NScrollView key={screenKey} style={[styles.fill, { overflowY: 'auto', overflowX: 'hidden' }]} contentContainerStyle={spacing}>
       {children}
     </NScrollView>
   );
@@ -215,17 +241,7 @@ function when(time: number) {
   return minutes < 1 ? 'Just now' : minutes < 60 ? minutes + 'm' : minutes < 1440 ? Math.floor(minutes / 60) + 'h' : threadTime(Number(time));
 }
 
-export function Gather({
-  endpoint,
-  native = false,
-  wide = false,
-  viewportWidth
-}: {
-  endpoint: string;
-  native?: boolean;
-  wide?: boolean;
-  viewportWidth?: number;
-}) {
+export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: string; native?: boolean; viewportWidth?: number }) {
   const [tab, setTab] = useState<Tab>('Home');
   const [screen, setScreen] = useState<Screen>();
   const [selectedRoom, selectRoom] = useState('');
@@ -234,12 +250,24 @@ export function Gather({
   const directory = useDirectory(screen === 'new-chat', inbox.connection, inbox.findPeople);
   const insets = useNSafeAreaInsets();
   const frame = useNSafeAreaFrame();
-  const nativeContentWidth = native ? Math.max(240, (viewportWidth || frame.width || 360) - 36) : undefined;
+  const width = (viewportWidth || frame.width || 360) - insets.left - insets.right;
+  const wide = width >= 1080;
+  const compact = width < 380;
+  const gutter = wide ? 28 : compact ? 11 : 16;
+  const splitFeed = wide && tab === 'Home' && !screen;
+  const contentWidth = Math.max(0, Math.min(splitFeed ? 1050 : 720, width - 2 * gutter));
+  const feedWidth = contentWidth - (splitFeed ? 295 : 0);
+  const feedImageHeight = Math.max(150, Math.min(415, Math.round(feedWidth * 0.62)));
+  const authWidth = Math.min(contentWidth, 460);
+  const authFieldWidth = native ? Math.max(0, authWidth - 38) : undefined;
+  const communityCardWidth = contentWidth >= 650 ? Math.floor((contentWidth - 14) / 2) : contentWidth;
+  const safeHorizontal = { paddingLeft: insets.left, paddingRight: insets.right };
   const [posts, setPosts] = useState<Post[]>([]);
   const [more, setMore] = useState(false);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [community, setCommunity] = useState<Community>();
+  const screenKey = screen ?? (tab === 'Chats' && selectedRoom ? selectedRoom : community ? community.id : tab);
   const [search, setSearch] = useState('');
   const [postTarget, setPostTarget] = useState('');
   const [comments, setComments] = useState<Comment[]>([]);
@@ -432,18 +460,19 @@ export function Gather({
   const error = problem || inbox.problem;
   if (!self)
     return (
-      <NView style={{ ...styles.fill, backgroundColor: palette.bg, paddingTop: insets.top }}>
-        <Scroll wide={wide} native={native}>
+      <NView style={{ ...styles.fill, ...safeHorizontal, backgroundColor: palette.bg, paddingTop: insets.top, overflow: 'hidden' }}>
+        <Scroll gutter={gutter} native={native} screenKey="sign-in">
           <NView
+            width={authWidth}
             style={{
-              width: nativeContentWidth ? Math.min(nativeContentWidth, 460) : '100%',
+              width: authWidth,
               maxWidth: 460,
               alignSelf: 'center',
               paddingTop: native ? 12 : wide ? 68 : 36,
               gap: 14
             }}
           >
-            <Panel style={{ backgroundColor: palette.dark, padding: native ? 16 : 24, gap: 7 }}>
+            <Panel width={authWidth} style={{ backgroundColor: palette.dark, padding: native ? 16 : 24, gap: 7 }}>
               <Label color="#E5D5FC" size={17} bold>
                 Gather
               </Label>
@@ -457,19 +486,26 @@ export function Gather({
               )}
             </Panel>
             {inbox.booting ? (
-              <Panel>
+              <Panel width={authWidth}>
                 <Label color={palette.muted}>Opening Gather…</Label>
               </Panel>
             ) : (
-              <Panel>
+              <Panel width={authWidth}>
                 <Label size={25} bold>
                   {form.register ? 'Create account' : 'Sign in'}
                 </Label>
                 {form.register && (
-                  <NInput label="Display name" value={form.credentials.name} onChangeText={(value) => form.change('name', value)} maxLength={60} />
+                  <NInput
+                    width={authFieldWidth}
+                    label="Display name"
+                    value={form.credentials.name}
+                    onChangeText={(value) => form.change('name', value)}
+                    maxLength={60}
+                  />
                 )}
                 <NInput
                   label="Username"
+                  width={authFieldWidth}
                   value={form.credentials.username}
                   onChangeText={(value) => form.change('username', value)}
                   autoCapitalize="none"
@@ -477,6 +513,7 @@ export function Gather({
                 />
                 <NInput
                   label="Password"
+                  width={authFieldWidth}
                   value={form.credentials.password}
                   onChangeText={(value) => form.change('password', value)}
                   secureTextEntry
@@ -484,8 +521,15 @@ export function Gather({
                   autoComplete={form.register ? 'new-password' : 'current-password'}
                 />
                 {error && <Label color={palette.danger}>{error}</Label>}
-                <Button primary label={form.register ? 'Create account' : 'Sign in'} disabled={form.busy} onPress={() => void form.submit()} />
-                <Button quiet label={form.register ? 'Back to sign in' : 'Create an account'} onPress={form.toggle} />
+                <Button
+                  primary
+                  width={authFieldWidth}
+                  testID="identity-submit"
+                  label={form.register ? 'Create account' : 'Sign in'}
+                  disabled={form.busy}
+                  onPress={() => void form.submit()}
+                />
+                <Button quiet width={authFieldWidth} label={form.register ? 'Back to sign in' : 'Create an account'} onPress={form.toggle} />
               </Panel>
             )}
           </NView>
@@ -520,7 +564,7 @@ export function Gather({
               <Label size={15}>{item.body}</Label>
             </NView>
           )}
-          {item.image && <NImage source={{ uri: imageUrl(item.image) }} contentFit="cover" style={{ width: '100%', height: wide ? 335 : 225 }} />}
+          {item.image && <NImage source={{ uri: imageUrl(item.image) }} contentFit="cover" style={{ width: '100%', height: feedImageHeight }} />}
           <NView style={{ ...styles.row, paddingHorizontal: 12, gap: 8 }}>
             <Button
               label={item.likes + (item.likes === 1 ? ' like' : ' likes')}
@@ -616,7 +660,17 @@ export function Gather({
   const peer = conversation?.room.members.find((member) => member.id !== self.id);
 
   const header = (
-    <NView style={{ ...styles.between, width: '100%', maxWidth: 1150, alignSelf: 'center', paddingHorizontal: wide ? 24 : 15, height: 63, gap: 9 }}>
+    <NView
+      style={{
+        ...styles.between,
+        width: '100%',
+        maxWidth: 1150,
+        alignSelf: 'center',
+        paddingHorizontal: wide ? 24 : gutter,
+        height: compact ? 55 : 63,
+        gap: 8
+      }}
+    >
       {screen || chatRoom || (tab === 'Community' && community) ? (
         <>
           <IconButton
@@ -662,7 +716,7 @@ export function Gather({
                 g
               </Label>
             </NView>
-            <Label size={27} bold>
+            <Label size={compact ? 23 : 27} bold>
               Gather
             </Label>
           </NView>
@@ -700,7 +754,7 @@ export function Gather({
             <Button quiet label="Remove photo" onPress={() => setPhoto(undefined)} />
           </NView>
         )}
-        <NView style={{ ...styles.between, gap: 7 }}>
+        <NView style={{ ...styles.between, gap: 7, flexWrap: 'wrap' }}>
           <Button label="Add photo" icon={<ImageIcon size={17} color={palette.accent} />} disabled={busy} onPress={pickPhoto} />
           <Button label="Publish" primary disabled={!connected || busy || (!draft.trim() && !photo)} onPress={post} />
         </NView>
@@ -1038,28 +1092,37 @@ export function Gather({
         <Label size={30} bold>
           Community
         </Label>
-        {communities.map((item) => (
-          <NPress
-            key={item.id}
-            accessibilityLabel={item.name}
-            onPress={() => {
-              setPosts([]);
-              setCommunity(item);
-            }}
-            style={[styles.card, { overflow: 'hidden' }]}
-          >
-            {item.image && <NImage source={{ uri: imageUrl(item.image) }} contentFit="cover" style={{ width: '100%', height: 145 }} />}
-            <NView style={styles.box}>
-              <Label size={21} bold>
-                {item.name}
-              </Label>
-              <Label>{item.description}</Label>
-              <Label color={palette.muted} size={13}>
-                {item.members} members{item.joined ? ' · Joined' : ''}
-              </Label>
-            </NView>
-          </NPress>
-        ))}
+        <NView style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+          {communities.map((item) => (
+            <NPress
+              key={item.id}
+              accessibilityLabel={item.name}
+              onPress={() => {
+                setPosts([]);
+                setCommunity(item);
+              }}
+              width={communityCardWidth}
+              style={[styles.card, { overflow: 'hidden', flexShrink: 0 }]}
+            >
+              {item.image && (
+                <NImage
+                  source={{ uri: imageUrl(item.image) }}
+                  contentFit="cover"
+                  style={{ width: '100%', height: Math.max(125, Math.round(communityCardWidth * 0.38)) }}
+                />
+              )}
+              <NView style={styles.box}>
+                <Label size={21} bold>
+                  {item.name}
+                </Label>
+                <Label>{item.description}</Label>
+                <Label color={palette.muted} size={13}>
+                  {item.members} members{item.joined ? ' · Joined' : ''}
+                </Label>
+              </NView>
+            </NPress>
+          ))}
+        </NView>
         {!communities.length && (
           <Panel>
             <Label>Create a community for people who share an interest.</Label>
@@ -1092,8 +1155,8 @@ export function Gather({
     );
 
   return (
-    <NView style={{ ...styles.fill, backgroundColor: palette.bg, paddingTop: insets.top }}>
-      <NView style={{ backgroundColor: palette.card, borderBottomWidth: 1, borderColor: palette.line }}>{header}</NView>
+    <NView style={{ ...styles.fill, ...safeHorizontal, backgroundColor: palette.bg, paddingTop: insets.top, overflow: 'hidden' }}>
+      <NView style={{ flexShrink: 0, backgroundColor: palette.card, borderBottomWidth: 1, borderColor: palette.line }}>{header}</NView>
       {!connected && (
         <NView style={{ alignItems: 'center', padding: 6, backgroundColor: palette.tint }}>
           <Label color={palette.accent} size={12}>
@@ -1101,14 +1164,14 @@ export function Gather({
           </Label>
         </NView>
       )}
-      <Scroll wide={wide} native={native}>
+      <Scroll gutter={gutter} native={native} screenKey={screenKey}>
         <NView
+          width={contentWidth}
           style={{
             ...styles.pane,
-            width: nativeContentWidth ?? '100%',
-            maxWidth: wide && tab === 'Home' && !screen ? 1050 : 720,
-            flexDirection: wide && tab === 'Home' && !screen ? 'row' : 'column',
-            alignItems: wide && tab === 'Home' && !screen ? 'flex-start' : 'stretch'
+            width: contentWidth,
+            flexDirection: splitFeed ? 'row' : 'column',
+            alignItems: splitFeed ? 'flex-start' : 'stretch'
           }}
         >
           <NView style={{ flex: 1, minWidth: 0, gap: 12 }}>
@@ -1119,7 +1182,7 @@ export function Gather({
             )}
             {body}
           </NView>
-          {wide && tab === 'Home' && !screen && (
+          {splitFeed && (
             <NView style={{ width: 280, gap: 15, paddingTop: 7 }}>
               <Panel style={{ backgroundColor: palette.dark, borderColor: palette.dark }}>
                 <Label color="#E5D5FC" bold size={13}>
@@ -1161,10 +1224,10 @@ export function Gather({
         </NView>
       </Scroll>
       {chatRoom && (
-        <NView style={{ backgroundColor: palette.card, borderTopWidth: 1, borderColor: palette.line }}>
+        <NView style={{ flexShrink: 0, backgroundColor: palette.card, borderTopWidth: 1, borderColor: palette.line }}>
           <NView style={{ width: '100%', maxWidth: 720, alignSelf: 'center', padding: 10, gap: 6 }}>
             {(reply || edit) && (
-              <NView style={{ ...styles.between, backgroundColor: palette.tint, padding: 8, borderRadius: 10 }}>
+              <NView style={{ ...styles.between, gap: 6, backgroundColor: palette.tint, padding: 8, borderRadius: 10 }}>
                 <Label size={12} lines={1}>
                   {edit ? 'Editing message' : 'Replying to ' + reply?.body}
                 </Label>
@@ -1196,7 +1259,15 @@ export function Gather({
           </NView>
         </NView>
       )}
-      <NView style={{ paddingBottom: Math.max(insets.bottom, 5), backgroundColor: palette.card, borderTopWidth: 1, borderColor: palette.line }}>
+      <NView
+        style={{
+          flexShrink: 0,
+          paddingBottom: Math.max(insets.bottom, 5),
+          backgroundColor: palette.card,
+          borderTopWidth: 1,
+          borderColor: palette.line
+        }}
+      >
         <NView style={{ ...styles.row, width: '100%', maxWidth: 710, alignSelf: 'center', paddingHorizontal: 5, paddingTop: 6 }}>
           {tabs.map(([name, Icon]) => {
             const selected = name === tab;
@@ -1208,11 +1279,20 @@ export function Gather({
                 accessibilityLabel={name}
                 accessibilityState={{ selected }}
                 onPress={() => changeTab(name)}
-                style={{ flex: 1, height: 53, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 1 }}
+                style={{
+                  flex: 1,
+                  flexBasis: 0,
+                  minWidth: 0,
+                  height: 53,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  paddingHorizontal: 1
+                }}
               >
                 <NView
                   style={{
-                    minWidth: 43,
+                    width: compact ? 35 : 43,
                     height: 27,
                     justifyContent: 'center',
                     alignItems: 'center',
@@ -1227,7 +1307,7 @@ export function Gather({
                     />
                   )}
                 </NView>
-                <Label size={10} bold={selected} color={selected ? palette.accent : palette.muted}>
+                <Label size={compact ? 9 : 10} lines={1} bold={selected} color={selected ? palette.accent : palette.muted}>
                   {name}
                 </Label>
               </NPress>
