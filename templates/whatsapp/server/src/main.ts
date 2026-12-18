@@ -143,6 +143,10 @@ async function start() {
       request.headers['content-type']?.startsWith('application/json') === true
   });
   app.useBodyParser('json', { limit: '12kb' });
+  app.enableCors({
+    origin: (origin: string | undefined, next: (error: Error | null, allowed: boolean) => void) => next(null, allowedOrigin(origin)),
+    credentials: true
+  });
   app.useStaticAssets(imageDirectory, {
     prefix: '/images/',
     index: false,
@@ -151,10 +155,6 @@ async function start() {
       response.setHeader('X-Content-Type-Options', 'nosniff');
       response.setHeader('Cache-Control', 'public, max-age=86400');
     }
-  });
-  app.enableCors({
-    origin: (origin: string | undefined, next: (error: Error | null, allowed: boolean) => void) => next(null, allowedOrigin(origin)),
-    credentials: true
   });
   app.disable('x-powered-by');
   app.enableShutdownHooks();

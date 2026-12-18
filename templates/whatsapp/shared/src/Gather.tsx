@@ -10,8 +10,10 @@ import {
   NView,
   useNSafeAreaFrame,
   useNSafeAreaInsets,
-  type ComponentProps
+  type ComponentProps,
+  type NViewRef
 } from 'nayan-ui/components';
+import { clipboard } from 'nayan-ui/clipboard';
 import { ApertureIcon } from 'nayan-ui/icons/components/aperture';
 import { ArrowLeftIcon } from 'nayan-ui/icons/components/arrow-left';
 import { ArrowUpRightIcon } from 'nayan-ui/icons/components/arrow-up-right';
@@ -28,13 +30,16 @@ import { PencilIcon } from 'nayan-ui/icons/components/pencil';
 import { PlusIcon } from 'nayan-ui/icons/components/plus';
 import { ReplyIcon } from 'nayan-ui/icons/components/reply';
 import { SendIcon } from 'nayan-ui/icons/components/send';
+import { Share2Icon } from 'nayan-ui/icons/components/share-2';
 import { Trash2Icon } from 'nayan-ui/icons/components/trash-2';
 import { UsersIcon } from 'nayan-ui/icons/components/users';
 import { XIcon } from 'nayan-ui/icons/components/x';
 import type { PickedImage } from 'nayan-ui/image-picker';
+import { sharing } from 'nayan-ui/sharing';
 import { useIdentityForm } from './forms';
 import { useDirectory, useInbox } from './inbox';
 import { avatar, memberName, type Account, type ChatMessage } from './models';
+import { sharePostImage } from './post-sharing';
 import { chatFilters, filterThreads, startsDay, threadPreview, type ChatFilter } from './presentation';
 import { palette } from './theme';
 import { clockTime, dayLabel, threadTime } from './time';
@@ -63,7 +68,7 @@ const tabs = [
   ['Account', CircleUserRoundIcon]
 ] as const;
 type Tab = (typeof tabs)[number][0];
-type Screen = 'compose' | 'new-chat' | 'new-community' | 'comments' | 'edit-profile' | 'delete-message';
+type Screen = 'compose' | 'new-chat' | 'new-community' | 'comments' | 'edit-profile' | 'delete-message' | 'share-post';
 interface Post {
   id: string;
   body: string;
@@ -159,6 +164,7 @@ function SectionTitle({ title, wide }: { title: string; wide: boolean }) {
 
 function Button({
   label,
+  accessibilityLabel = label,
   onPress,
   icon,
   width,
@@ -170,6 +176,7 @@ function Button({
   submit = false
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress?: () => void;
   icon?: ReactNode;
   width?: number;
@@ -182,7 +189,7 @@ function Button({
 }) {
   return (
     <NPress
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       testID={testID}
       type={submit ? 'submit' : undefined}
@@ -400,6 +407,7 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
   const [activityError, setActivityError] = useState('');
   const [postTarget, setPostTarget] = useState('');
   const [commentPost, setCommentPost] = useState<Post>();
+  const [sharedPost, setSharedPost] = useState<Post>();
   const [comments, setComments] = useState<Comment[]>();
   const [commentError, setCommentError] = useState('');
   const [draft, setDraft] = useState('');
@@ -429,7 +437,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
   const fullWidthList = !screen && ((tab === 'Community' && !community) || (tab === 'Chats' && !selectedRoom) || tab === 'Notifications');
   const contentWidth = fullWidthList ? shellWidth : mainWidth;
   const photoWidth = Math.max(0, mainWidth - 34);
-  const actionWidth = Math.max(0, (photoWidth - 8) / 2);
+  const actionWidth = Math.max(0, (photoWidth - 12) / 3);
+  const compactActions = mainWidth < 480;
   const feedImageHeight = Math.max(136, Math.min(372, Math.round(photoWidth * (wide ? 0.54 : 0.6))));
   const authWidth = Math.min(shellWidth, 460);
   const authFieldWidth = native ? Math.max(0, authWidth - 42) : undefined;
@@ -552,6 +561,7 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
     setActivity([]);
     setCommunity(undefined);
     setCommunities([]);
+    setSharedPost(undefined);
     setCommunitiesReady(false);
     setActivityReady(false);
     setActivityError('');
@@ -576,6 +586,7 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
     setDraft('');
     setSecond('');
     setPhoto(undefined);
+    setSharedPost(undefined);
     setProblem('');
     inbox.clearProblem();
     setActions('');
@@ -842,20 +853,33 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
               style={{ width: native ? photoWidth : '100%', height: feedImageHeight, borderRadius: 8, backgroundColor: palette.bg }}
             />
           )}
-          <NView width={photoWidth} style={{ ...styles.row, ...styles.divider, width: photoWidth, justifyContent: 'space-between', gap: 8 }}>
+          <NView width={photoWidth} style={{ ...styles.row, ...styles.divider, width: photoWidth, justifyContent: 'space-between', gap: 6 }}>
             <Button
               width={actionWidth}
-              label={item.likes + (item.likes === 1 ? ' like' : ' likes')}
+              label={compactActions ? String(item.likes) : item.likes + (item.likes === 1 ? ' like' : ' likes')}
+              accessibilityLabel={item.likes + (item.likes === 1 ? ' like' : ' likes')}
               quiet
               icon={<HeartIcon size={17} color={item.liked ? palette.danger : palette.accent} />}
               onPress={() => void act(() => change('like', { id: item.id, like: !item.liked }))}
             />
             <Button
               width={actionWidth}
-              label={item.comments + (item.comments === 1 ? ' comment' : ' comments')}
+              label={compactActions ? String(item.comments) : item.comments + (item.comments === 1 ? ' comment' : ' comments')}
+              accessibilityLabel={item.comments + (item.comments === 1 ? ' comment' : ' comments')}
               quiet
               icon={<MessageCircleIcon size={17} color={palette.accent} />}
               onPress={() => openComments(item.id, item)}
+            />
+            <Button
+              width={actionWidth}
+              label="Share"
+              accessibilityLabel={'Share post by ' + item.authorName}
+              quiet
+              icon={<Share2Icon size={17} color={palette.accent} />}
+              onPress={() => {
+                openScreen('share-post');
+                setSharedPost(item);
+              }}
             />
           </NView>
         </NView>
@@ -1068,7 +1092,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
                     'new-community': 'Create community',
                     comments: 'Comments',
                     'edit-profile': 'Edit profile',
-                    'delete-message': 'Delete message'
+                    'delete-message': 'Delete message',
+                    'share-post': 'Share post'
                   }[screen]
                 : chatRoom
                   ? conversation?.display.name
@@ -1232,6 +1257,17 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
 
   let body: ReactNode;
   if (screen === 'new-chat') body = directoryContent;
+  else if (screen === 'share-post' && sharedPost)
+    body = (
+      <SharePreview
+        key={sharedPost.id}
+        post={sharedPost}
+        image={sharedPost.image ? imageUrl(sharedPost.image) : undefined}
+        native={native}
+        width={contentWidth}
+        canCapture={frame.height - insets.top - insets.bottom >= 550}
+      />
+    );
   else if (screen === 'compose')
     body = (
       <Panel>
@@ -2011,6 +2047,165 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
           })}
         </NView>
       </NView>
+    </NView>
+  );
+}
+
+function SharePreview({
+  post,
+  image,
+  native,
+  width,
+  canCapture
+}: {
+  post: Post;
+  image?: string;
+  native: boolean;
+  width: number;
+  canCapture: boolean;
+}) {
+  const view = useRef<NViewRef>(null);
+  const active = useRef(false);
+  const sharingPost = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [available, setAvailable] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File>();
+  const [photoLoading, setPhotoLoading] = useState(Boolean(image));
+  const [capturePhoto, setCapturePhoto] = useState(true);
+  const [feedback, setFeedback] = useState<{ text: string; error?: boolean }>();
+  const attribution = post.authorName + (post.communityName ? ' in ' + post.communityName : '') + ' on Gather';
+  const text = [attribution, post.body].filter(Boolean).join('\n\n');
+  const copyText = [text, image].filter(Boolean).join('\n\n');
+  const captureCard = native && canCapture;
+  const innerWidth = Math.max(0, width - 34);
+
+  useEffect(() => {
+    active.current = true;
+    let mounted = true;
+    const controller = new AbortController();
+    void sharing
+      .isAvailable()
+      .then(async (supported) => {
+        if (!mounted) return;
+        setAvailable(supported);
+        if (native || !supported || !image) return;
+        const response = await fetch(image, { signal: controller.signal });
+        if (!response.ok) return;
+        const photo = await response.blob();
+        if (mounted && photo.type.startsWith('image/')) setPhotoFile(new File([photo], 'gather-photo.jpg', { type: photo.type }));
+      })
+      .catch(() => {});
+    return () => {
+      active.current = false;
+      mounted = false;
+      controller.abort();
+    };
+  }, [image, native]);
+
+  async function share() {
+    if (sharingPost.current) return;
+    sharingPost.current = true;
+    setBusy(true);
+    setFeedback(undefined);
+    try {
+      if (captureCard && capturePhoto && view.current) {
+        const target = view.current;
+        await sharePostImage(target, text, () => active.current && view.current === target);
+      } else if (native) {
+        await sharing.share({
+          title: 'Share Gather post',
+          text,
+          ...(image ? { uri: image, mimeType: 'image/jpeg', fileName: 'gather-photo.jpg' } : {})
+        });
+      } else {
+        const file = photoFile && navigator.canShare?.({ files: [photoFile] }) ? photoFile : undefined;
+        await sharing.share({ title: 'Share Gather post', text, ...(file ? { file } : { url: image }) });
+      }
+    } catch {
+      if (active.current) setFeedback({ text: 'Couldn’t share this post. You can copy it instead.', error: true });
+    } finally {
+      sharingPost.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+
+  async function copy() {
+    try {
+      await clipboard.setString(copyText);
+      if (active.current) setFeedback({ text: 'Post copied' });
+    } catch {
+      if (active.current) setFeedback({ text: 'Couldn’t copy this post.', error: true });
+    }
+  }
+
+  return (
+    <NView style={{ gap: 16 }}>
+      <NView
+        ref={native ? view : undefined}
+        width={native ? width : undefined}
+        style={[styles.card, styles.box, { width: native ? width : undefined }]}
+      >
+        <NView style={{ ...styles.between, gap: 12 }}>
+          <NView style={{ ...styles.row, ...styles.fill, gap: 10 }}>
+            <Avatar name={post.authorName} id={post.authorId} size={40} />
+            <NView style={{ ...styles.fill, gap: 2 }}>
+              <Label bold lines={1}>
+                {post.authorName}
+              </Label>
+              {post.communityName && (
+                <Label size={12} color={palette.muted} lines={1}>
+                  {post.communityName}
+                </Label>
+              )}
+            </NView>
+          </NView>
+          <Label size={13} color={palette.accent} bold>
+            Gather
+          </Label>
+        </NView>
+        {!!post.body && (
+          <NView style={captureCard ? { maxHeight: 64, overflow: 'hidden' } : undefined}>
+            <Label size={15} lines={captureCard ? 3 : undefined}>
+              {post.body}
+            </Label>
+          </NView>
+        )}
+        {image && (
+          <NImage
+            source={{ uri: image }}
+            alt={'Photo shared by ' + post.authorName}
+            contentFit="contain"
+            onLoad={() => setPhotoLoading(false)}
+            onError={() => {
+              setCapturePhoto(false);
+              setPhotoLoading(false);
+            }}
+            style={{
+              width: native ? innerWidth : '100%',
+              height: captureCard ? 156 : Math.min(300, Math.round(width * 0.55)),
+              borderRadius: 8,
+              backgroundColor: palette.bg
+            }}
+          />
+        )}
+      </NView>
+      <NView style={{ ...styles.row, gap: 8, flexWrap: 'wrap' }}>
+        {available && (
+          <Button
+            label={busy ? 'Sharing…' : 'Share post'}
+            icon={<Share2Icon size={17} color="#FFF" />}
+            primary
+            disabled={busy || (captureCard && photoLoading)}
+            onPress={() => void share()}
+          />
+        )}
+        <Button label="Copy post" primary={!available} onPress={() => void copy()} />
+      </NView>
+      {feedback && (
+        <NView accessibilityLiveRegion="polite" role="status">
+          <Label color={feedback.error ? palette.danger : palette.accent}>{feedback.text}</Label>
+        </NView>
+      )}
     </NView>
   );
 }

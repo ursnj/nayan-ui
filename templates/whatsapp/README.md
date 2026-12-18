@@ -14,6 +14,8 @@ bun run server
 
 In separate terminals, run `bun run web` for [the browser app](http://127.0.0.1:5173), `bun run ios` for an iPhone simulator, or `bun run android` for an Android emulator. Expo builds Nayan UI’s components and image picker into the native apps.
 
+Use **Share** on a post to open its share preview. Mobile can share the preview as a PNG through the system share sheet. Browsers with system sharing can share the post text and photo, and **Copy post** copies the text and photo URL on any supported clipboard.
+
 The local server seeds demo profiles, communities, posts, comments, notifications, and chat history once. Sign in as `demo_alex` or `demo_maya` with the demo password `relay-demo-local-2026`, or create a new account. Set `CHAT_SEED_DEMO=false` before starting with a database that should remain empty. The demo seed runs only on loopback in development.
 
 ## Data and images
