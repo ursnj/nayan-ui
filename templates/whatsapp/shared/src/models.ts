@@ -8,7 +8,7 @@ export interface Room {
   name: string | null;
   members: (Account & { online: boolean; readSequence: number })[];
   unread: number;
-  last: Pick<ChatMessage, "id" | "sender" | "body" | "sentAt" | "deleted"> | null;
+  last: Pick<ChatMessage, 'id' | 'sender' | 'body' | 'sentAt' | 'deleted'> | null;
 }
 export interface ChatMessage {
   id: string;

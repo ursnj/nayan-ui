@@ -129,7 +129,10 @@ test('authenticated clients exchange durable chat events over WebSocket', { time
   const profile = await send(a, 'account:update', { name: 'Alex M.', bio: 'Studio notes.' });
   assert.equal(profile.data.name, 'Alex M.');
   const people = await send(b, 'chat:directory', { query: 'alex' });
-  assert.deepEqual(people.data.map(person => person.name), ['Alex M.']);
+  assert.deepEqual(
+    people.data.map((person) => person.name),
+    ['Alex M.']
+  );
   const cookieLogin = await fetch(endpoint + '/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Origin: 'http://127.0.0.1:5173' },
@@ -139,7 +142,10 @@ test('authenticated clients exchange durable chat events over WebSocket', { time
   const cookie = cookieLogin.headers.get('set-cookie');
   assert.match(cookie, /HttpOnly/);
   assert.equal((await cookieLogin.json()).token, undefined);
-  assert.equal((await fetch(endpoint + '/auth/session', { headers: { Cookie: cookie.split(';')[0] } }).then(response => response.json())).user.name, 'Alex M.');
+  assert.equal(
+    (await fetch(endpoint + '/auth/session', { headers: { Cookie: cookie.split(';')[0] } }).then((response) => response.json())).user.name,
+    'Alex M.'
+  );
   const cookieSocket = await new Promise((resolve, reject) => {
     const socket = open(undefined, { extraHeaders: { Cookie: cookie.split(';')[0], Origin: 'http://127.0.0.1:5173' } });
     socket.once('connect', () => resolve(socket));
@@ -184,7 +190,7 @@ test('authenticated clients exchange durable chat events over WebSocket', { time
   assert.match(image, /^upload-[a-f0-9-]{36}.jpg$/);
   context.after(() => unlink(new URL('../public/images/' + image, import.meta.url)));
   const media = await fetch(endpoint + '/images/' + image);
-  assert.match(media.headers.get('content-type'), /image/jpeg/);
+  assert.equal(media.headers.get('content-type'), 'image/jpeg');
   assert.equal(media.headers.get('x-content-type-options'), 'nosniff');
   const club = await send(a, 'social:change', { action: 'create-community', data: { name: 'Studio', description: 'Notes and ideas' } });
   assert.equal(club.ok, true);
@@ -199,7 +205,10 @@ test('authenticated clients exchange durable chat events over WebSocket', { time
   assert.equal((await send(b, 'social:change', { action: 'comment', data: { id: timeline[0].id, body: 'Nice progress!' } })).ok, true);
   assert.equal((await send(a, 'social:comments', { id: timeline[0].id })).data[0].body, 'Nice progress!');
   const notifications = (await send(a, 'social:activity', {})).data;
-  assert.deepEqual(notifications.map(item => item.kind), ['comment', 'like']);
+  assert.deepEqual(
+    notifications.map((item) => item.kind),
+    ['comment', 'like']
+  );
 
   const loggedOut = once(outsider, 'disconnect');
   assert.equal((await post('/auth/logout', {}, jordan.token)).status, 204);

@@ -51,7 +51,10 @@ export class ChatGateway {
     if (typeof account !== 'string') return;
     const active = this.online.get(account) ?? 0;
     this.online.set(account, active + 1);
-    this.expiry.set(socket.id, setTimeout(() => socket.disconnect(true), Math.max(0, expiresAt - Date.now())));
+    this.expiry.set(
+      socket.id,
+      setTimeout(() => socket.disconnect(true), Math.max(0, expiresAt - Date.now()))
+    );
     if (!active) void this.notifyPresence(account);
   }
 
@@ -98,9 +101,9 @@ export class ChatGateway {
 
   @SubscribeMessage('chat:list')
   list(@ConnectedSocket() socket: Socket) {
-    return this.act(socket, async account => {
+    return this.act(socket, async (account) => {
       const rooms = await this.chat.list(account);
-      return rooms.map(room => ({
+      return rooms.map((room) => ({
         ...room,
         members: room.members.map((member: { id: string }) => ({ ...member, online: this.online.has(member.id) }))
       }));
@@ -109,17 +112,17 @@ export class ChatGateway {
 
   @SubscribeMessage('chat:history')
   history(@ConnectedSocket() socket: Socket, @MessageBody() data: unknown) {
-    return this.act(socket, account => this.chat.history(account, data));
+    return this.act(socket, (account) => this.chat.history(account, data));
   }
 
   @SubscribeMessage('chat:directory')
   directory(@ConnectedSocket() socket: Socket, @MessageBody() data: unknown) {
-    return this.act(socket, account => this.chat.directory(account, data));
+    return this.act(socket, (account) => this.chat.directory(account, data));
   }
 
   @SubscribeMessage('account:update')
   updateProfile(@ConnectedSocket() socket: Socket, @MessageBody() data: unknown) {
-    return this.act(socket, async account => {
+    return this.act(socket, async (account) => {
       const profile = await this.chat.updateProfile(account, data);
       const peers = await this.chat.peers(account);
       this.server.to([account, ...peers].map(channel)).emit('account:changed', profile);
@@ -129,7 +132,7 @@ export class ChatGateway {
 
   @SubscribeMessage('chat:read')
   read(@ConnectedSocket() socket: Socket, @MessageBody() data: unknown) {
-    return this.act(socket, async account => {
+    return this.act(socket, async (account) => {
       const result = await this.chat.read(account, data);
       if (result.updated) this.server.to(result.members.map(channel)).emit('chat:changed', { roomId: result.roomId });
       return result.updated;
@@ -154,17 +157,17 @@ export class ChatGateway {
 
   @SubscribeMessage('social:feed')
   feed(@ConnectedSocket() socket: Socket, @MessageBody() data: unknown) {
-    return this.act(socket, account => this.social.snapshot(account, data));
+    return this.act(socket, (account) => this.social.snapshot(account, data));
   }
 
   @SubscribeMessage('social:communities')
   communities(@ConnectedSocket() socket: Socket) {
-    return this.act(socket, account => this.social.communities(account));
+    return this.act(socket, (account) => this.social.communities(account));
   }
 
   @SubscribeMessage('social:activity')
   activity(@ConnectedSocket() socket: Socket) {
-    return this.act(socket, account => this.social.activity(account));
+    return this.act(socket, (account) => this.social.activity(account));
   }
 
   @SubscribeMessage('social:comments')
@@ -174,7 +177,7 @@ export class ChatGateway {
 
   @SubscribeMessage('social:change')
   changeSocial(@ConnectedSocket() socket: Socket, @MessageBody() payload: unknown) {
-    return this.act(socket, async account => {
+    return this.act(socket, async (account) => {
       const { action, data } = record(payload);
       switch (action) {
         case 'post': {
@@ -229,7 +232,7 @@ export class ChatGateway {
   }
 
   private change(socket: Socket, data: unknown, remove: boolean) {
-    return this.act(socket, async account => {
+    return this.act(socket, async (account) => {
       const saved = await this.chat.changeMessage(account, data, remove);
       this.server.to(saved.members.map(channel)).emit('chat:changed', { roomId: saved.message.roomId, message: saved.message });
       return saved.message;

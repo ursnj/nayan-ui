@@ -3,12 +3,31 @@ import { io, type Socket } from 'socket.io-client';
 import { roomDisplay, type Account, type ChatMessage, type Room } from './models';
 
 export type Connection = 'connecting' | 'online' | 'offline';
-export interface Credentials { username: string; password: string; name: string }
-export interface Thread { room: Room; display: ReturnType<typeof roomDisplay>; last: Room['last']; unread: number }
+export interface Credentials {
+  username: string;
+  password: string;
+  name: string;
+}
+export interface Thread {
+  room: Room;
+  display: ReturnType<typeof roomDisplay>;
+  last: Room['last'];
+  unread: number;
+}
 
-interface Session { user: Account; token?: string }
-interface History { roomId: string; messages: ChatMessage[]; hasMore: boolean }
-interface Page { messages: ChatMessage[]; hasMore: boolean }
+interface Session {
+  user: Account;
+  token?: string;
+}
+interface History {
+  roomId: string;
+  messages: ChatMessage[];
+  hasMore: boolean;
+}
+interface Page {
+  messages: ChatMessage[];
+  hasMore: boolean;
+}
 type Reply<T> = { ok: true; data: T } | { ok: false; error: string };
 
 async function request<T>(socket: Socket | null, name: string, data: unknown): Promise<T> {
@@ -23,7 +42,9 @@ async function http(endpoint: string, path: string, method: string, token?: stri
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
     return await fetch(endpoint + path, {
-      method, credentials: 'include', signal: controller.signal,
+      method,
+      credentials: 'include',
+      signal: controller.signal,
       headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined
     });
@@ -33,7 +54,7 @@ async function http(endpoint: string, path: string, method: string, token?: stri
 }
 
 function merge(previous: ChatMessage[], incoming: ChatMessage[]) {
-  const messages = new Map(previous.map(item => [item.id, item]));
+  const messages = new Map(previous.map((item) => [item.id, item]));
   for (const item of incoming) {
     const existing = messages.get(item.id);
     if (!existing || (!existing.deleted && (item.deleted || (item.editedAt ?? 0) >= (existing.editedAt ?? 0)))) messages.set(item.id, item);
@@ -74,7 +95,7 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
           return;
         }
         if (!response.ok) throw new Error('Could not restore your session.');
-        const { user } = await response.json() as Session;
+        const { user } = (await response.json()) as Session;
         if (active) setSession({ user });
       } catch (error) {
         if (active) report(error);
@@ -83,14 +104,18 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
       }
     }
     void restore();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [endpoint, native, report]);
 
   async function authenticate(credentials: Credentials, register: boolean) {
     setProblem('');
     try {
-      const response = await http(endpoint, register ? '/auth/register' : '/auth/login', 'POST', undefined,
-        { ...credentials, session: native ? 'token' : 'cookie' });
+      const response = await http(endpoint, register ? '/auth/register' : '/auth/login', 'POST', undefined, {
+        ...credentials,
+        session: native ? 'token' : 'cookie'
+      });
       const result = await response.json();
       if (!response.ok) throw new Error(typeof result.message === 'string' ? result.message : 'Sign-in failed.');
       setSession(result as Session);
@@ -131,7 +156,11 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
     let fetching = false;
     let refreshAgain = false;
     const socket = io(endpoint, {
-      transports: ['websocket'], auth: token ? { token } : {}, withCredentials: !native, autoConnect: false, timeout: 5500
+      transports: ['websocket'],
+      auth: token ? { token } : {},
+      withCredentials: !native,
+      autoConnect: false,
+      timeout: 5500
     });
     socketRef.current = socket;
     setConnection('connecting');
@@ -173,35 +202,37 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
       setConnection('online');
       setProblem('');
       void loadRooms();
-      updateRevision(value => value + 1);
-      invalidateSocial(value => value + 1);
+      updateRevision((value) => value + 1);
+      invalidateSocial((value) => value + 1);
     });
-    socket.on('disconnect', reason => {
+    socket.on('disconnect', (reason) => {
       if (reason === 'io server disconnect') void expired();
       else setConnection('offline');
     });
-    socket.on('connect_error', error => {
+    socket.on('connect_error', (error) => {
       if (error.message === 'UNAUTHORIZED') void expired();
       else setConnection('offline');
     });
     socket.on('chat:changed', (event?: { message?: ChatMessage }) => {
       const incoming = event?.message;
       if (incoming) {
-        setHistory(previous => previous?.roomId === incoming.roomId
-          ? { ...previous, messages: merge(previous.messages, [incoming]) } : previous);
+        setHistory((previous) => (previous?.roomId === incoming.roomId ? { ...previous, messages: merge(previous.messages, [incoming]) } : previous));
       }
       schedule();
     });
     for (const event of ['social:changed', 'social:activity', 'social:communities-changed']) {
-      socket.on(event, () => invalidateSocial(value => value + 1));
+      socket.on(event, () => invalidateSocial((value) => value + 1));
     }
     socket.on('chat:presence', (event: { account: string; online: boolean }) => {
-      setRooms(previous => previous.map(room => ({
-        ...room, members: room.members.map(member => member.id === event.account ? { ...member, online: event.online } : member)
-      })));
+      setRooms((previous) =>
+        previous.map((room) => ({
+          ...room,
+          members: room.members.map((member) => (member.id === event.account ? { ...member, online: event.online } : member))
+        }))
+      );
     });
     socket.on('account:changed', (user: Account) => {
-      if (user.id === account) setSession(previous => previous ? { ...previous, user } : previous);
+      if (user.id === account) setSession((previous) => (previous ? { ...previous, user } : previous));
       schedule();
     });
     socket.on('chat:typing', (event: { roomId: string; account: string }) => {
@@ -221,8 +252,8 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
     };
   }, [account, endpoint, native, report, reset, token]);
 
-  const threads: Thread[] = rooms.map(room => ({ room, display: roomDisplay(room, account), last: room.last, unread: room.unread }));
-  const conversation = roomId ? threads.find(thread => thread.room.id === roomId) : undefined;
+  const threads: Thread[] = rooms.map((room) => ({ room, display: roomDisplay(room, account), last: room.last, unread: room.unread }));
+  const conversation = roomId ? threads.find((thread) => thread.room.id === roomId) : undefined;
   const messages = history?.roomId === roomId ? history.messages : [];
 
   useEffect(() => {
@@ -230,23 +261,32 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
     let active = true;
     setHistoryBusy(true);
     // Install the room before fetching so messages arriving during the fetch can be merged.
-    setHistory(previous => previous?.roomId === roomId ? previous : { roomId, messages: [], hasMore: false });
-    request<Page>(socketRef.current, 'chat:history', { roomId }).then(page => {
-      if (!active) return;
-      setHistory(previous => {
-        const first = page.messages[0]?.sequence ?? 0;
-        return { roomId, hasMore: page.hasMore, messages: merge(
-          previous?.roomId === roomId ? previous.messages.filter(item => item.sequence >= first) : [], page.messages
-        ) };
+    setHistory((previous) => (previous?.roomId === roomId ? previous : { roomId, messages: [], hasMore: false }));
+    request<Page>(socketRef.current, 'chat:history', { roomId })
+      .then((page) => {
+        if (!active) return;
+        setHistory((previous) => {
+          const first = page.messages[0]?.sequence ?? 0;
+          return {
+            roomId,
+            hasMore: page.hasMore,
+            messages: merge(previous?.roomId === roomId ? previous.messages.filter((item) => item.sequence >= first) : [], page.messages)
+          };
+        });
+      })
+      .catch((error) => {
+        if (active && socketRef.current?.connected) report(error);
+      })
+      .finally(() => {
+        if (active) setHistoryBusy(false);
       });
-    }).catch(error => {
-      if (active && socketRef.current?.connected) report(error);
-    }).finally(() => { if (active) setHistoryBusy(false); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [roomId, revision, report]);
 
   const lastSequence = messages.at(-1)?.sequence ?? 0;
-  const readSequence = conversation?.room.members.find(member => member.id === account)?.readSequence ?? 0;
+  const readSequence = conversation?.room.members.find((member) => member.id === account)?.readSequence ?? 0;
   useEffect(() => {
     if (!conversationVisible || !roomId || connection !== 'online' || !lastSequence || lastSequence <= readSequence) return;
     const timer = setTimeout(() => {
@@ -261,9 +301,15 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
     setHistoryBusy(true);
     try {
       const page = await request<Page>(socketRef.current, 'chat:history', { roomId, before });
-      setHistory(previous => previous?.roomId === roomId ? {
-        ...previous, hasMore: page.hasMore, messages: merge(previous.messages, page.messages)
-      } : previous);
+      setHistory((previous) =>
+        previous?.roomId === roomId
+          ? {
+              ...previous,
+              hasMore: page.hasMore,
+              messages: merge(previous.messages, page.messages)
+            }
+          : previous
+      );
     } catch (error) {
       report(error);
     } finally {
@@ -289,7 +335,7 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
     setProblem('');
     try {
       const user = await request<Account>(socketRef.current, 'account:update', { name, bio });
-      setSession(previous => previous ? { ...previous, user } : previous);
+      setSession((previous) => (previous ? { ...previous, user } : previous));
       return true;
     } catch (error) {
       report(error);
@@ -308,7 +354,7 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
     setProblem('');
     try {
       const result = await request<ChatMessage>(socketRef.current, event, { ...data, roomId });
-      setHistory(previous => previous?.roomId === roomId ? { ...previous, messages: merge(previous.messages, [result]) } : previous);
+      setHistory((previous) => (previous?.roomId === roomId ? { ...previous, messages: merge(previous.messages, [result]) } : previous));
       return true;
     } catch (error) {
       report(error);
@@ -337,9 +383,29 @@ export function useInbox(endpoint: string, conversationVisible: boolean, native 
   }
 
   return {
-    upload, socialRequest, socialRevision, account, user: session?.user, booting, threads, conversation, messages, connection, problem, activity, historyBusy,
-    hasMore: history?.roomId === roomId && history.hasMore, selectRoom: setRoomId, older, authenticate, signOut,
-    createConversation, findPeople, updateProfile, typing, send,
+    upload,
+    socialRequest,
+    socialRevision,
+    account,
+    user: session?.user,
+    booting,
+    threads,
+    conversation,
+    messages,
+    connection,
+    problem,
+    activity,
+    historyBusy,
+    hasMore: history?.roomId === roomId && history.hasMore,
+    selectRoom: setRoomId,
+    older,
+    authenticate,
+    signOut,
+    createConversation,
+    findPeople,
+    updateProfile,
+    typing,
+    send,
     editMessage: (id: string, body: string) => write('chat:edit', { id, body }),
     deleteMessage: (id: string) => write('chat:delete', { id })
   };
@@ -357,19 +423,47 @@ export function useDirectory(active: boolean, connection: Connection, find: (que
     let mounted = true;
     setLoading(true);
     const timer = setTimeout(() => {
-      find(query).then(result => {
-        if (mounted) { setPeople(result); setError(''); }
-      }).catch(error => {
-        if (mounted) setError(error.message);
-      }).finally(() => { if (mounted) setLoading(false); });
+      find(query)
+        .then((result) => {
+          if (mounted) {
+            setPeople(result);
+            setError('');
+          }
+        })
+        .catch((error) => {
+          if (mounted) setError(error.message);
+        })
+        .finally(() => {
+          if (mounted) setLoading(false);
+        });
     }, 130);
-    return () => { mounted = false; clearTimeout(timer); };
+    return () => {
+      mounted = false;
+      clearTimeout(timer);
+    };
   }, [active, connection, find, query]);
 
   return {
-    query, setQuery, people, selected, groupName, setGroupName, loading, error,
-    toggle: (person: Account) => setSelected(previous => previous.some(item => item.id === person.id)
-      ? previous.filter(item => item.id !== person.id) : previous.length < 15 ? [...previous, person] : previous),
-    reset: () => { setQuery(''); setSelected([]); setGroupName(''); }
+    query,
+    setQuery,
+    people,
+    selected,
+    groupName,
+    setGroupName,
+    loading,
+    error,
+    toggle: (person: Account) =>
+      setSelected((previous) =>
+        previous.some((item) => item.id === person.id)
+          ? previous.filter((item) => item.id !== person.id)
+          : previous.length < 15
+            ? [...previous, person]
+            : previous
+      ),
+    reset: () => {
+      setQuery('');
+      setSelected([]);
+      setGroupName('');
+    }
   };
 }

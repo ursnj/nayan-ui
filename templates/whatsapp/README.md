@@ -1,10 +1,10 @@
-# WhatsApp template
+# Gather social-network template
 
-Relay Chat is a messaging starter built from the Nayan UI Blank template. It runs on web and Expo for iOS and Android, with a Node.js NestJS server and PostgreSQL.
+Gather has Home, Community, Chats, Notifications, and Account tabs on web, iOS, and Android. The clients share one Nayan UI interface and the same server integration. Home shows real posts from registered users. Members can create and join communities, publish posts with photos, like and comment, open direct and group chats from the user directory, and edit their display name and bio.
 
 ## Run locally
 
-Run these commands from `templates/whatsapp`. The committed `.env` configures the loopback-only Docker database with dummy credentials. Supply your own `DATABASE_URL` and `POSTGRES_PASSWORD` through the environment for a different deployment.
+From `templates/whatsapp`, install dependencies, start PostgreSQL, and start the Node.js NestJS server. The committed `.env` contains dummy credentials for the loopback-only Docker setup.
 
 ```sh
 bun install --frozen-lockfile
@@ -12,26 +12,17 @@ docker compose up -d --wait
 bun run server
 ```
 
-Run `bun run web` in another terminal and open [Relay Chat](http://127.0.0.1:5173). On an iPhone simulator, run `bun run ios`. On an Android emulator, run `bun run android`. Expo builds the app with the Nayan UI SQLite native feature enabled.
+In separate terminals, run `bun run web` for [the browser app](http://127.0.0.1:5173), `bun run ios` for an iPhone simulator, or `bun run android` for an Android emulator. Expo builds Nayan UI’s components and image picker into the native apps.
 
-Create two accounts. On one client, open **New message** and enter the other account’s username. Enter several usernames and a group name to start a group. Sign in to the receiving account in another browser profile or on mobile to verify live messaging.
+The local server seeds demo profiles, communities, posts, comments, notifications, and chat history once. Sign in as `demo_alex` or `demo_maya` with the demo password `relay-demo-local-2026`, or create a new account. Set `CHAT_SEED_DEMO=false` before starting with a database that should remain empty. The demo seed runs only on loopback in development.
 
-## Architecture
+## Data and images
 
-- `server/` authenticates registration, sign-in, and sign-out over HTTP. Socket.IO carries conversation creation, typing, message sends, and history sync over WebSockets.
-- PostgreSQL owns users, sessions, room membership, and accepted messages. Message IDs make retries idempotent. Clients resume from their last committed cursor after reconnecting.
-- `shared/` contains the same authentication, messaging, SQLite cache, offline queue, unread logic, and display formatting for web and mobile. Device SQLite keeps cached conversations and history, read state, and pending sends. Session tokens live in memory. Sign in again after a full app restart to access the cache and resume queued sends.
-- The local server binds to loopback. To use a different server, set `VITE_CHAT_SERVER_URL` for web or `EXPO_PUBLIC_CHAT_SERVER_URL` for mobile. The server supports `CHAT_HOST`, `CHAT_PORT`, `CHAT_ALLOWED_ORIGINS`, and `CHAT_PUBLIC_ORIGIN`. For a shared deployment, serve HTTP and WebSocket traffic through TLS and configure the actual client origins.
-- The web cache uses OPFS, which needs a secure browser context such as localhost.
+- PostgreSQL stores accounts, sessions, posts, reactions, comments, memberships, notifications, and chat history. Clients fetch data from the server and use authenticated WebSockets for live changes.
+- The browser restores its session using an HTTP-only cookie. Mobile holds its session token in memory. Chat history is loaded from PostgreSQL after sign-in.
+- Bundled photos and uploaded photos share `server/public/images/`. The Node.js server validates and re-encodes uploads as JPEGs and generates the file names. New uploads are ignored by Git. Back up this directory with the database if hosting the app beyond local development.
+- Bundled demo photos are the [pink facade by Diana Krotova](https://unsplash.com/photos/a-pink-building-with-palm-trees-on-the-balcony-6QCRSF_tWHg), [lakeside hike](https://unsplash.com/photos/a-person-walking-up-a-hill-towards-a-body-of-water-_AzAQpYbkbM), and [workspace by Magne](https://unsplash.com/photos/macbook-pro-on-brown-wooden-table-hjRT8XZ-S9w).
 
-Run `bun run typecheck` and `bun run web:build` to check the clients. Run `bun run server:test` with PostgreSQL running to verify authenticated WebSocket delivery, typing, membership, reconnect cursors, and persistence in an isolated PostgreSQL schema.
+Use `VITE_CHAT_SERVER_URL` or `EXPO_PUBLIC_CHAT_SERVER_URL` to select an alternate backend. For a shared deployment, use private database credentials, HTTPS, same-site web and API origins, `CHAT_COOKIE_SECURE=true`, and an explicit `CHAT_ALLOWED_ORIGINS` list.
 
-## Server events
-
-| Event | Behavior |
-| --- | --- |
-| `chat:sync` | Returns authorized conversations and a page of accepted messages after a cursor. |
-| `chat:create` | Creates a direct or group conversation for the requested usernames. |
-| `chat:send` | Persists a message and acknowledges it with the server timestamp. |
-| `chat:changed` | Prompts connected members to fetch newly committed data. |
-| `chat:typing` | Sends an ephemeral indicator to the other members of the conversation. |
+With PostgreSQL running, use `bun run typecheck`, `bun run web:build`, and `bun run server:test` to verify the template.

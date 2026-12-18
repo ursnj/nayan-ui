@@ -1,5 +1,5 @@
 import { Gather } from '@relay-chat/shared';
-import { NPage, NSafeAreaProvider, NTheme } from 'nayan-ui/components';
+import { NPlatformView, NSafeAreaProvider, NTheme } from 'nayan-ui/components';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './chat.css';
@@ -14,7 +14,30 @@ function WebApp() {
     media.addEventListener('change', change);
     return () => media.removeEventListener('change', change);
   }, []);
-  return <NTheme defaultTheme="light" surface={false}><NSafeAreaProvider><NPage fillViewport safeArea={false} keyboard="toolbar" viewportStyle={{ flex: 1 }} style={{ flex: 1 }}><Gather endpoint={endpoint} wide={wide} /></NPage></NSafeAreaProvider></NTheme>;
+  return (
+    <NTheme
+      defaultTheme="light"
+      surface={false}
+      colors={{
+        background: '#F6F3EF',
+        foreground: '#241C30',
+        surface: '#FFFEFC',
+        'field-background': '#F6F3EF',
+        'field-border': '#C8BBD0',
+        'field-foreground': '#241C30',
+        'field-placeholder': '#6D6176',
+        accent: '#6244A6',
+        'accent-foreground': '#FFFFFF',
+        border: '#E8E1EA'
+      }}
+    >
+      <NSafeAreaProvider>
+        <NPlatformView style={{ flex: 1, minHeight: 0 }}>
+          <Gather endpoint={endpoint} wide={wide} />
+        </NPlatformView>
+      </NSafeAreaProvider>
+    </NTheme>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(<WebApp />);

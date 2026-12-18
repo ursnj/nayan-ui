@@ -93,7 +93,9 @@ export class Auth {
   }
 
   async profile(id: string) {
-    const { rows: [user] } = await this.db.pool.query<Account>('SELECT id, name, bio FROM accounts WHERE id = $1', [id]);
+    const {
+      rows: [user]
+    } = await this.db.pool.query<Account>('SELECT id, name, bio FROM accounts WHERE id = $1', [id]);
     return user;
   }
 

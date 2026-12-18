@@ -86,13 +86,13 @@ The production build uses Bun's experimental ahead-of-time compiler on the Next.
 
 The [Blank starter](./templates/blank) is a standalone Bun project for web, iOS, and Android. It uses `nayan-ui@1.0.0` from npm.
 
-The [WhatsApp template](./templates/whatsapp) is a messaging example for web, iOS, and Android with a shared Nayan UI SQLite cache and a NestJS and PostgreSQL backend.
+The [WhatsApp template](./templates/whatsapp) contains Gather, a social network for web, iOS, and Android with a shared Nayan UI interface and a NestJS and PostgreSQL backend.
 
 The [starter CLI instructions](./packages/nayan-ui/README.md#create-a-starter-project) cover creating a new project from npm and running it on web, iOS, or Android.
 
-## Run the WhatsApp template
+## Run Gather from the WhatsApp template
 
-Relay Chat runs on the web and Expo for iOS and Android. NestJS runs on Node.js, PostgreSQL stores server data, and both clients share a Nayan UI SQLite cache and offline outbox.
+Gather runs on the web and Expo for iOS and Android. Both clients use the same Nayan UI components for Home, Community, Chats, Notifications, and Account. NestJS runs on Node.js, and PostgreSQL stores app data.
 
 ### Set up PostgreSQL and the server
 
@@ -115,17 +115,22 @@ Open a separate terminal in `templates/whatsapp` for each client. Keep the serve
 
 | Client | Start it |
 | --- | --- |
-| Web | Run `bun run web` and open [http://127.0.0.1:5173](http://127.0.0.1:5173). |
+| Web | Run `bun run web` and open [Gather](http://127.0.0.1:5173). |
 | iOS | Boot an iPhone simulator and run `bun run ios`. |
 | Android | Boot an Android emulator and run `bun run android`. |
 
-The mobile commands build and install the native app with Nayan UI SQLite. To reach another backend, set `VITE_CHAT_SERVER_URL` for web or `EXPO_PUBLIC_CHAT_SERVER_URL` for mobile. The Android emulator uses `10.0.2.2:4318` by default. Set `CHAT_ALLOWED_ORIGINS` when using a different web origin, including a different Vite port.
+The mobile commands build and install the native app with Nayan UI components and its image picker. To reach another backend, set `VITE_CHAT_SERVER_URL` for web or `EXPO_PUBLIC_CHAT_SERVER_URL` for mobile. The Android emulator uses `10.0.2.2:4318` by default. Set `CHAT_ALLOWED_ORIGINS` when using a different web origin, including a different Vite port.
 
-### Verify messaging
+### Try the seeded app
 
-Create two accounts in separate clients or browser profiles. Open **New message**, enter the other account’s username, and send a message. Enter several usernames and a group name to create a group. For an offline check, stop the NestJS server after opening a chat, send a message, and restart the server. The queued message should sync automatically.
+The local server loads demo users, community memberships, posts with images, and chat history on first startup. Sign in as `demo_alex` or `demo_maya` with the local demo password `relay-demo-local-2026`. Create an account to try a fresh profile. To start with an empty database, set `CHAT_SEED_DEMO=false` before the first server launch.
 
-NestJS authenticates accounts over HTTP and uses Socket.IO WebSockets for messaging, typing, and sync. PostgreSQL holds accounts, sessions, room membership, and accepted messages. Device SQLite caches conversations and history, and stores local read state and pending sends. After a full app restart, sign in again to access the cache and resume pending sends.
+- Open **Home** to browse recent posts, publish a photo, or leave a comment.
+- Open **Community** to join a group, browse its posts, or create a new group.
+- Open **Chats**, then **New chat**, to select registered users for a direct or group conversation.
+- Open **Notifications** for activity, and **Account** to edit your display name and bio.
+
+PostgreSQL holds accounts, timelines, chat history, and notifications. NestJS publishes live changes over authenticated WebSockets. Both bundled images and user uploads are served by the Node.js project from `templates/whatsapp/server/public/images/`.
 
 Run verification from `templates/whatsapp` with PostgreSQL running.
 
@@ -135,7 +140,7 @@ bun run web:build
 bun run server:test
 ```
 
-For event details and server configuration, see the [template README](./templates/whatsapp/README.md).
+For deployment options and photo credits, see the [template README](./templates/whatsapp/README.md).
 
 ## Quick Start
 
@@ -154,7 +159,7 @@ packages/
   website/   @nayan-ui/website — nayanui.com (Next.js)
 templates/
   blank/     Standalone starter for Expo and Vite
-  whatsapp/  Local-first messaging example for Expo and Vite
+  whatsapp/  Gather social-network template for Expo and Vite
 .github/     engine CI and website image publishing
 ```
 

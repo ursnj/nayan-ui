@@ -25,7 +25,12 @@ import { ChatGateway } from './gateway';
 import { RateLimit, record } from './validation';
 import { Social, imageDirectory } from './social';
 
-const cookie = { httpOnly: true, sameSite: 'strict' as const, path: '/', secure: process.env.CHAT_COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production' };
+const cookie = {
+  httpOnly: true,
+  sameSite: 'strict' as const,
+  path: '/',
+  secure: process.env.CHAT_COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production'
+};
 interface CookieResponse {
   cookie(name: string, value: string, settings: typeof cookie & { maxAge: number }): void;
   clearCookie(name: string, settings: typeof cookie): void;
@@ -53,7 +58,12 @@ class Api {
 
   @Post('auth/register')
   @Header('Cache-Control', 'no-store')
-  register(@Ip() ip: string, @Body() payload: unknown, @Headers('origin') origin: string | undefined, @Res({ passthrough: true }) response: CookieResponse) {
+  register(
+    @Ip() ip: string,
+    @Body() payload: unknown,
+    @Headers('origin') origin: string | undefined,
+    @Res({ passthrough: true }) response: CookieResponse
+  ) {
     if (!this.attempts.allow('register:' + ip, 15)) throw new HttpException('Try again shortly.', 429);
     return this.startSession(origin, payload, response, () => this.auth.register(payload));
   }
@@ -61,7 +71,12 @@ class Api {
   @Post('auth/login')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  login(@Ip() ip: string, @Body() payload: unknown, @Headers('origin') origin: string | undefined, @Res({ passthrough: true }) response: CookieResponse) {
+  login(
+    @Ip() ip: string,
+    @Body() payload: unknown,
+    @Headers('origin') origin: string | undefined,
+    @Res({ passthrough: true }) response: CookieResponse
+  ) {
     if (!this.attempts.allow('login:' + ip, 30)) throw new HttpException('Try again shortly.', 429);
     return this.startSession(origin, payload, response, () => this.auth.login(payload));
   }
@@ -85,8 +100,12 @@ class Api {
 
   @Post('auth/logout')
   @HttpCode(204)
-  async logout(@Headers('authorization') header: string | undefined, @Headers('cookie') cookies: string | undefined,
-    @Headers('origin') origin: string | undefined, @Res({ passthrough: true }) response: CookieResponse) {
+  async logout(
+    @Headers('authorization') header: string | undefined,
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('origin') origin: string | undefined,
+    @Res({ passthrough: true }) response: CookieResponse
+  ) {
     if (!httpToken(header) && cookies && (!origin || !allowedOrigin(origin))) throw new ForbiddenException();
     const token = httpToken(header, cookies);
     if (!token) throw new UnauthorizedException();
@@ -97,8 +116,12 @@ class Api {
 
   @Post('images')
   @Header('Cache-Control', 'no-store')
-  async upload(@Body() payload: unknown, @Headers('authorization') authorization: string | undefined,
-    @Headers('cookie') cookies: string | undefined, @Headers('origin') origin: string | undefined) {
+  async upload(
+    @Body() payload: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('origin') origin: string | undefined
+  ) {
     if (!httpToken(authorization) && (!origin || !allowedOrigin(origin))) throw new ForbiddenException();
     const session = await this.auth.authenticate(httpToken(authorization, cookies));
     if (!session) throw new UnauthorizedException();
@@ -114,13 +137,21 @@ async function start() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   app.useBodyParser('json', {
     limit: '6mb',
-    type: request => request.method === 'POST' && request.url?.split('?')[0] === '/images' && request.headers['content-type']?.startsWith('application/json') === true
+    type: (request) =>
+      request.method === 'POST' &&
+      request.url?.split('?')[0] === '/images' &&
+      request.headers['content-type']?.startsWith('application/json') === true
   });
   app.useBodyParser('json', { limit: '12kb' });
-  app.useStaticAssets(imageDirectory, { prefix: '/images/', index: false, dotfiles: 'deny', setHeaders: response => {
-    response.setHeader('X-Content-Type-Options', 'nosniff');
-    response.setHeader('Cache-Control', 'public, max-age=86400');
-  } });
+  app.useStaticAssets(imageDirectory, {
+    prefix: '/images/',
+    index: false,
+    dotfiles: 'deny',
+    setHeaders: (response) => {
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+      response.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  });
   app.enableCors({
     origin: (origin: string | undefined, next: (error: Error | null, allowed: boolean) => void) => next(null, allowedOrigin(origin)),
     credentials: true
