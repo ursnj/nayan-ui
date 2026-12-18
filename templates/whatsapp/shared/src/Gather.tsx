@@ -111,7 +111,7 @@ function Label({
   lines?: number;
 }) {
   return (
-    <NText numberOfLines={lines} style={{ fontSize: size, color, fontWeight: bold ? '700' : '400' }}>
+    <NText numberOfLines={lines} style={{ maxWidth: '100%', flexShrink: 1, fontSize: size, color, fontWeight: bold ? '700' : '400' }}>
       {children}
     </NText>
   );
@@ -439,18 +439,22 @@ export function Gather({
               width: nativeContentWidth ? Math.min(nativeContentWidth, 460) : '100%',
               maxWidth: 460,
               alignSelf: 'center',
-              paddingTop: wide ? 68 : 36,
+              paddingTop: native ? 12 : wide ? 68 : 36,
               gap: 14
             }}
           >
-            <Panel style={{ backgroundColor: palette.dark, padding: 24, gap: 7 }}>
+            <Panel style={{ backgroundColor: palette.dark, padding: native ? 16 : 24, gap: 7 }}>
               <Label color="#E5D5FC" size={17} bold>
                 Gather
               </Label>
-              <Label color="#FFFFFF" size={33} bold>
-                Share what matters.
-              </Label>
-              <Label color="#E5D5FC">A place for your people, projects, and everyday updates.</Label>
+              {!native && (
+                <>
+                  <Label color="#FFFFFF" size={33} bold>
+                    Share what matters.
+                  </Label>
+                  <Label color="#E5D5FC">A place for your people, projects, and everyday updates.</Label>
+                </>
+              )}
             </Panel>
             {inbox.booting ? (
               <Panel>
