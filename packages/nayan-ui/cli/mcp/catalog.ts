@@ -1,4 +1,5 @@
 import { version } from '../../package.json';
+import { canonicalPagePath } from '../../../website/src/services/site-routes';
 import apiInventory from '../../../website/src/services/ui/api-inventory.json';
 import componentAttributes from '../../../website/src/services/ui/component-attributes.json';
 import { componentDocumentation } from '../../../website/src/services/ui/component-documentation';
@@ -36,7 +37,9 @@ export function codeBlock(code: string, language: string) {
 }
 
 function sourceLink(path: string) {
-  return new URL(path, site).href;
+  const url = new URL(path, site);
+  if (url.origin === site) url.pathname = canonicalPagePath(url.pathname);
+  return url.href;
 }
 
 const { attributes, components, native } = componentAttributes;
@@ -337,7 +340,7 @@ export function docFor(path: string) {
   if (path.startsWith('/') || path.startsWith(site + '/')) {
     if (!URL.canParse(path, site)) return undefined;
     const url = new URL(path, site);
-    if (url.origin === site) return documentPaths.get(url.pathname.replace(/\/+$/, '') + url.hash);
+    if (url.origin === site) return documentPaths.get(canonicalPagePath(url.pathname) + url.hash);
     return undefined;
   }
   return entryFor(path.startsWith(documentPrefix) ? path.slice(documentPrefix.length) : path);

@@ -98,6 +98,34 @@ export async function readMcpApi(root) {
         : [`${name}${optional}: ${checker.typeToString(type, node, typeFormat)}`];
     }
 
+    function signaturesForMember(symbol, property, node) {
+      const type = checker.getTypeOfSymbol(symbol);
+      if (symbol.flags & ts.SymbolFlags.Accessor) {
+        const accessors = [];
+        for (const declaration of symbol.declarations ?? []) {
+          if (isNonPublic(declaration)) continue;
+          if (ts.isGetAccessorDeclaration(declaration)) {
+            accessors.push(`get ${property}(): ${checker.typeToString(type, node, typeFormat)}`);
+          } else if (ts.isSetAccessorDeclaration(declaration)) {
+            const [parameter] = declaration.parameters;
+            if (parameter) {
+              const writeType = checker.getTypeAtLocation(parameter);
+              accessors.push(`set ${property}(${parameter.name.getText()}: ${checker.typeToString(writeType, node, typeFormat)})`);
+            }
+          }
+        }
+        if (accessors.length) return accessors;
+      }
+
+      const optional = (symbol.flags & ts.SymbolFlags.Optional) !== 0 ? '?' : '';
+      const readonly =
+        (ts.getCheckFlags(symbol) & ts.CheckFlags.Readonly) !== 0 ||
+        (ts.getDeclarationModifierFlagsFromSymbol(symbol) & ts.ModifierFlags.Readonly) !== 0;
+      return readonly
+        ? [`readonly ${property}${optional}: ${checker.typeToString(type, node, typeFormat)}`]
+        : signatures(type, property, node, optional);
+    }
+
     function memberInfo(type, names, category, context) {
       for (const symbol of checker.getPropertiesOfType(type)) {
         const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
@@ -106,10 +134,8 @@ export async function readMcpApi(root) {
         // Include inherited and mapped props from React and React Native. Only embed
         // documentation from the package, and keep general API members package-local.
         if (category !== 'prop' && !local) continue;
-        const memberType = checker.getTypeOfSymbol(symbol);
-        const optional = (symbol.flags & ts.SymbolFlags.Optional) !== 0 ? '?' : '';
         const property = apiOwnerPattern.test(symbol.name) ? symbol.name : JSON.stringify(symbol.name);
-        const memberSignatures = signatures(memberType, property, context ?? declaration, optional);
+        const memberSignatures = signaturesForMember(symbol, property, context ?? declaration);
         const key = category === 'static' ? `static:${symbol.name}` : symbol.name;
         const prior = names.get(key);
         names.set(key, {

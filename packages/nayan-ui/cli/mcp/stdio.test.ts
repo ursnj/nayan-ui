@@ -246,6 +246,41 @@ test('API lookups preserve type-only re-exports and long signatures', async () =
   }
 });
 
+test('exact lookups preserve read-only fields and getter and setter signatures', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const world = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['World.capacity', 'World.count', 'World.gravity'], importPath: 'nayan-ui/games', platform: 'web' }
+    });
+    expect(world.structuredContent).toMatchObject({
+      entries: [
+        { member: 'capacity', signatures: ['readonly capacity: number'] },
+        { member: 'count', signatures: ['get count(): number'] },
+        { member: 'gravity', signatures: ['get gravity(): Vec3', 'set gravity(g: Vec3)'] }
+      ],
+      unavailable: []
+    });
+    const native = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['Storage.isEncrypted', 'SharedValue.value', 'audio.running'], platform: 'ios' }
+    });
+    expect(native.structuredContent).toMatchObject({
+      entries: [
+        { member: 'isEncrypted', signatures: ['readonly isEncrypted: boolean'] },
+        { member: 'value', signatures: ['get value(): number', 'set value(value: number | TimingAnimation)'] },
+        { member: 'running', signatures: ['get running(): boolean'] }
+      ],
+      unavailable: []
+    });
+    const getter = await client.callTool({ name: search, arguments: { query: 'World.count', platform: 'web' } });
+    expect(getter.structuredContent).toMatchObject({ api: [{ member: 'count', signatures: ['get count(): number'] }] });
+  } finally {
+    await client.close();
+  }
+});
+
 test('API lookups cover styles and the generated icon subpaths', async () => {
   const { client, transport } = localConnection();
   try {
@@ -496,6 +531,31 @@ test('exact icon imports and Games documentation are reachable through search', 
     expect(overview.structuredContent).toMatchObject({ entry: { id: 'guide-overview' } });
     const agent = await client.callTool({ name: search, arguments: { query: 'nayan-ui/mcp', limit: 1 } });
     expect(agent.structuredContent).toMatchObject({ results: [{ id: 'guide-agent-guide' }] });
+  } finally {
+    await client.close();
+  }
+});
+
+test.each([
+  ['react', '/react/installation', 'nextjs-and-vite'],
+  ['react-native', '/react-native/installation', 'pause-on-blur']
+])('get_docs serves canonical and legacy %s installation links and anchors', async (guide, canonical, anchor) => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const url = `https://www.nayanui.com${canonical}`;
+    const legacy = `/game-engine/${guide}`;
+    for (const path of [canonical, url, legacy]) {
+      const result = await client.callTool({ name: 'get_docs', arguments: { path } });
+      expect(result.structuredContent).toMatchObject({ entry: { id: `guide-${guide}`, url } });
+    }
+    for (const path of [`${canonical}#${anchor}`, `${url}/?from=docs#${anchor}`, `${legacy}#${anchor}`]) {
+      const result = await client.callTool({ name: 'get_docs', arguments: { path } });
+      expect(result.structuredContent).toMatchObject({
+        entry: { id: `guide-${guide}--${anchor}`, url: `${url}#${anchor}` },
+        sections: []
+      });
+    }
   } finally {
     await client.close();
   }
