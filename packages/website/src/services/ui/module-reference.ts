@@ -198,7 +198,10 @@ export async function initialize() {
 
 export function describeDevice() {
   return device.getEnvironment();
-}`
+}`,
+    details: [
+      'Use device.isVirtualDevice() to detect an Android emulator or an iOS simulator, and device.isPhysicalDevice() to detect a physical device.'
+    ]
   },
   {
     slug: 'drawing',

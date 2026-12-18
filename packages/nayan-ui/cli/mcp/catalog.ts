@@ -73,13 +73,14 @@ const componentAliases: Record<string, readonly string[]> = {
   'radio-group': ['select one choice', 'one option selected at a time', 'deselect the previous choice'],
   dialog: ['modal', 'popup', 'confirmation window'],
   sheet: ['bottom sheet', 'panel that slides up from the bottom', 'swipe down to dismiss modal'],
-  tooltip: ['hover hint', 'hover over an icon', 'short explanation beside a control'],
+  tooltip: ['hover hint', 'hover over an icon', 'tooltip on a button', 'short explanation beside a control'],
   'use-system-bars': ['hide the status bar', 'hide the navigation bar', 'change system bar appearance']
 };
 
 const moduleAliases: Record<string, readonly string[]> = {
   camera: ['take a photo with the phone camera', 'capture a picture', 'open the device camera'],
   capture: ['take a screenshot', 'capture the screen as an image', 'discard a temporary screenshot'],
+  device: ['detect an Android emulator', 'check if the app is running on a simulator', 'distinguish a physical and virtual device'],
   'document-picker': ['PDF file chooser', 'pick multiple files', 'restrict selectable files by MIME type'],
   files: ['save downloaded file', 'temporary PDF file', 'open file in another app', 'share file URI'],
   haptics: ['vibrate when pressed', 'light vibration', 'tactile button feedback', 'successful selection feedback'],
@@ -96,6 +97,7 @@ const moduleAliases: Record<string, readonly string[]> = {
 };
 
 const guideAliases: Record<string, readonly string[]> = {
+  'agent-guide': ['nayan-ui/mcp'],
   'first-game': ['create first game', 'game quick start'],
   'game-view': ['render game world', 'game view surface'],
   particles: ['effects', 'particle effects'],
@@ -109,6 +111,7 @@ const sectionAliases: Record<string, readonly string[]> = {
   'cache-performance--transform-batches': ['transform batches', 'move several objects each frame in one engine call', 'batch entity positions'],
   'camera-lighting--follow-shake': ['follow a character without snapping', 'smooth camera tracking', 'camera shake'],
   'drawing--brushes-and-tools': ['paintbrush thickness and color', 'choose brush size', 'change stroke width'],
+  'drawing--export-svg-and-png': ['save a drawing as an image', 'export a canvas to PNG', 'download a drawing as SVG'],
   'drawing--layers-and-view': [
     'lock a background layer',
     'paint over another layer',
@@ -188,7 +191,7 @@ const moduleEntries: Entry[] = moduleReferences.map(({ slug, title, description,
   aliases: moduleAliases[slug],
   title,
   summary: description,
-  url: sourceLink(slug === 'games' ? '/game-engine' : path),
+  url: sourceLink(path),
   platforms,
   importPath,
   markdown: [
@@ -309,7 +312,12 @@ const componentNames = new Map(
     [entry.id, entry.id.slice('component-'.length), entry.symbol!, entry.title].map((name) => [name.toLowerCase(), entry] as const)
   )
 );
-const documentPaths = new Map([...moduleEntries, ...componentEntries, ...guideEntries].map((entry) => [entry.url.slice(site.length), entry]));
+const documentPaths = new Map<string, Entry>();
+for (const entry of [...moduleEntries, ...componentEntries, ...guideEntries]) {
+  const path = entry.url.slice(site.length);
+  if (documentPaths.has(path)) throw new Error(`Duplicate documentation path: ${path}`);
+  documentPaths.set(path, entry);
+}
 
 export function componentFor(name: string) {
   return componentNames.get(name.toLowerCase());
@@ -320,8 +328,13 @@ export function moduleForImport(importPath: string) {
 }
 
 export function docFor(path: string) {
-  const value = path.startsWith(site + '/') ? path.slice(site.length) : path;
-  return documentPaths.get(value) ?? entryFor(value.startsWith(documentPrefix) ? value.slice(documentPrefix.length) : value);
+  if (path.startsWith('/') || path.startsWith(site + '/')) {
+    if (!URL.canParse(path, site)) return undefined;
+    const url = new URL(path, site);
+    if (url.origin === site) return documentPaths.get(url.pathname.replace(/\/+$/, '') + url.hash);
+    return undefined;
+  }
+  return entryFor(path.startsWith(documentPrefix) ? path.slice(documentPrefix.length) : path);
 }
 
 export function guideSections(entry: Entry) {

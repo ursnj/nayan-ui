@@ -111,7 +111,7 @@ export const componentDocumentation = {
   ],
   input: [
     'Use NInput for a single line of text such as a display name or an email address. Put the question in a visible label and reserve placeholder text for a brief example of the expected value.',
-    'Use value and onChangeText when form state owns the value. Put validation feedback in error and instructions in helperText so the user knows what to correct. Pick a type appropriate to the field and use NTextarea where longer answers can span lines.',
+    'Use value and onChangeText when form state owns the value. Put validation feedback in error and instructions in helperText so the user knows what to correct. Pick a type appropriate to the field and use NTextarea where longer answers can span lines. On the web, type="file" renders a browser file input with accept, multiple, and a React change event whose currentTarget.files contains the selected files.',
     ['textarea', 'search-field']
   ],
   'input-otp': [

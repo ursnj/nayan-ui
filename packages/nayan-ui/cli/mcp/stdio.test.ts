@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import manifest from '../../package.json';
+import componentAttributes from '../../../website/src/services/ui/component-attributes.json';
+import { componentReferences } from '../../../website/src/services/ui/component-reference';
 
 const packageRoot = fileURLToPath(new URL('../../', import.meta.url));
 const search = 'search_nayan_ui_docs';
@@ -174,7 +176,11 @@ test('exact methods and props use the shipped platform signatures and public imp
     const input = await client.callTool({ name: 'get_nayan_ui_api', arguments: { names: ['NInput.onChange'] } });
     expect(input.structuredContent).toMatchObject({
       entries: expect.arrayContaining([
-        expect.objectContaining({ platforms: ['web'], category: 'prop', signatures: [expect.stringContaining('ComponentTextChange')] }),
+        expect.objectContaining({
+          platforms: ['web'],
+          category: 'prop',
+          signatures: expect.arrayContaining([expect.stringContaining('ComponentTextChange')])
+        }),
         expect.objectContaining({ platforms: ['native'], category: 'prop', signatures: [expect.stringContaining('value: string')] })
       ])
     });
@@ -333,6 +339,99 @@ test('component discovery, batched docs, platform source, themes and guide secti
     expect(rejected.isError).toBe(true);
     const tooMany = await client.callTool({ name: 'get_component_docs', arguments: { components: ['NInput', 'NButton', 'NImage', 'NList'] } });
     expect(tooMany.isError).toBe(true);
+  } finally {
+    await client.close();
+  }
+});
+
+test('every documented component prop has an exact API signature on its platform', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const { attributes, components, native } = componentAttributes;
+    const nativeComponents: Partial<typeof components> = native;
+    for (const platform of ['web', 'ios'] as const) {
+      for (const { symbol, importPath, platforms } of componentReferences) {
+        if (!platforms.some((supported) => supported === platform) || symbol.startsWith('use')) continue;
+        const definition = (platform === 'ios' && nativeComponents[symbol]) || components[symbol];
+        const props = definition.props.map((index) => attributes[index]!.name);
+        for (let offset = 0; offset < props.length; offset += 3) {
+          const batch = props.slice(offset, offset + 3);
+          const result = await client.callTool({
+            name: apiTool,
+            arguments: { names: batch.map((prop) => `${symbol}.${prop}`), importPath, platform }
+          });
+          expect(result.structuredContent).toMatchObject({
+            unavailable: [],
+            entries: expect.arrayContaining(
+              batch.map((member) =>
+                expect.objectContaining({ name: symbol, member, category: 'prop', signatures: expect.arrayContaining([expect.any(String)]) })
+              )
+            )
+          });
+        }
+      }
+    }
+  } finally {
+    await client.close();
+  }
+});
+
+test('web file inputs expose inherited props and both change handler types', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const names = ['NInput.accept', 'NInput.multiple', 'NInput.onChange'];
+    const web = await client.callTool({ name: apiTool, arguments: { names, platform: 'web' } });
+    expect(web.structuredContent).toMatchObject({
+      entries: [
+        { member: 'accept', signatures: ['accept?: string | undefined'] },
+        { member: 'multiple', signatures: ['multiple?: boolean | undefined'] },
+        {
+          member: 'onChange',
+          signatures: expect.arrayContaining([expect.stringContaining('HTMLInputElement'), expect.stringContaining('ComponentTextChange')])
+        }
+      ],
+      unavailable: []
+    });
+    const ios = await client.callTool({ name: apiTool, arguments: { names, platform: 'ios' } });
+    expect(ios.structuredContent).toMatchObject({
+      entries: [{ member: 'onChange', signatures: [expect.stringContaining('value: string')] }],
+      unavailable: names.slice(0, 2)
+    });
+  } finally {
+    await client.close();
+  }
+});
+
+test('exact icon imports and Games documentation are reachable through search', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const icon = await client.callTool({ name: search, arguments: { query: 'nayan-ui/icons/components/sparkles', platform: 'web', limit: 1 } });
+    expect(icon.structuredContent).toMatchObject({
+      results: [{ id: 'module-icon-components' }],
+      api: [{ name: 'SparklesIcon', importPath: 'nayan-ui/icons/components/sparkles' }]
+    });
+    const outline = await client.callTool({ name: search, arguments: { query: 'nayan-ui/icons/check', platform: 'ios', limit: 1 } });
+    expect(outline.structuredContent).toMatchObject({
+      results: [{ id: 'module-icon-paths' }],
+      api: [{ name: 'default', importPath: 'nayan-ui/icons/check' }]
+    });
+    const missing = await client.callTool({ name: search, arguments: { query: 'nayan-ui/icons/components/nonexistent-icon' } });
+    expect(missing.structuredContent).toMatchObject({ results: [] });
+
+    const games = await client.callTool({ name: search, arguments: { query: 'nayan-ui/games', kind: 'module', limit: 1 } });
+    const url = 'https://www.nayanui.com/modules/games';
+    expect(games.structuredContent).toMatchObject({ results: [{ id: 'module-games', url }] });
+    for (const path of [url, '/modules/games', 'nayan-ui://docs/module-games', `${url}/?source=mcp`]) {
+      const doc = await client.callTool({ name: 'get_docs', arguments: { path } });
+      expect(doc.structuredContent).toMatchObject({ entry: { id: 'module-games' } });
+    }
+    const overview = await client.callTool({ name: 'get_docs', arguments: { path: '/game-engine' } });
+    expect(overview.structuredContent).toMatchObject({ entry: { id: 'guide-overview' } });
+    const agent = await client.callTool({ name: search, arguments: { query: 'nayan-ui/mcp', limit: 1 } });
+    expect(agent.structuredContent).toMatchObject({ results: [{ id: 'guide-agent-guide' }] });
   } finally {
     await client.close();
   }

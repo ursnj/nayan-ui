@@ -55,7 +55,7 @@ function readCatalog() {
   return {
     byName: indexByName(records),
     iconsByName: indexByName(icons),
-    iconSlugs: new Set(icons.map(({ slug }) => slug)),
+    iconsBySlug: new Map(icons.map((icon) => [icon.slug, icon])),
     iconTypes
   };
 }
@@ -63,9 +63,9 @@ function readCatalog() {
 let catalog: ReturnType<typeof readCatalog> | undefined;
 
 function generatedIconRecords(owner: string, importPath?: string): ApiRecord[] {
-  const { byName, iconsByName, iconSlugs, iconTypes } = (catalog ??= readCatalog());
+  const { byName, iconsByName, iconsBySlug, iconTypes } = (catalog ??= readCatalog());
   const outlineSlug = owner === 'default' && importPath?.match(/^nayan-ui\/icons\/([^/]+)$/)?.[1];
-  if (outlineSlug && iconSlugs.has(outlineSlug)) {
+  if (outlineSlug && iconsBySlug.has(outlineSlug)) {
     return [
       {
         name: 'default',
@@ -97,6 +97,14 @@ function generatedIconRecords(owner: string, importPath?: string): ApiRecord[] {
         };
       })
     );
+}
+
+export function lookupIconImport(importPath: string, platform?: ApiPlatform) {
+  const match = /^nayan-ui\/icons\/(components\/)?([a-z][a-z0-9-]*)$/.exec(importPath);
+  if (!match) return undefined;
+  const icon = (catalog ??= readCatalog()).iconsBySlug.get(match[2]!);
+  if (!icon) return undefined;
+  return lookupApi(match[1] ? icon.name : 'default', platform, importPath);
 }
 
 export function lookupApi(name: string, platform?: ApiPlatform, importPath?: string) {

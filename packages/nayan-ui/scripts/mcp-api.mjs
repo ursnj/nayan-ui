@@ -98,21 +98,24 @@ export async function readMcpApi(root) {
         : [`${name}${optional}: ${checker.typeToString(type, node, typeFormat)}`];
     }
 
-    function memberInfo(type, names, category) {
+    function memberInfo(type, names, category, context) {
       for (const symbol of checker.getPropertiesOfType(type)) {
         const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
-        if (!declaration || !isLocal(declaration) || !publicMember.test(symbol.name)) continue;
-        if (isNonPublic(declaration)) continue;
-        const memberType = checker.getTypeOfSymbolAtLocation(symbol, declaration);
+        if (!publicMember.test(symbol.name) || (declaration && isNonPublic(declaration))) continue;
+        const local = declaration && isLocal(declaration);
+        // Include inherited and mapped props from React and React Native. Only embed
+        // documentation from the package, and keep general API members package-local.
+        if (category !== 'prop' && !local) continue;
+        const memberType = checker.getTypeOfSymbol(symbol);
         const optional = (symbol.flags & ts.SymbolFlags.Optional) !== 0 ? '?' : '';
-        const memberSignatures = signatures(memberType, symbol.name, declaration, optional);
+        const memberSignatures = signatures(memberType, symbol.name, context ?? declaration, optional);
         const key = category === 'static' ? `static:${symbol.name}` : symbol.name;
         const prior = names.get(key);
         names.set(key, {
           name: symbol.name,
           category: prior?.category ?? category,
           signatures: unique([...(prior?.signatures ?? []), ...memberSignatures]),
-          description: prior?.description || documentation(symbol)
+          description: prior?.description || (local ? documentation(symbol) : '')
         });
       }
     }
@@ -142,8 +145,7 @@ export async function readMcpApi(root) {
       if (isComponent && !typeOnly && !isClass) {
         for (const call of callable) {
           const [props] = call.getParameters();
-          const node = props?.valueDeclaration ?? props?.declarations?.[0];
-          if (props && node) memberInfo(checker.getTypeOfSymbolAtLocation(props, node), members, 'prop');
+          if (props) memberInfo(checker.getTypeOfSymbol(props), members, 'prop', declaration);
         }
       }
 

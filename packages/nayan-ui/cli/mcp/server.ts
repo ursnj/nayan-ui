@@ -18,7 +18,7 @@ import {
   type Entry
 } from './catalog';
 import { searchDocs, searchEntries } from './search';
-import { apiNamePattern, apiPlatforms, importPathPattern, lookupApi } from './api';
+import { apiNamePattern, apiPlatforms, importPathPattern, lookupApi, lookupIconImport } from './api';
 
 export const overviewUri = 'nayan-ui://catalog/overview';
 const instructions =
@@ -124,8 +124,10 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
       const exactMember = query.includes('.') && apiNamePattern.test(query);
       const ranked = exactMember ? [] : searchDocs(query, limit, kind, platform);
       const exactName = query.replace(/\(\)$/, '').toLowerCase();
-      if (apiNamePattern.test(query) && (exactMember || !ranked.some(({ symbol }) => symbol?.toLowerCase() === exactName))) {
-        const { knownOwner, entries } = lookupApi(query, platform);
+      const exactSymbol = apiNamePattern.test(query) && (exactMember || !ranked.some(({ symbol }) => symbol?.toLowerCase() === exactName));
+      const lookup = exactSymbol ? lookupApi(query, platform) : lookupIconImport(query, platform);
+      if (lookup) {
+        const { knownOwner, entries } = lookup;
         if (exactMember && knownOwner && !entries.length) {
           audit?.('search_nayan_ui_docs', 'not_found');
           return structured({
@@ -154,7 +156,9 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
           }
         }
       }
-      const results = exactMember ? searchDocs(query, limit, kind, platform) : ranked;
+      const candidates = exactMember ? searchDocs(query, limit, kind, platform) : ranked;
+      const exactIconPath = query.startsWith('nayan-ui/icons/') && importPathPattern.test(query);
+      const results = exactIconPath ? candidates.filter(({ importPath }) => importPath === query) : candidates;
       audit?.('search_nayan_ui_docs', results.length ? 'ok' : 'not_found');
       return structured(
         results.length

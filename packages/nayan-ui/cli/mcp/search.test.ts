@@ -85,3 +85,11 @@ test('task searches respect runtime platform availability', () => {
   expect(searchDocs('How do I ask users to rate my app?', 5, undefined, 'web')).toEqual([]);
   expect(searchDocs('How do I hide the status bar?', 5, undefined, 'web')).toEqual([]);
 });
+
+test.each([
+  ['How do I put a tooltip on a button?', 'web', 'component-tooltip'],
+  ['How do I save the current drawing as an image?', 'web', 'guide-drawing--export-svg-and-png'],
+  ['How do I detect if my app is running on an Android emulator?', 'android', 'module-device']
+] as const)('search resolves %s to the direct usage guide', (query, platform, id) => {
+  expect(searchDocs(query, 1, undefined, platform)[0]?.id).toBe(id);
+});
