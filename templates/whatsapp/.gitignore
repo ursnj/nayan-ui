@@ -7,3 +7,4 @@ mobile/expo-env.d.ts
 .relay-data/
 .env.local
 .local-demo.json
+server/public/images/upload-*.jpg

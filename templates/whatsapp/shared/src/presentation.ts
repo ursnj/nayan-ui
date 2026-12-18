@@ -3,7 +3,7 @@ import type { Connection, Thread } from './inbox';
 
 export const connectionLabel: Record<Connection, string> = {
   online: 'Connected',
-  offline: 'Offline · sends queued',
+  offline: 'Reconnecting…',
   connecting: 'Connecting…'
 };
 
@@ -25,6 +25,7 @@ export function filterThreads(threads: readonly Thread[], search: string, filter
 
 export function threadPreview(thread: Thread, account: string) {
   if (!thread.last) return 'No messages yet';
+  if (thread.last.deleted) return 'Message deleted';
   const prefix = thread.last.sender === account ? 'You: ' : thread.room.name ? memberName(thread.room, thread.last.sender).split(' ')[0] + ': ' : '';
   return prefix + thread.last.body;
 }

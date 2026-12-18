@@ -6,13 +6,23 @@ import { handlePattern, record, tokenPattern } from './validation';
 export interface Account {
   id: string;
   name: string;
+  bio: string;
 }
 
 const work = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
-const sessionDuration = 12 * 60 * 60 * 1000;
+export const sessionDuration = 12 * 60 * 60 * 1000;
+export const sessionCookie = 'relay_session';
 const dummySalt = randomBytes(16);
 const dummyHash = scryptSync('', dummySalt, 64, work);
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+
+export function cookieToken(header?: string) {
+  return header?.match(/(?:^|;\s*)relay_session=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
+}
+
+export function httpToken(authorization?: string, cookie?: string) {
+  return /^Bearer ([A-Za-z0-9_-]{43})$/.exec(authorization ?? '')?.[1] ?? cookieToken(cookie);
+}
 
 function derive(password: string, salt: Buffer) {
   return new Promise<Buffer>((resolve, reject) => {
@@ -44,20 +54,20 @@ export class Auth {
       salt.toString('hex') + ':' + hash.toString('hex')
     ]);
     if (!rowCount) throw new ConflictException('That username is unavailable.');
-    return this.open({ id, name });
+    return this.open({ id, name, bio: '' });
   }
 
   async login(payload: unknown) {
     const { id, password } = credentials(payload);
     const {
       rows: [account]
-    } = await this.db.pool.query<Account & { password_hash: string }>('SELECT id, name, password_hash FROM accounts WHERE id = $1', [id]);
+    } = await this.db.pool.query<Account & { password_hash: string }>('SELECT id, name, bio, password_hash FROM accounts WHERE id = $1', [id]);
     const stored = account?.password_hash.split(':');
     const salt = stored ? Buffer.from(stored[0], 'hex') : dummySalt;
     const hash = stored ? Buffer.from(stored[1], 'hex') : dummyHash;
     const candidate = await derive(password, salt);
     if (!timingSafeEqual(hash, candidate) || !account) throw new UnauthorizedException('Invalid username or password.');
-    return this.open({ id: account.id, name: account.name });
+    return this.open({ id: account.id, name: account.name, bio: account.bio });
   }
 
   private async open(user: Account) {
@@ -79,7 +89,12 @@ export class Auth {
       'SELECT account_id AS id, expires_at FROM sessions WHERE token_hash = $1 AND expires_at > now()',
       [key]
     );
-    return session && { id: session.id, key };
+    return session && { id: session.id, key, expiresAt: session.expires_at.getTime() };
+  }
+
+  async profile(id: string) {
+    const { rows: [user] } = await this.db.pool.query<Account>('SELECT id, name, bio FROM accounts WHERE id = $1', [id]);
+    return user;
   }
 
   async revoke(token: string) {

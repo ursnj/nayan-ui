@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Relay Chat",
-    "slug": "relay-chat",
+    "name": "Gather",
+    "slug": "gather-social",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "relay-chat",
@@ -27,8 +27,9 @@
           "systemTheme": true,
           "features": [
             "components",
-            "sqlite"
-          ]
+            "image-picker"
+          ],
+          "imagePicker": true
         }
       ]
     ],

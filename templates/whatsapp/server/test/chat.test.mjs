@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { readFile, unlink } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -40,7 +41,7 @@ test('authenticated clients exchange durable chat events over WebSocket', { time
 
   async function start() {
     child = spawn(process.execPath, ['dist/main.js'], {
-      env: { ...process.env, CHAT_HOST: '127.0.0.1', CHAT_PORT: String(port), PGOPTIONS: '-c search_path=' + name },
+      env: { ...process.env, CHAT_SEED_DEMO: 'false', CHAT_HOST: '127.0.0.1', CHAT_PORT: String(port), PGOPTIONS: '-c search_path=' + name },
       stdio: ['ignore', 'ignore', 'inherit']
     });
     for (let i = 0; i < 80; i++) {
@@ -125,6 +126,27 @@ test('authenticated clients exchange durable chat events over WebSocket', { time
   const a = await connect(alex.token);
   const b = await connect(maya.token);
   const outsider = await connect(jordan.token);
+  const profile = await send(a, 'account:update', { name: 'Alex M.', bio: 'Studio notes.' });
+  assert.equal(profile.data.name, 'Alex M.');
+  const people = await send(b, 'chat:directory', { query: 'alex' });
+  assert.deepEqual(people.data.map(person => person.name), ['Alex M.']);
+  const cookieLogin = await fetch(endpoint + '/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'http://127.0.0.1:5173' },
+    body: JSON.stringify({ username: 'alex', password, session: 'cookie' })
+  });
+  assert.equal(cookieLogin.status, 200);
+  const cookie = cookieLogin.headers.get('set-cookie');
+  assert.match(cookie, /HttpOnly/);
+  assert.equal((await cookieLogin.json()).token, undefined);
+  assert.equal((await fetch(endpoint + '/auth/session', { headers: { Cookie: cookie.split(';')[0] } }).then(response => response.json())).user.name, 'Alex M.');
+  const cookieSocket = await new Promise((resolve, reject) => {
+    const socket = open(undefined, { extraHeaders: { Cookie: cookie.split(';')[0], Origin: 'http://127.0.0.1:5173' } });
+    socket.once('connect', () => resolve(socket));
+    socket.once('connect_error', reject);
+    socket.connect();
+  });
+  assert.equal((await send(cookieSocket, 'chat:list', {})).ok, true);
   const changed = once(b, 'chat:changed');
   const room = await send(a, 'chat:create', { members: ['maya'] });
   assert.equal(room.ok, true);
@@ -145,8 +167,39 @@ test('authenticated clients exchange durable chat events over WebSocket', { time
   assert.equal((await send(a, 'chat:send', { ...payload, body: 'Different' })).code, 'REJECTED');
   const initial = await send(b, 'chat:sync', { after: 0 });
   assert.deepEqual(initial.data.messages, [accepted.data]);
+  assert.deepEqual((await send(b, 'chat:history', { roomId })).data.messages, [accepted.data]);
+  assert.equal((await send(b, 'chat:read', { roomId, sequence: accepted.data.sequence })).data, true);
+  assert.equal((await send(b, 'chat:list', {})).data[0].unread, 0);
+  assert.equal((await send(b, 'chat:edit', { id: accepted.data.id, roomId, body: 'Blocked' })).code, 'REJECTED');
   assert.deepEqual((await send(b, 'chat:sync', { after: initial.data.cursor })).data.messages, []);
   assert.equal((await send(a, 'chat:create', { name: 'Team', members: ['maya', 'jordan'] })).ok, true);
+
+  const jpeg = await readFile(new URL('../public/images/pink-facade.jpg', import.meta.url));
+  const unauthorizedImage = await post('/images', { base64: jpeg.toString('base64') });
+  assert.equal(unauthorizedImage.status, 403);
+  assert.equal((await post('/images', { base64: 'PHN2Zz48L3N2Zz4=' }, alex.token)).status, 400);
+  const upload = await post('/images', { base64: jpeg.toString('base64') }, alex.token);
+  assert.equal(upload.status, 201);
+  const { image } = await upload.json();
+  assert.match(image, /^upload-[a-f0-9-]{36}.jpg$/);
+  context.after(() => unlink(new URL('../public/images/' + image, import.meta.url)));
+  const media = await fetch(endpoint + '/images/' + image);
+  assert.match(media.headers.get('content-type'), /image/jpeg/);
+  assert.equal(media.headers.get('x-content-type-options'), 'nosniff');
+  const club = await send(a, 'social:change', { action: 'create-community', data: { name: 'Studio', description: 'Notes and ideas' } });
+  assert.equal(club.ok, true);
+  const community = club.data.id;
+  assert.equal((await send(b, 'social:change', { action: 'post', data: { id: 'blocked-photo', body: 'Mine', image } })).code, 'REJECTED');
+  assert.equal((await send(a, 'social:change', { action: 'post', data: { id: 'studio-notes', community, body: 'Studio update', image } })).ok, true);
+  assert.equal((await send(b, 'social:change', { action: 'join', data: { id: community, join: true } })).data, true);
+  const timeline = (await send(b, 'social:feed', {})).data.posts;
+  assert.equal(timeline[0].image, image);
+  assert.equal(timeline[0].authorName, 'Alex M.');
+  assert.equal((await send(b, 'social:change', { action: 'like', data: { id: timeline[0].id, like: true } })).ok, true);
+  assert.equal((await send(b, 'social:change', { action: 'comment', data: { id: timeline[0].id, body: 'Nice progress!' } })).ok, true);
+  assert.equal((await send(a, 'social:comments', { id: timeline[0].id })).data[0].body, 'Nice progress!');
+  const notifications = (await send(a, 'social:activity', {})).data;
+  assert.deepEqual(notifications.map(item => item.kind), ['comment', 'like']);
 
   const loggedOut = once(outsider, 'disconnect');
   assert.equal((await post('/auth/logout', {}, jordan.token)).status, 204);

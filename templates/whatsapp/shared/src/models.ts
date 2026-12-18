@@ -1,11 +1,14 @@
 export interface Account {
   id: string;
   name: string;
+  bio: string;
 }
 export interface Room {
   id: string;
   name: string | null;
-  members: Account[];
+  members: (Account & { online: boolean; readSequence: number })[];
+  unread: number;
+  last: Pick<ChatMessage, "id" | "sender" | "body" | "sentAt" | "deleted"> | null;
 }
 export interface ChatMessage {
   id: string;
@@ -13,10 +16,10 @@ export interface ChatMessage {
   sender: string;
   body: string;
   sentAt: number;
-}
-export interface StoredMessage extends ChatMessage {
-  pending: boolean;
-  failed: boolean;
+  sequence: number;
+  editedAt: number | null;
+  deleted: boolean;
+  reply: { id: string; body: string; sender: string } | null;
 }
 
 const colors = [
