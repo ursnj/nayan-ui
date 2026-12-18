@@ -103,16 +103,18 @@ function Label({
   size = 14,
   color = palette.text,
   bold = false,
-  lines
+  lines,
+  width
 }: {
   children: ReactNode;
   size?: number;
   color?: string;
   bold?: boolean;
   lines?: number;
+  width?: number;
 }) {
   return (
-    <NText numberOfLines={lines} style={{ maxWidth: '100%', flexShrink: 1, fontSize: size, color, fontWeight: bold ? '700' : '400' }}>
+    <NText width={width} numberOfLines={lines} style={{ maxWidth: '100%', flexShrink: 1, fontSize: size, color, fontWeight: bold ? '700' : '400' }}>
       {children}
     </NText>
   );
@@ -518,7 +520,11 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
                   type="password"
                   autoComplete={form.register ? 'new-password' : 'current-password'}
                 />
-                {error && <Label color={palette.danger}>{error}</Label>}
+                {error && (
+                  <Label width={authFieldWidth} color={palette.danger}>
+                    {error}
+                  </Label>
+                )}
                 <Button
                   primary
                   width={authFieldWidth}
@@ -1224,7 +1230,9 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
           <NView width={native ? feedWidth : undefined} style={{ flex: 1, minWidth: 0, gap: 12 }}>
             {error && (
               <Panel style={{ padding: 12 }}>
-                <Label color={palette.danger}>{error}</Label>
+                <Label width={panelFieldWidth} color={palette.danger}>
+                  {error}
+                </Label>
               </Panel>
             )}
             {body}
