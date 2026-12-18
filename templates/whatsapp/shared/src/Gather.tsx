@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps as ReactComponentProps, type ReactNode } from 'react';
 import {
   NImage,
   NInput,
@@ -12,10 +12,13 @@ import {
   useNSafeAreaInsets,
   type ComponentProps
 } from 'nayan-ui/components';
+import { ApertureIcon } from 'nayan-ui/icons/components/aperture';
 import { ArrowLeftIcon } from 'nayan-ui/icons/components/arrow-left';
+import { ArrowUpRightIcon } from 'nayan-ui/icons/components/arrow-up-right';
 import { BellIcon } from 'nayan-ui/icons/components/bell';
 import { CheckIcon } from 'nayan-ui/icons/components/check';
 import { CheckCheckIcon } from 'nayan-ui/icons/components/check-check';
+import { ChevronRightIcon } from 'nayan-ui/icons/components/chevron-right';
 import { CircleUserRoundIcon } from 'nayan-ui/icons/components/circle-user-round';
 import { HeartIcon } from 'nayan-ui/icons/components/heart';
 import { HouseIcon } from 'nayan-ui/icons/components/house';
@@ -33,27 +36,17 @@ import { useIdentityForm } from './forms';
 import { useDirectory, useInbox } from './inbox';
 import { avatar, memberName, type Account, type ChatMessage } from './models';
 import { filterThreads, threadPreview } from './presentation';
+import { palette } from './theme';
 import { clockTime, threadTime } from './time';
 
-const palette = {
-  bg: '#F6F3EF',
-  card: '#FFFEFC',
-  text: '#241C30',
-  muted: '#6D6176',
-  line: '#E8E1EA',
-  accent: '#6244A6',
-  tint: '#EEE7F9',
-  dark: '#2C2040',
-  success: '#2D765A',
-  danger: '#9A344D'
-};
 const styles = {
   row: { flexDirection: 'row', alignItems: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  card: { backgroundColor: palette.card, borderColor: palette.line, borderWidth: 1, borderRadius: 20, minWidth: 0 },
-  box: { padding: 18, gap: 12 },
+  card: { backgroundColor: palette.card, borderColor: palette.line, borderWidth: 1, borderStyle: 'solid', borderRadius: 20, minWidth: 0 },
+  box: { padding: 18, gap: 14 },
   fill: { flex: 1, minHeight: 0, minWidth: 0 },
-  pane: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: 15 }
+  pane: { width: '100%', alignSelf: 'center', gap: 24 },
+  divider: { borderWidth: 0, borderTopWidth: 1, borderColor: palette.line, borderStyle: 'solid' }
 } as const;
 
 const tabs = [
@@ -104,7 +97,8 @@ function Label({
   color = palette.text,
   bold = false,
   lines,
-  width
+  width,
+  tracking = 0
 }: {
   children: ReactNode;
   size?: number;
@@ -112,11 +106,44 @@ function Label({
   bold?: boolean;
   lines?: number;
   width?: number;
+  tracking?: number;
 }) {
   return (
-    <NText width={width} numberOfLines={lines} style={{ maxWidth: '100%', flexShrink: 1, fontSize: size, color, fontWeight: bold ? '700' : '400' }}>
+    <NText
+      width={width}
+      numberOfLines={lines}
+      style={{ maxWidth: '100%', flexShrink: 1, fontSize: size, letterSpacing: tracking, color, fontWeight: bold ? '700' : '400' }}
+    >
       {children}
     </NText>
+  );
+}
+
+function Brand() {
+  return (
+    <NView style={{ ...styles.row, gap: 10 }}>
+      <NView style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <ApertureIcon color="#FFF" size={24} />
+      </NView>
+      <Label size={25} tracking={-0.9} bold>
+        Gather
+      </Label>
+    </NView>
+  );
+}
+
+function SectionTitle({ title, detail, wide }: { title: string; detail?: string; wide: boolean }) {
+  return (
+    <NView style={{ gap: 5, paddingVertical: wide ? 8 : 3 }}>
+      <Label size={wide ? 43 : 32} tracking={wide ? -1.6 : -0.85} bold>
+        {title}
+      </Label>
+      {detail && (
+        <Label color={palette.muted} size={15}>
+          {detail}
+        </Label>
+      )}
+    </NView>
   );
 }
 
@@ -151,9 +178,9 @@ function Button({
         ...styles.row,
         justifyContent: 'center',
         gap: 7,
-        height: 43,
-        paddingHorizontal: quiet ? 8 : 15,
-        borderRadius: 12,
+        height: 44,
+        paddingHorizontal: quiet ? 9 : 16,
+        borderRadius: 11,
         opacity: disabled ? 0.48 : 1,
         backgroundColor: primary ? palette.accent : quiet ? 'transparent' : palette.tint
       }}
@@ -172,7 +199,7 @@ function IconButton({ label, onPress, children }: { label: string; onPress: () =
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
-      style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center' }}
     >
       {children}
     </NPress>
@@ -182,7 +209,17 @@ function IconButton({ label, onPress, children }: { label: string; onPress: () =
 function Avatar({ name, id, size = 42, online }: { name: string; id: string; size?: number; online?: boolean }) {
   const item = avatar(name, id);
   return (
-    <NView style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: item.color, alignItems: 'center', justifyContent: 'center' }}>
+    <NView
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: item.color,
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative'
+      }}
+    >
       <Label size={Math.round(size * 0.31)} color={item.ink} bold>
         {item.initials}
       </Label>
@@ -197,6 +234,7 @@ function Avatar({ name, id, size = 42, online }: { name: string; id: string; siz
             borderRadius: 6,
             borderColor: palette.card,
             borderWidth: 2,
+            borderStyle: 'solid',
             backgroundColor: palette.success
           }}
         />
@@ -209,6 +247,24 @@ function Panel({ children, style, width }: { children: ReactNode; style?: Compon
   return (
     <NView width={width} style={[styles.card, styles.box, { maxWidth: '100%' }, style]}>
       {children}
+    </NView>
+  );
+}
+
+function Field({
+  label,
+  native,
+  multiline,
+  ...props
+}: ReactComponentProps<typeof NTextarea> & { label: string; native: boolean; multiline?: boolean }) {
+  const Control = multiline ? NTextarea : NInput;
+  if (native) return <Control {...props} label={label} />;
+  return (
+    <NView style={{ gap: 7 }}>
+      <Label size={13} bold>
+        {label}
+      </Label>
+      <Control {...props} accessibilityLabel={label} />
     </NView>
   );
 }
@@ -246,17 +302,21 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
   const insets = useNSafeAreaInsets();
   const frame = useNSafeAreaFrame();
   const width = (viewportWidth || frame.width || 360) - insets.left - insets.right;
-  const wide = width >= 1080;
+  const wide = width >= 1024;
   const compact = width < 380;
-  const gutter = wide ? 28 : compact ? 11 : 16;
+  const gutter = wide ? 32 : compact ? 12 : 16;
   const splitFeed = wide && tab === 'Home' && !screen;
-  const contentWidth = Math.max(0, Math.min(splitFeed ? 1050 : 720, width - 2 * gutter));
-  const feedWidth = contentWidth - (splitFeed ? 295 : 0);
-  const feedImageHeight = Math.max(150, Math.min(415, Math.round(feedWidth * 0.62)));
+  const railWidth = 296;
+  const contentWidth = Math.max(0, Math.min(splitFeed ? 1072 : 720, width - 2 * gutter));
+  const feedWidth = contentWidth - (splitFeed ? railWidth + styles.pane.gap : 0);
+  const photoWidth = feedWidth - (compact ? 26 : 34);
+  const feedImageHeight = Math.max(140, Math.min(396, Math.round(photoWidth * 0.61)));
   const authWidth = Math.min(contentWidth, 460);
-  const authFieldWidth = native ? Math.max(0, authWidth - 38) : undefined;
+  const authFieldWidth = native ? Math.max(0, authWidth - 42) : undefined;
+  const splitAuth = wide && !native;
+  const authPageWidth = splitAuth ? Math.min(1016, width - 2 * gutter) : authWidth;
   const panelFieldWidth = native ? Math.max(0, contentWidth - 38) : undefined;
-  const tabWidth = Math.min(width, 710);
+  const tabWidth = Math.min(width, 630);
   const composerWidth = Math.min(width, 720);
   const insetContent = native ? Math.max(0, (width - 2 * gutter - contentWidth) / 2) : undefined;
   const communityCardWidth = contentWidth >= 650 ? Math.floor((contentWidth - 14) / 2) : contentWidth;
@@ -462,40 +522,37 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
       <NView style={{ ...styles.fill, ...safeHorizontal, backgroundColor: palette.bg, paddingTop: insets.top, overflow: 'hidden' }}>
         <Scroll gutter={gutter} native={native} screenKey="sign-in">
           <NView
-            width={authWidth}
+            width={authPageWidth}
             style={{
-              width: authWidth,
-              maxWidth: 460,
+              width: authPageWidth,
               alignSelf: native ? 'flex-start' : 'center',
               marginLeft: native ? Math.max(0, (width - 2 * gutter - authWidth) / 2) : undefined,
-              paddingTop: native ? 12 : wide ? 68 : 36,
-              gap: 14
+              paddingTop: native ? 16 : splitAuth ? 65 : 38,
+              flexDirection: splitAuth ? 'row' : 'column',
+              gap: splitAuth ? 22 : 14
             }}
           >
-            <Panel width={authWidth} style={{ backgroundColor: palette.dark, padding: native ? 16 : 24, gap: 7 }}>
-              <Label color="#E5D5FC" size={17} bold>
-                Gather
-              </Label>
-              {!native && (
-                <>
-                  <Label color="#FFFFFF" size={33} bold>
-                    Share what matters.
-                  </Label>
-                  <Label color="#E5D5FC">A place for your people, projects, and everyday updates.</Label>
-                </>
-              )}
-            </Panel>
+            {splitAuth && (
+              <NView style={{ ...styles.fill, position: 'relative', borderRadius: 24, overflow: 'hidden', backgroundColor: palette.tint }}>
+                <NImage
+                  source={{ uri: imageUrl('pink-facade.jpg') }}
+                  contentFit="cover"
+                  style={{ position: 'absolute', top: 0, bottom: 0, width: '100%', height: '100%' }}
+                />
+              </NView>
+            )}
             {inbox.booting ? (
               <Panel width={authWidth}>
+                <Brand />
                 <Label color={palette.muted}>Opening Gather…</Label>
               </Panel>
             ) : (
-              <Panel width={authWidth}>
-                <Label size={25} bold>
-                  {form.register ? 'Create account' : 'Sign in'}
-                </Label>
+              <Panel width={authWidth} style={{ padding: splitAuth ? 36 : 20, gap: 17 }}>
+                <Brand />
+                <SectionTitle title={form.register ? 'Create account' : 'Sign in'} wide={splitAuth} />
                 {form.register && (
-                  <NInput
+                  <Field
+                    native={native}
                     width={authFieldWidth}
                     label="Display name"
                     value={form.credentials.name}
@@ -503,7 +560,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
                     maxLength={60}
                   />
                 )}
-                <NInput
+                <Field
+                  native={native}
                   label="Username"
                   width={authFieldWidth}
                   value={form.credentials.username}
@@ -511,7 +569,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
                   autoCapitalize="none"
                   autoComplete="username"
                 />
-                <NInput
+                <Field
+                  native={native}
                   label="Password"
                   width={authFieldWidth}
                   value={form.credentials.password}
@@ -550,32 +609,42 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
         </Panel>
       )}
       {posts.map((item) => (
-        <NView key={item.id} width={native ? feedWidth : undefined} style={[styles.card, { overflow: 'hidden', gap: 13, paddingVertical: 15 }]}>
-          <NView style={{ ...styles.row, paddingHorizontal: 16, gap: 10 }}>
-            <Avatar name={item.authorName} id={item.authorId} size={43} />
-            <NView style={{ flex: 1, minWidth: 0 }}>
-              <Label bold lines={1}>
+        <NView
+          key={item.id}
+          width={native ? feedWidth : undefined}
+          style={[styles.card, { overflow: 'hidden', gap: 13, paddingTop: 15, paddingBottom: 7 }]}
+        >
+          <NView style={{ ...styles.row, paddingHorizontal: compact ? 12 : 16, gap: 11 }}>
+            <Avatar name={item.authorName} id={item.authorId} size={44} />
+            <NView style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Label size={15} bold lines={1}>
                 {item.authorName}
               </Label>
               <Label size={12} color={palette.muted} lines={1}>
-                {item.communityName ? item.communityName + ' · ' : ''}
-                {when(item.createdAt)}
+                {item.communityName ?? when(item.createdAt)}
               </Label>
             </NView>
+            {item.communityName && (
+              <Label color={palette.muted} size={12}>
+                {when(item.createdAt)}
+              </Label>
+            )}
           </NView>
           {!!item.body && (
-            <NView style={{ paddingHorizontal: 16 }}>
-              <Label size={15}>{item.body}</Label>
+            <NView style={{ paddingHorizontal: compact ? 12 : 16 }}>
+              <Label size={wide ? 16 : 15}>{item.body}</Label>
             </NView>
           )}
           {item.image && (
-            <NImage
-              source={{ uri: imageUrl(item.image) }}
-              contentFit="cover"
-              style={{ width: native ? feedWidth : '100%', height: feedImageHeight }}
-            />
+            <NView style={{ marginHorizontal: compact ? 12 : 16, overflow: 'hidden', borderRadius: 14, backgroundColor: palette.bg }}>
+              <NImage
+                source={{ uri: imageUrl(item.image) }}
+                contentFit="cover"
+                style={{ width: native ? photoWidth : '100%', height: feedImageHeight }}
+              />
+            </NView>
           )}
-          <NView style={{ ...styles.row, paddingHorizontal: 12, gap: 8 }}>
+          <NView style={{ ...styles.row, ...styles.divider, marginHorizontal: compact ? 12 : 16, gap: 8 }}>
             <Button
               label={item.likes + (item.likes === 1 ? ' like' : ' likes')}
               quiet
@@ -635,7 +704,14 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
         />
       ))}
       {directory.selected.length > 1 && (
-        <NInput width={panelFieldWidth} label="Group name" value={directory.groupName} onChangeText={directory.setGroupName} maxLength={60} />
+        <Field
+          native={native}
+          width={panelFieldWidth}
+          label="Group name"
+          value={directory.groupName}
+          onChangeText={directory.setGroupName}
+          maxLength={60}
+        />
       )}
       <Button
         label="Start chat"
@@ -668,17 +744,18 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
       ? memberName(conversation.room, inbox.activity.account) + ' is typing…'
       : '';
   const peer = conversation?.room.members.find((member) => member.id !== self.id);
+  const threads = filterThreads(inbox.threads, search, 'all');
 
   const header = (
     <NView
       style={{
         ...styles.between,
         width: '100%',
-        maxWidth: 1150,
+        maxWidth: 1136,
         alignSelf: 'center',
-        paddingHorizontal: wide ? 24 : gutter,
-        height: compact ? 55 : 63,
-        gap: 8
+        paddingHorizontal: gutter,
+        height: wide ? 73 : 60,
+        gap: 12
       }}
     >
       {screen || chatRoom || (tab === 'Community' && community) ? (
@@ -718,27 +795,13 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
         </>
       ) : (
         <>
-          <NView style={{ ...styles.row, gap: 10 }}>
-            <NView
-              style={{ width: 37, height: 37, borderRadius: 13, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Label color="#FFF" size={21} bold>
-                g
-              </Label>
-            </NView>
-            <Label size={compact ? 23 : 27} bold>
-              Gather
-            </Label>
-          </NView>
+          <NPress accessibilityLabel="Gather home" onPress={() => changeTab('Home')} style={{ ...styles.row, height: 44 }}>
+            <Brand />
+          </NPress>
           {tab === 'Home' && <Button label="New post" primary onPress={() => openScreen('compose')} icon={<PlusIcon size={18} color="#FFF" />} />}
           {tab === 'Chats' && <Button label="New chat" primary onPress={() => openScreen('new-chat')} icon={<PlusIcon size={18} color="#FFF" />} />}
           {tab === 'Community' && (
             <Button label="Create" onPress={() => openScreen('new-community')} icon={<PlusIcon size={18} color={palette.accent} />} />
-          )}
-          {tab === 'Account' && (
-            <IconButton label="Edit profile" onPress={() => openScreen('edit-profile')}>
-              <PencilIcon size={18} color={palette.accent} />
-            </IconButton>
           )}
         </>
       )}
@@ -773,10 +836,17 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
   else if (screen === 'edit-profile')
     body = (
       <Panel>
-        <Label bold>Display name</Label>
-        <NInput width={panelFieldWidth} accessibilityLabel="Display name" value={draft} onChangeText={setDraft} maxLength={60} />
-        <Label bold>Bio</Label>
-        <NTextarea width={panelFieldWidth} accessibilityLabel="Bio" value={second} onChangeText={setSecond} maxLength={160} numberOfLines={3} />
+        <Field native={native} width={panelFieldWidth} label="Display name" value={draft} onChangeText={setDraft} maxLength={60} />
+        <Field
+          native={native}
+          multiline
+          width={panelFieldWidth}
+          label="Bio"
+          value={second}
+          onChangeText={setSecond}
+          maxLength={160}
+          numberOfLines={3}
+        />
         <Button
           label="Save profile"
           primary
@@ -798,8 +868,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
   else if (screen === 'new-community')
     body = (
       <Panel>
-        <NInput width={panelFieldWidth} label="Community name" value={draft} onChangeText={setDraft} maxLength={50} />
-        <NTextarea width={panelFieldWidth} label="Description" value={second} onChangeText={setSecond} maxLength={220} />
+        <Field native={native} width={panelFieldWidth} label="Community name" value={draft} onChangeText={setDraft} maxLength={50} />
+        <Field native={native} multiline width={panelFieldWidth} label="Description" value={second} onChangeText={setSecond} maxLength={220} />
         <Button
           label="Create community"
           primary
@@ -900,8 +970,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
                 style={{
                   padding: 12,
                   borderRadius: 17,
-                  borderColor: palette.line,
-                  borderWidth: 1,
+                  borderBottomLeftRadius: own ? 17 : 5,
+                  borderBottomRightRadius: own ? 5 : 17,
                   backgroundColor: own ? palette.tint : palette.card,
                   gap: 5
                 }}
@@ -970,86 +1040,125 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
     );
   else if (tab === 'Chats')
     body = (
-      <NView style={{ gap: 12 }}>
-        <Label size={30} bold>
-          Chats
-        </Label>
-        <NInput placeholder="Search chats" value={search} onChangeText={setSearch} />
-        {filterThreads(inbox.threads, search, 'all').map((thread) => (
-          <NPress
-            key={thread.room.id}
-            accessibilityLabel={thread.display.name}
-            onPress={() => openChat(thread.room.id)}
-            style={[styles.card, { ...styles.row, padding: 13, gap: 11 }]}
-          >
-            <Avatar name={thread.display.name} id={thread.room.id} />
-            <NView style={{ ...styles.fill, gap: 3 }}>
-              <Label bold>{thread.display.name}</Label>
-              <Label lines={1} color={palette.muted}>
-                {threadPreview(thread, self.id)}
-              </Label>
+      <NView style={{ gap: 15 }}>
+        <SectionTitle title="Chats" wide={wide} />
+        <NInput width={native ? contentWidth : undefined} placeholder="Search chats" value={search} onChangeText={setSearch} />
+        <NView style={[styles.card, { overflow: 'hidden' }]}>
+          {threads.map((thread, index) => (
+            <NPress
+              key={thread.room.id}
+              accessibilityLabel={thread.display.name}
+              onPress={() => openChat(thread.room.id)}
+              style={[{ ...styles.row, padding: 14, gap: 12 }, index > 0 && styles.divider]}
+            >
+              <Avatar name={thread.display.name} id={thread.room.id} size={46} />
+              <NView style={{ ...styles.fill, gap: 4 }}>
+                <Label size={15} lines={1} bold>
+                  {thread.display.name}
+                </Label>
+                <Label lines={1} color={palette.muted}>
+                  {threadPreview(thread, self.id)}
+                </Label>
+              </NView>
+              <NView style={{ alignItems: 'flex-end', gap: 4 }}>
+                {thread.last && (
+                  <Label color={palette.muted} size={12}>
+                    {when(thread.last.sentAt)}
+                  </Label>
+                )}
+                {thread.unread > 0 && (
+                  <NView
+                    style={{
+                      minWidth: 22,
+                      paddingHorizontal: 5,
+                      paddingVertical: 3,
+                      borderRadius: 12,
+                      alignItems: 'center',
+                      backgroundColor: palette.accent
+                    }}
+                  >
+                    <Label size={11} color="#FFF" bold>
+                      {thread.unread}
+                    </Label>
+                  </NView>
+                )}
+              </NView>
+            </NPress>
+          ))}
+          {!threads.length && (
+            <NView style={styles.box}>
+              <Label color={palette.muted}>{search.trim() ? 'No matching chats' : 'Start a chat with someone on Gather.'}</Label>
             </NView>
-            {thread.unread > 0 && (
-              <Label color={palette.accent} bold>
-                {thread.unread}
-              </Label>
-            )}
-          </NPress>
-        ))}
-        {!inbox.threads.length && (
-          <Panel>
-            <Label>Start a chat with someone on Gather.</Label>
-          </Panel>
-        )}
+          )}
+        </NView>
       </NView>
     );
   else if (tab === 'Notifications')
     body = (
-      <NView style={{ gap: 12 }}>
-        <Label size={30} bold>
-          Notifications
-        </Label>
-        {!activity.length && (
-          <Panel>
-            <Label color={palette.muted}>You’re all caught up.</Label>
-          </Panel>
-        )}
-        {activity.map((item) => (
-          <NPress
-            key={item.id}
-            onPress={() => (item.kind === 'chat' ? openChat(item.target) : openComments(item.target))}
-            style={[styles.card, { ...styles.row, gap: 12, padding: 14, backgroundColor: item.seen ? palette.card : palette.tint }]}
-          >
-            <Avatar name={item.actorName} id={item.actorId} size={39} />
-            <NView style={{ ...styles.fill, gap: 2 }}>
-              <Label bold>
-                {item.actorName} {item.kind === 'like' ? 'liked your post' : item.kind === 'comment' ? 'commented on your post' : 'sent a message'}
-              </Label>
-              {!!item.detail && (
-                <Label lines={2} color={palette.muted}>
-                  {item.detail}
-                </Label>
-              )}
+      <NView style={{ gap: 15 }}>
+        <SectionTitle title="Notifications" wide={wide} />
+        <NView style={[styles.card, { overflow: 'hidden' }]}>
+          {!activity.length && (
+            <NView style={{ ...styles.box, ...styles.row }}>
+              <BellIcon size={22} color={palette.accent} />
+              <Label color={palette.muted}>You’re all caught up.</Label>
             </NView>
-            <Label color={palette.muted} size={12}>
-              {when(item.createdAt)}
-            </Label>
-          </NPress>
-        ))}
+          )}
+          {activity.map((item, index) => {
+            const Icon = item.kind === 'like' ? HeartIcon : item.kind === 'comment' ? MessageCircleIcon : SendIcon;
+            return (
+              <NPress
+                key={item.id}
+                onPress={() => (item.kind === 'chat' ? openChat(item.target) : openComments(item.target))}
+                style={[
+                  { ...styles.row, gap: 13, padding: 14, backgroundColor: item.seen ? palette.card : palette.tint },
+                  index > 0 && styles.divider
+                ]}
+              >
+                <NView
+                  style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.tint }}
+                >
+                  <Icon size={20} color={palette.accent} />
+                </NView>
+                <NView style={{ ...styles.fill, gap: 4 }}>
+                  <Label bold>
+                    {item.actorName}{' '}
+                    {item.kind === 'like' ? 'liked your post' : item.kind === 'comment' ? 'commented on your post' : 'sent a message'}
+                  </Label>
+                  {!!item.detail && (
+                    <Label lines={2} color={palette.muted}>
+                      {item.detail}
+                    </Label>
+                  )}
+                </NView>
+                <Label color={palette.muted} size={12}>
+                  {when(item.createdAt)}
+                </Label>
+              </NPress>
+            );
+          })}
+        </NView>
       </NView>
     );
   else if (tab === 'Account')
     body = (
       <NView style={{ gap: 15 }}>
-        <Panel style={{ alignItems: 'flex-start', padding: 22, backgroundColor: palette.tint }}>
-          <Avatar name={self.name} id={self.id} size={68} />
-          <Label size={26} bold>
-            {self.name}
-          </Label>
-          <Label color={palette.muted}>@{self.id}</Label>
-          {!!self.bio && <Label>{self.bio}</Label>}
-          <NView style={{ ...styles.row, gap: 8 }}>
-            <Button label="Edit profile" primary onPress={() => openScreen('edit-profile')} />
+        <SectionTitle title="Account" wide={wide} />
+        <NView style={[styles.card, { overflow: 'hidden' }]}>
+          <NView style={{ backgroundColor: palette.dark, padding: compact ? 16 : 22, gap: 15 }}>
+            <NView style={{ ...styles.row, gap: 14 }}>
+              <Avatar name={self.name} id={self.id} size={60} />
+              <NView style={{ ...styles.fill, gap: 4 }}>
+                <Label size={26} color="#FFF" tracking={-0.6} bold>
+                  {self.name}
+                </Label>
+                <Label color={palette.light}>@{self.id}</Label>
+              </NView>
+            </NView>
+            {!!self.bio && <Label color={palette.light}>{self.bio}</Label>}
+          </NView>
+          <NView style={{ ...styles.between, gap: 8, padding: 12 }}>
+            <Button label="Edit profile" onPress={() => openScreen('edit-profile')} icon={<PencilIcon size={16} color={palette.accent} />} />
             <Button
               label="Sign out"
               quiet
@@ -1060,7 +1169,7 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
               }
             />
           </NView>
-        </Panel>
+        </NView>
         <Label size={22} bold>
           Your posts
         </Label>
@@ -1070,38 +1179,48 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
   else if (tab === 'Community' && community)
     body = (
       <NView style={{ gap: 15 }}>
-        <Panel style={{ backgroundColor: palette.tint }}>
-          <Label size={26} bold>
-            {community.name}
-          </Label>
-          <Label>{community.description}</Label>
-          <NView style={styles.between}>
-            <Label color={palette.muted}>{community.members} members</Label>
-            {community.joined ? (
-              <Button label="Post to community" primary onPress={() => openScreen('compose')} />
-            ) : (
-              <Button
-                label="Join community"
-                primary
-                onPress={() =>
-                  void act(
-                    () => change('join', { id: community.id, join: true }),
-                    () => setCommunity({ ...community, joined: true, members: community.members + 1 })
-                  )
-                }
-              />
-            )}
+        <NView style={[styles.card, { overflow: 'hidden' }]}>
+          {community.image && (
+            <NImage
+              source={{ uri: imageUrl(community.image) }}
+              contentFit="cover"
+              style={{ width: '100%', height: Math.min(232, Math.round(contentWidth * 0.43)) }}
+            />
+          )}
+          <NView style={styles.box}>
+            <Label size={28} tracking={-0.7} bold>
+              {community.name}
+            </Label>
+            <Label color={palette.muted}>{community.description}</Label>
+            <NView style={{ ...styles.between, gap: 8, flexWrap: 'wrap' }}>
+              <NView style={{ ...styles.row, gap: 7 }}>
+                <UsersIcon size={16} color={palette.accent} />
+                <Label color={palette.muted}>{community.members} members</Label>
+              </NView>
+              {community.joined ? (
+                <Button label="Post to community" primary onPress={() => openScreen('compose')} />
+              ) : (
+                <Button
+                  label="Join community"
+                  primary
+                  onPress={() =>
+                    void act(
+                      () => change('join', { id: community.id, join: true }),
+                      () => setCommunity({ ...community, joined: true, members: community.members + 1 })
+                    )
+                  }
+                />
+              )}
+            </NView>
           </NView>
-        </Panel>
+        </NView>
         {feed}
       </NView>
     );
   else if (tab === 'Community')
     body = (
       <NView style={{ gap: 15 }}>
-        <Label size={30} bold>
-          Community
-        </Label>
+        <SectionTitle title="Community" detail="Find groups to join and follow" wide={wide} />
         <NView style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
           {communities.map((item) => (
             <NPress
@@ -1114,21 +1233,38 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
               width={communityCardWidth}
               style={[styles.card, { overflow: 'hidden', flexShrink: 0 }]}
             >
-              {item.image && (
+              {item.image ? (
                 <NImage
                   source={{ uri: imageUrl(item.image) }}
                   contentFit="cover"
-                  style={{ width: '100%', height: Math.max(125, Math.round(communityCardWidth * 0.38)) }}
+                  style={{ width: '100%', height: Math.max(124, Math.round(communityCardWidth * 0.42)) }}
                 />
+              ) : (
+                <NView
+                  style={{
+                    height: Math.max(124, Math.round(communityCardWidth * 0.42)),
+                    backgroundColor: palette.tint,
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <UsersIcon size={32} color={palette.accent} />
+                </NView>
               )}
-              <NView style={styles.box}>
-                <Label size={21} bold>
+              <NView style={{ ...styles.box, flex: 1 }}>
+                <Label size={21} tracking={-0.3} bold>
                   {item.name}
                 </Label>
-                <Label>{item.description}</Label>
-                <Label color={palette.muted} size={13}>
-                  {item.members} members{item.joined ? ' · Joined' : ''}
-                </Label>
+                <Label color={palette.muted}>{item.description}</Label>
+                <NView style={{ ...styles.between, gap: 6, marginTop: 'auto' }}>
+                  <NView style={{ ...styles.row, gap: 6 }}>
+                    <UsersIcon size={16} color={palette.accent} />
+                    <Label color={palette.muted} size={13}>
+                      {item.members} members{item.joined ? ' · Joined' : ''}
+                    </Label>
+                  </NView>
+                  <ChevronRightIcon size={17} color={palette.muted} />
+                </NView>
               </NView>
             </NPress>
           ))}
@@ -1142,30 +1278,35 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
     );
   else
     body = (
-      <NView style={{ gap: 16 }}>
-        <NView style={{ ...styles.between, gap: 10, paddingTop: 3 }}>
-          <NView style={{ gap: 3 }}>
-            <Label size={wide ? 38 : 31} bold>
-              Your timeline
+      <NView style={{ gap: 17 }}>
+        <SectionTitle title="Your timeline" detail="Updates from people and communities" wide={wide} />
+        <Panel width={native ? feedWidth : undefined} style={{ ...styles.row, padding: compact ? 11 : 14, gap: 10 }}>
+          <Avatar name={self.name} id={self.id} size={40} />
+          <NPress
+            accessibilityLabel="Write a post"
+            onPress={() => openScreen('compose')}
+            style={{ ...styles.row, flex: 1, minWidth: 0, height: 44, paddingHorizontal: 11, borderRadius: 11, backgroundColor: palette.bg }}
+          >
+            <Label color={palette.muted} lines={1}>
+              What’s new, {self.name.split(' ')[0]}?
             </Label>
-            <Label color={palette.muted}>Updates from people and communities</Label>
-          </NView>
-        </NView>
-        <Panel width={native ? feedWidth : undefined} style={{ padding: 13 }}>
-          <NPress accessibilityLabel="Write a post" onPress={() => openScreen('compose')} style={{ ...styles.row, gap: 11 }}>
-            <Avatar name={self.name} id={self.id} size={39} />
-            <NView style={{ ...styles.fill, padding: 10, borderRadius: 12, backgroundColor: palette.bg }}>
-              <Label color={palette.muted}>What’s new, {self.name.split(' ')[0]}?</Label>
-            </NView>
-            <ImageIcon color={palette.accent} size={21} />
           </NPress>
+          <IconButton
+            label="Write a photo post"
+            onPress={() => {
+              openScreen('compose');
+              pickPhoto();
+            }}
+          >
+            <ImageIcon color={palette.accent} size={20} />
+          </IconButton>
         </Panel>
         {feed}
       </NView>
     );
 
   const composer = (
-    <NView style={{ flexShrink: 0, backgroundColor: palette.card, borderTopWidth: 1, borderColor: palette.line }}>
+    <NView style={{ ...styles.divider, flexShrink: 0, backgroundColor: palette.card }}>
       <NView
         width={composerWidth}
         style={{ alignSelf: native ? 'flex-start' : 'center', marginLeft: native ? (width - composerWidth) / 2 : undefined, padding: 10, gap: 6 }}
@@ -1207,7 +1348,7 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
 
   return (
     <NView style={{ ...styles.fill, ...safeHorizontal, backgroundColor: palette.bg, paddingTop: insets.top, overflow: 'hidden' }}>
-      <NView style={{ flexShrink: 0, backgroundColor: palette.card, borderBottomWidth: 1, borderColor: palette.line }}>{header}</NView>
+      <NView style={{ ...styles.divider, flexShrink: 0, backgroundColor: palette.card, borderTopWidth: 0, borderBottomWidth: 1 }}>{header}</NView>
       {!connected && (
         <NView style={{ alignItems: 'center', padding: 6, backgroundColor: palette.tint }}>
           <Label color={palette.accent} size={12}>
@@ -1238,41 +1379,57 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
             {body}
           </NView>
           {splitFeed && (
-            <NView style={{ width: 280, gap: 15, paddingTop: 7 }}>
-              <Panel style={{ backgroundColor: palette.dark, borderColor: palette.dark }}>
-                <Label color="#E5D5FC" bold size={13}>
-                  YOUR PROFILE
-                </Label>
-                <Label color="#FFF" size={23} bold>
-                  {self.name}
-                </Label>
-                <Label color="#E5D5FC">@{self.id}</Label>
-                <Button label="View account" onPress={() => changeTab('Account')} />
+            <NView width={railWidth} style={{ width: railWidth, flexShrink: 0, gap: 16, paddingTop: 9 }}>
+              <Panel style={{ backgroundColor: palette.dark, borderColor: palette.dark, padding: 20, gap: 15 }}>
+                <NView style={{ ...styles.row, gap: 12 }}>
+                  <Avatar name={self.name} id={self.id} size={48} />
+                  <NView style={{ ...styles.fill, gap: 3 }}>
+                    <Label color="#FFF" size={19} bold lines={1}>
+                      {self.name}
+                    </Label>
+                    <Label color={palette.light} size={12} lines={1}>
+                      @{self.id}
+                    </Label>
+                  </NView>
+                </NView>
+                {!!self.bio && (
+                  <Label color={palette.light} lines={3}>
+                    {self.bio}
+                  </Label>
+                )}
+                <Button label="View account" onPress={() => changeTab('Account')} icon={<ArrowUpRightIcon size={16} color={palette.accent} />} />
               </Panel>
-              <Panel>
-                <Label size={18} bold>
+              <Panel style={{ padding: 17, gap: 10 }}>
+                <Label size={18} tracking={-0.3} bold>
                   Explore community
                 </Label>
                 {communities.slice(0, 3).map((item) => (
                   <NPress
                     key={item.id}
+                    accessibilityLabel={item.name}
                     onPress={() => {
                       changeTab('Community');
                       setCommunity(item);
                     }}
-                    style={{ ...styles.row, gap: 10, minHeight: 44 }}
+                    style={{ ...styles.row, ...styles.divider, gap: 10, minHeight: 55, paddingTop: 9 }}
                   >
-                    {item.image && (
-                      <NImage source={{ uri: imageUrl(item.image) }} contentFit="cover" style={{ width: 42, height: 42, borderRadius: 10 }} />
+                    {item.image ? (
+                      <NImage source={{ uri: imageUrl(item.image) }} contentFit="cover" style={{ width: 43, height: 43, borderRadius: 10 }} />
+                    ) : (
+                      <Avatar name={item.name} id={item.id} size={43} />
                     )}
-                    <NView>
-                      <Label bold>{item.name}</Label>
+                    <NView style={{ ...styles.fill, gap: 3 }}>
+                      <Label bold lines={1}>
+                        {item.name}
+                      </Label>
                       <Label color={palette.muted} size={12}>
                         {item.members} members
                       </Label>
                     </NView>
+                    <ChevronRightIcon size={16} color={palette.muted} />
                   </NPress>
                 ))}
+                <Button label="Browse communities" onPress={() => changeTab('Community')} />
               </Panel>
             </NView>
           )}
@@ -1288,11 +1445,10 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
         ))}
       <NView
         style={{
+          ...styles.divider,
           flexShrink: 0,
           paddingBottom: Math.max(insets.bottom, 5),
-          backgroundColor: palette.card,
-          borderTopWidth: 1,
-          borderColor: palette.line
+          backgroundColor: palette.card
         }}
       >
         <NView
@@ -1302,7 +1458,8 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
             alignSelf: native ? 'flex-start' : 'center',
             marginLeft: native ? (width - tabWidth) / 2 : undefined,
             paddingHorizontal: 5,
-            paddingTop: 6
+            paddingTop: 5,
+            paddingBottom: 2
           }}
         >
           {tabs.map(([name, Icon]) => {
@@ -1322,17 +1479,18 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
                   height: 53,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 4,
+                  gap: 3,
                   paddingHorizontal: 1
                 }}
               >
                 <NView
                   style={{
-                    width: compact ? 35 : 43,
-                    height: 27,
+                    width: compact ? 38 : 51,
+                    height: 28,
+                    position: 'relative',
                     justifyContent: 'center',
                     alignItems: 'center',
-                    borderRadius: 16,
+                    borderRadius: 10,
                     backgroundColor: selected ? palette.tint : 'transparent'
                   }}
                 >
@@ -1343,7 +1501,7 @@ export function Gather({ endpoint, native = false, viewportWidth }: { endpoint: 
                     />
                   )}
                 </NView>
-                <Label size={compact ? 9 : 10} lines={1} bold={selected} color={selected ? palette.accent : palette.muted}>
+                <Label size={compact ? 9 : 11} lines={1} bold={selected} color={selected ? palette.accent : palette.muted}>
                   {name}
                 </Label>
               </NPress>

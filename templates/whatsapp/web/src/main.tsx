@@ -1,4 +1,4 @@
-import { Gather } from '@relay-chat/shared';
+import { Gather, gatherTheme } from '@relay-chat/shared';
 import { NPlatformView, NSafeAreaProvider, NTheme } from 'nayan-ui/components';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -26,22 +26,7 @@ function WebApp() {
     };
   }, []);
   return (
-    <NTheme
-      defaultTheme="light"
-      surface={false}
-      colors={{
-        background: '#F6F3EF',
-        foreground: '#241C30',
-        surface: '#FFFEFC',
-        'field-background': '#F6F3EF',
-        'field-border': '#C8BBD0',
-        'field-foreground': '#241C30',
-        'field-placeholder': '#6D6176',
-        accent: '#6244A6',
-        'accent-foreground': '#FFFFFF',
-        border: '#E8E1EA'
-      }}
-    >
+    <NTheme defaultTheme="light" surface={false} colors={gatherTheme}>
       <NSafeAreaProvider>
         <NPlatformView style={{ flex: 1, minHeight: 0 }}>
           <Gather endpoint={endpoint} viewportWidth={width} />
