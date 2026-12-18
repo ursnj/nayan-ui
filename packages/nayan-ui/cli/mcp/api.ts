@@ -1,11 +1,19 @@
 import { gunzipSync } from 'node:zlib';
 import { compressedApi } from 'nayan-mcp:embedded';
+import { parseApiName } from './api-names';
 import { componentFor, entryFor, entryInfo, moduleForImport, platforms as referencePlatforms } from './catalog';
 
-export const apiNamePattern = /^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)?(?:\(\))?$/;
 export const importPathPattern = /^nayan-ui(?:\/[a-z][a-z0-9-]*)*$/;
 export const apiPlatforms = ['web', 'ios', 'android', 'native'] as const;
 type ApiPlatform = (typeof apiPlatforms)[number];
+export const apiMissReasons = ['unknown_symbol', 'wrong_import', 'unavailable_on_platform', 'unknown_member'] as const;
+type ApiMissReason = (typeof apiMissReasons)[number];
+export const apiMissHints: Record<ApiMissReason, string> = {
+  unknown_symbol: 'Search the installed version for the public symbol or describe the task in search_nayan_ui_docs.',
+  wrong_import: 'Retry without importPath to find the public package entry.',
+  unavailable_on_platform: 'Check the target platform. Omit the platform in a lookup to see declared profiles.',
+  unknown_member: 'This member is unavailable. Look up the owner alone to list its public members.'
+};
 
 interface MemberRecord {
   name: string;
@@ -108,17 +116,18 @@ export function lookupIconImport(importPath: string, platform?: ApiPlatform) {
 }
 
 export function lookupApi(name: string, platform?: ApiPlatform, importPath?: string) {
-  const [owner = '', member] = name.replace(/\(\)$/, '').split('.');
+  const parsed = parseApiName(name);
+  if (!parsed) return { entries: [], reason: 'unknown_symbol' as const };
+  const { owner, member } = parsed;
   const { byName } = (catalog ??= readCatalog());
   const matches = [...(byName.get(owner.toLowerCase()) ?? []), ...generatedIconRecords(owner, importPath)];
   const exact = matches.filter((record) => record.name === owner);
   const browserAlias = importPath === 'nayan-ui/web';
   const profile = platform ? (platform === 'web' ? 'web' : 'native') : browserAlias ? 'web' : undefined;
-  if (browserAlias && profile === 'native') return { knownOwner: matches.length > 0, entries: [] };
   const resolvedImport = browserAlias ? 'nayan-ui' : importPath;
-  const candidates = (exact.length ? exact : matches).filter(
-    (record) => (!profile || record.platforms.includes(profile)) && (!resolvedImport || record.imports.includes(resolvedImport))
-  );
+  const exports = exact.length ? exact : matches;
+  const scopedImports = resolvedImport ? exports.filter((record) => record.imports.includes(resolvedImport)) : exports;
+  const candidates = scopedImports.filter((record) => (!profile || record.platforms.includes(profile)) && !(browserAlias && profile === 'native'));
   const entries = candidates.flatMap((record) => {
     const exactMembers = record.members.filter((item) => item.name === member);
     const targets = !member
@@ -148,5 +157,14 @@ export function lookupApi(name: string, platform?: ApiPlatform, importPath?: str
       ...(!target ? { members: [...new Set(record.members.map(({ name }) => name))] } : {})
     }));
   });
-  return { knownOwner: matches.length > 0, entries };
+  const reason: ApiMissReason | undefined = entries.length
+    ? undefined
+    : !exports.length
+      ? 'unknown_symbol'
+      : !scopedImports.length
+        ? 'wrong_import'
+        : !candidates.length
+          ? 'unavailable_on_platform'
+          : 'unknown_member';
+  return { entries, reason };
 }

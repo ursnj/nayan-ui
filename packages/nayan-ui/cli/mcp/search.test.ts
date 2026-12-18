@@ -69,7 +69,19 @@ test('unrelated product questions need more than incidental SDK vocabulary', () 
   expect(searchDocs('How do I filter uploaded documents in an Elasticsearch index?', 5)).toEqual([]);
   expect(searchDocs('How do I set a background color in Microsoft PowerPoint?', 5)).toEqual([]);
   expect(searchDocs('How do I record audio with an OBS plugin?', 5)).toEqual([]);
+  expect(searchDocs('How do I run Maven offline to build a Kotlin project?', 5, undefined, 'android')).toEqual([]);
+  expect(searchDocs('how do i run maven offline to build a kotlin project?', 5, undefined, 'android')).toEqual([]);
   expect(searchDocs('How do I crop a photo from the library on Android?', 1)[0]?.id).toBe('module-image-picker');
+});
+
+test.each([
+  ['Notify me if internet connectivity is lost on Android', 'android'],
+  ['Get notified when a Wi-Fi connection drops', 'web']
+] as const)('search finds the network subscription for %s', (query, platform) => {
+  expect(searchDocs(query, 1, undefined, platform)[0]).toMatchObject({
+    id: 'module-network',
+    evidence: expect.stringContaining('network.subscribe()')
+  });
 });
 
 test.each([

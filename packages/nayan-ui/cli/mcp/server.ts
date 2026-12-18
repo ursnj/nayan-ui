@@ -18,11 +18,12 @@ import {
   type Entry
 } from './catalog';
 import { searchDocs, searchEntries } from './search';
-import { apiNamePattern, apiPlatforms, importPathPattern, lookupApi, lookupIconImport } from './api';
+import { apiMissHints, apiMissReasons, apiPlatforms, importPathPattern, lookupApi, lookupIconImport } from './api';
+import { apiNamePattern, parseApiName } from './api-names';
 
 export const overviewUri = 'nayan-ui://catalog/overview';
 const instructions =
-  'For an exact API, method, or prop such as World.setView or NInput.onChange, call get_nayan_ui_api with the target platform before writing code. Its platforms field describes TypeScript availability. Check unavailableOn before using a runtime export. For a named component, use get_component_docs for usage examples. For a task or error message, call search_nayan_ui_docs, then read the best entry with get_docs or get_nayan_ui_doc. Use list_components to discover components, get_component_source_code to inspect their implementation and get_theme_variables for renderer colors. Use get_docs with /game-engine/installation for setup. Check the returned version and platform against the app.';
+  'Match the returned package version and platform to the app. For a task, search one Nayan UI feature at a time with search_nayan_ui_docs, then read the result by ID with get_nayan_ui_doc or get_docs. For an exact API, method, or prop, call get_nayan_ui_api before writing code. Use the returned importPath and signatures. Its platforms field describes TypeScript availability. Check unavailableOn before using a runtime export. If a lookup misses, follow the retry hint or look up the owner to list public members. Use get_component_docs for examples, get_component_source_code for implementations, get_theme_variables for renderer colors, and get_docs with /game-engine/installation for setup.';
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const id = z.string().regex(documentIdPattern).describe('Exact entry ID returned by search_nayan_ui_docs.');
 const info = z.object({
@@ -120,20 +121,22 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
       }),
       outputSchema: searchOutput
     },
-    ({ query, kind, platform, limit }) => {
-      const exactMember = query.includes('.') && apiNamePattern.test(query);
+    ({ query: input, kind, platform, limit }) => {
+      const query = input.replace(/^`([^`]+)`$/, '$1').trim();
+      const parsed = parseApiName(query);
+      const exactMember = Boolean(parsed?.member);
       const ranked = exactMember ? [] : searchDocs(query, limit, kind, platform);
-      const exactName = query.replace(/\(\)$/, '').toLowerCase();
-      const exactSymbol = apiNamePattern.test(query) && (exactMember || !ranked.some(({ symbol }) => symbol?.toLowerCase() === exactName));
+      const exactName = parsed?.owner.toLowerCase();
+      const exactSymbol = parsed && (exactMember || !ranked.some(({ symbol }) => symbol?.toLowerCase() === exactName));
       const lookup = exactSymbol ? lookupApi(query, platform) : lookupIconImport(query, platform);
       if (lookup) {
-        const { knownOwner, entries } = lookup;
-        if (exactMember && knownOwner && !entries.length) {
+        const { reason, entries } = lookup;
+        if (exactMember && reason && reason !== 'unknown_symbol') {
           audit?.('search_nayan_ui_docs', 'not_found');
           return structured({
             version,
             results: [],
-            hint: 'The exact member is unavailable for this platform. Use get_nayan_ui_api with the owner to list its members.'
+            hint: apiMissHints[reason]
           });
         }
         if (entries.length) {
@@ -180,7 +183,7 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
           .array(z.string().trim().max(100).regex(apiNamePattern))
           .min(1)
           .max(3)
-          .describe('Exact public names such as useWorld, World.setView, or NInput.onChange. For a default export, supply its importPath.'),
+          .describe('Exact public names such as useWorld, World.setView, or NPress.aria-pressed. For a default export, supply its importPath.'),
         platform: z.enum(apiPlatforms).optional(),
         importPath: z
           .string()
@@ -189,18 +192,23 @@ export function createServer(audit?: (tool: string, outcome: 'ok' | 'not_found')
           .optional()
           .describe('Optional package subpath, such as nayan-ui/games or nayan-ui/icons/check.')
       }),
-      outputSchema: z.object({ version: z.string(), entries: z.array(apiEntry), unavailable: z.array(z.string()) })
+      outputSchema: z.object({
+        version: z.string(),
+        entries: z.array(apiEntry),
+        unavailable: z.array(z.string()),
+        misses: z.array(z.object({ name: z.string(), reason: z.enum(apiMissReasons), hint: z.string() })).optional()
+      })
     },
     ({ names, platform, importPath }) => {
       const entries = [];
-      const unavailable = [];
+      const misses = [];
       for (const name of new Set(names)) {
         const result = lookupApi(name, platform, importPath);
-        if (result.entries.length) entries.push(...result.entries.slice(0, 4));
-        else unavailable.push(name);
+        if (result.reason) misses.push({ name, reason: result.reason, hint: apiMissHints[result.reason] });
+        else entries.push(...result.entries.slice(0, 4));
       }
       audit?.('get_nayan_ui_api', entries.length ? 'ok' : 'not_found');
-      return structured({ version, entries, unavailable });
+      return structured({ version, entries, unavailable: misses.map(({ name }) => name), ...(misses.length ? { misses } : {}) });
     }
   );
 

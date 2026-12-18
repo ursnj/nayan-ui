@@ -89,7 +89,9 @@ documentation links where applicable.
 
 The API tool reports which platforms export the TypeScript declaration. An
 `unavailableOn` field identifies platforms where the documentation marks the runtime
-feature as unsupported.
+feature as unsupported. Exact lookups accept hyphenated props such as
+`NPress.aria-pressed` or `NPress["aria-pressed"]`. When a lookup misses, the
+`misses` field explains the cause and suggests how to retry.
 
 The tools read the bundled catalog. Set `NAYAN_MCP_LOG=1` to write tool names
 and outcomes to stderr. The npm package includes the MCP bundle's dependency

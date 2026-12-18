@@ -374,7 +374,11 @@ import { NText } from 'nayan-ui/components';
 export function NetworkStatus() {
   const online = useOnline();
   return <NText>{online === null ? 'Checking…' : online ? 'Online' : 'Offline'}</NText>;
-}`
+}`,
+    details: [
+      'Use network.subscribe() to be notified when the platform reports that internet connectivity is lost or restored. Call the returned function to unsubscribe. The status reflects overall connectivity, so switching between Wi-Fi and cellular may leave it online.',
+      'Use checkReachability() to check whether your own server is reachable.'
+    ]
   },
   {
     slug: 'permissions',

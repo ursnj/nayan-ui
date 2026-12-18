@@ -88,7 +88,13 @@ const moduleAliases: Record<string, readonly string[]> = {
   'keep-awake': ['prevent screen sleep', 'keep display awake', 'screen dimming'],
   location: ['watch location changes', 'stop watching position with AbortSignal', 'subscribe to GPS updates'],
   microphone: ['record audio clip', 'phone microphone recording', 'capture sound WAV'],
-  network: ['device goes offline', 'online offline status', 'watch for connectivity changes'],
+  network: [
+    'device goes offline',
+    'online offline status',
+    'watch for connectivity changes',
+    'notify when internet connectivity is lost',
+    'get notified when a Wi-Fi connection drops'
+  ],
   review: ['ask users to rate my app', 'prompt for an app rating', 'request a store review'],
   sharing: ['share an image', 'phone share sheet', 'send a file to another app'],
   storage: ['local settings persistence', 'encrypted key value storage', 'save app preferences', 'persist React state across app restarts'],

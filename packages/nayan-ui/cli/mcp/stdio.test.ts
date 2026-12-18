@@ -404,6 +404,70 @@ test('web file inputs expose inherited props and both change handler types', asy
   }
 });
 
+test('hyphenated public props can be discovered and looked up with dot or bracket syntax', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const props = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['NPress.aria-pressed', 'NPress["aria-describedby"]', "NPress['aria-pressed']"], platform: 'web' }
+    });
+    expect(props.structuredContent).toMatchObject({
+      entries: [
+        { member: 'aria-pressed', category: 'prop', signatures: ['"aria-pressed"?: boolean | undefined'] },
+        { member: 'aria-describedby', category: 'prop', signatures: ['"aria-describedby"?: string | undefined'] },
+        { member: 'aria-pressed', category: 'prop' }
+      ],
+      unavailable: []
+    });
+    const owner = await client.callTool({ name: apiTool, arguments: { names: ['NPress'], platform: 'android' } });
+    expect(owner.structuredContent).toMatchObject({
+      entries: [{ members: expect.arrayContaining(['aria-pressed', 'aria-describedby']) }]
+    });
+    const symbol = await client.callTool({ name: search, arguments: { query: '`NPress["aria-pressed"]`', platform: 'web' } });
+    expect(symbol.structuredContent).toMatchObject({
+      results: [{ id: 'component-press' }],
+      api: [{ name: 'NPress', member: 'aria-pressed', category: 'prop' }]
+    });
+  } finally {
+    await client.close();
+  }
+});
+
+test('API misses explain how to recover from symbol, member, import, and platform mismatches', async () => {
+  const { client, transport } = localConnection();
+  try {
+    await client.connect(transport);
+    const mixed = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['World.setView', 'World.noSuchMethod', 'UnknownNayanExport'], platform: 'web' }
+    });
+    expect(mixed.structuredContent).toMatchObject({
+      entries: [{ name: 'World', member: 'setView' }],
+      unavailable: ['World.noSuchMethod', 'UnknownNayanExport'],
+      misses: [
+        { name: 'World.noSuchMethod', reason: 'unknown_member', hint: expect.stringContaining('owner') },
+        { name: 'UnknownNayanExport', reason: 'unknown_symbol', hint: expect.stringContaining('search_nayan_ui_docs') }
+      ]
+    });
+    const scope = await client.callTool({ name: apiTool, arguments: { names: ['World'], importPath: 'nayan-ui/storage' } });
+    expect(scope.structuredContent).toMatchObject({
+      unavailable: ['World'],
+      misses: [{ name: 'World', reason: 'wrong_import', hint: expect.stringContaining('importPath') }]
+    });
+    const platform = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['World'], platform: 'ios', importPath: 'nayan-ui/web' }
+    });
+    expect(platform.structuredContent).toMatchObject({
+      unavailable: ['World'],
+      misses: [{ name: 'World', reason: 'unavailable_on_platform', hint: expect.stringContaining('platform') }]
+    });
+  } finally {
+    await client.close();
+  }
+});
+
 test('exact icon imports and Games documentation are reachable through search', async () => {
   const { client, transport } = localConnection();
   try {

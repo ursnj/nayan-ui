@@ -1,10 +1,10 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, extname, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { apiMemberPattern, apiOwnerPattern } from '../cli/mcp/api-names.ts';
 import { iconOutlineType, namedIconOmittedProps, namedIconProps, readIconExports } from './icon-exports.mjs';
 
 const typeFormat = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
-const publicMember = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const unique = (values) => [...new Set(values)];
 const nativeSource = './src/';
 const webTypes = './lib/web/types/src/';
@@ -78,7 +78,7 @@ export async function readMcpApi(root) {
       for (const exported of checker.getExportsOfModule(module)) {
         const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
         const declaration = target.valueDeclaration ?? target.declarations?.[0];
-        if (!publicMember.test(exported.name) || !declaration || !isLocal(declaration)) continue;
+        if (!apiOwnerPattern.test(exported.name) || !declaration || !isLocal(declaration)) continue;
         // A runtime declaration can be re-exported as a type, including through a barrel.
         const typeOnly = !(target.flags & ts.SymbolFlags.Value) || Boolean(checker.getTypeOnlyAliasDeclaration(exported, ts.SymbolFlags.Value));
         const key = `${exported.name}:${declaration.getSourceFile().fileName}:${declaration.pos}:${typeOnly}`;
@@ -101,14 +101,15 @@ export async function readMcpApi(root) {
     function memberInfo(type, names, category, context) {
       for (const symbol of checker.getPropertiesOfType(type)) {
         const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
-        if (!publicMember.test(symbol.name) || (declaration && isNonPublic(declaration))) continue;
+        if (!apiMemberPattern.test(symbol.name) || (declaration && isNonPublic(declaration))) continue;
         const local = declaration && isLocal(declaration);
         // Include inherited and mapped props from React and React Native. Only embed
         // documentation from the package, and keep general API members package-local.
         if (category !== 'prop' && !local) continue;
         const memberType = checker.getTypeOfSymbol(symbol);
         const optional = (symbol.flags & ts.SymbolFlags.Optional) !== 0 ? '?' : '';
-        const memberSignatures = signatures(memberType, symbol.name, context ?? declaration, optional);
+        const property = apiOwnerPattern.test(symbol.name) ? symbol.name : JSON.stringify(symbol.name);
+        const memberSignatures = signatures(memberType, property, context ?? declaration, optional);
         const key = category === 'static' ? `static:${symbol.name}` : symbol.name;
         const prior = names.get(key);
         names.set(key, {
