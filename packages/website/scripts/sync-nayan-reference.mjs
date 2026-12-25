@@ -34,6 +34,7 @@ const targets = {
   "render/quality": "game-view",
   "assets/source": "models-textures",
   "assets/model": "models-textures",
+  "assets/rig": "skeletal-animation",
   "assets/AssetCache": "cache-performance",
   "assets/texture": "models-textures",
   "assets/ProceduralCache": "cache-performance",

@@ -180,6 +180,12 @@
     "guide": "/game-engine/world-entities"
   },
   {
+    "name": "JointPose",
+    "module": "games/world/types",
+    "typeOnly": true,
+    "guide": "/game-engine/world-entities"
+  },
+  {
     "name": "Keyframe",
     "module": "games/world/types",
     "typeOnly": true,
@@ -382,6 +388,42 @@
     "module": "games/assets/model",
     "typeOnly": true,
     "guide": "/game-engine/models-textures"
+  },
+  {
+    "name": "getModelGeometry",
+    "module": "games/assets/rig",
+    "typeOnly": false,
+    "guide": "/game-engine/skeletal-animation"
+  },
+  {
+    "name": "rigModel",
+    "module": "games/assets/rig",
+    "typeOnly": false,
+    "guide": "/game-engine/skeletal-animation"
+  },
+  {
+    "name": "ModelRig",
+    "module": "games/assets/rig",
+    "typeOnly": true,
+    "guide": "/game-engine/skeletal-animation"
+  },
+  {
+    "name": "RigClip",
+    "module": "games/assets/rig",
+    "typeOnly": true,
+    "guide": "/game-engine/skeletal-animation"
+  },
+  {
+    "name": "RigJoint",
+    "module": "games/assets/rig",
+    "typeOnly": true,
+    "guide": "/game-engine/skeletal-animation"
+  },
+  {
+    "name": "RigTrack",
+    "module": "games/assets/rig",
+    "typeOnly": true,
+    "guide": "/game-engine/skeletal-animation"
   },
   {
     "name": "clearAssetCache",

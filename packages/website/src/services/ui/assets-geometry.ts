@@ -5,14 +5,14 @@ export const AssetsGeometryGuides: EngineGuide[] = [
     slug: "skeletal-animation",
     title: "Skeletal models and animation clips",
     description:
-      "Play GLB clips per character, crossfade them and ground feet on the animated pose.",
+      "Rig static meshes, play and crossfade clips, pose joints at runtime and sample animated vertices.",
     sections: [
       {
         id: "load-a-rig",
         title: "Load a rig and read its clips",
         paragraphs: [
           "loadModel resolves a LoadedModel whose animations list each clip's name and duration in seconds; jointCount is 0 for a static mesh. Read clip names from the asset instead of assuming one called walk.",
-          "Skins hold up to 128 joints. Every entity spawned from the model has its own clip player, so characters sharing a model animate independently.",
+          "Skins hold up to 128 joints. LoadedModel.jointNames lists the names in joint index order. Characters sharing a model have independent clip players and joint offsets.",
         ],
         examples: [
           {
@@ -42,11 +42,50 @@ export async function loadHero() {
         ],
       },
       {
+        id: "rig-a-static-model",
+        title: "Rig a static model and pose joints",
+        paragraphs: [
+          "Build a mesh with Sculta, load a static GLB, or register raw geometry with createShape. Pass its model to rigModel with named joints and their pivots in Nayan's Y-up model coordinates after centering and fitting.",
+          "The engine blends up to four nearby joints by distance. For precise boundaries such as rigid armor, use getModelGeometry(model) to read the vertex order and supply weights for every vertex.",
+          "Author reusable clips with local rotation and scale tracks or translation tracks relative to the rest pivot. setJointPose layers offsets over the current clip or rest pose. Pass an empty array to clear the offsets.",
+        ],
+        examples: [
+          {
+            title: "Bend a Sculta character with a clip and a live pose",
+            code: `import { createModel } from "nayan-ui/modeling";
+import { quat, rigModel, type World } from "nayan-ui/games";
+
+export async function spawnCharacter(world: World) {
+  const mesh = await createModel("body = box(0.7, 0.5, 2) | bevel(vertical, 0.08, segs=3)");
+  const character = await rigModel(mesh, {
+    joints: [
+      { name: "base", position: [0, -0.65, 0] },
+      { name: "upper", parent: "base", position: [0, 0.25, 0] },
+    ],
+    clips: [{
+      name: "Sway",
+      tracks: [{
+        joint: "upper", target: "rotation", times: [0, 0.5, 1],
+        values: [quat.z(-0.25), quat.z(0.25), quat.z(-0.25)],
+      }],
+    }],
+  });
+  const entity = world.spawn({ mesh: character, position: [0, 1, 0] });
+  world.playClip(entity, "Sway");
+  return { entity, look: (angle: number) => world.setJointPose(entity, [{ joint: 1, rotation: quat.y(angle) }]) };
+}`,
+            platform: "shared",
+            language: "tsx",
+          },
+        ],
+        note: "Joint poses deform the rendered mesh. Physics colliders still use the entity's configured shape.",
+      },
+      {
         id: "play-hold-and-crossfade",
         title: "Play, hold, crossfade and stop",
         paragraphs: [
           "world.playClip(entity, name, options) switches to a clip, crossfading from the current pose, and returns false if it can't play. Re-selecting the playing clip only changes its speed; pass time to seek.",
-          "Hold a ready-screen pose with time: 0 and speed: 0, then play on Start. stopClip(entity) freezes the current pose and stopClip(entity, true) returns to the bind pose.",
+          "Hold a ready-screen pose with time: 0 and speed: 0, then play on Start. stopClip(entity) freezes the clip and stopClip(entity, true) restores the rest pose. Any joint offsets still apply.",
         ],
         table: {
           headers: ["ClipOptions", "Meaning"],

@@ -3,7 +3,7 @@ import type { EngineGuide } from "./types";
 export const apiReferenceGuide: EngineGuide = {
   "slug": "api-reference",
   "title": "Public API reference",
-  "description": "287 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
+  "description": "294 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
   "sections": [
     {
       "id": "reading-the-reference",
@@ -112,12 +112,14 @@ export declare class World implements RenderSource {
     impulse(e: Entity, impulse: Vec3): void;
     /** Native world backing this render source; bone palettes stay in Rust. */
     get nativeWorld(): number;
-    /** Play a named GLB clip. Re-selecting it changes speed without restarting; \`time\` explicitly seeks.
+    /** Play a named clip. Re-selecting it changes speed without restarting; \`time\` explicitly seeks.
      * \`fade\` crossfades from the current pose (seconds). A speed of zero holds a pose for a ready screen.
      */
     playClip(entity: Entity, clip: string, options?: ClipOptions): boolean;
-    /** Hold the current GLB pose, or return to its bind pose with \`reset\`. */
+    /** Hold the current clip pose, or return to the rest pose with \`reset\`. Joint offsets still apply. */
     stopClip(entity: Entity, reset?: boolean): boolean;
+    /** Replace an entity's joint offsets in one update. Pass an empty array to clear them. */
+    setJointPose(entity: Entity, pose: readonly JointPose[]): boolean;
     /** Sample selected animated vertices in model space for foot contact and attachments.
      * Reuse both arrays. \`after\` previews the interpolated pose following the next update.
      */
@@ -792,6 +794,11 @@ export type ScoreboardHandlers = {
             "/game-engine/world-entities"
           ],
           [
+            "JointPose",
+            "TypeScript type",
+            "/game-engine/world-entities"
+          ],
+          [
             "Keyframe",
             "TypeScript type",
             "/game-engine/world-entities"
@@ -914,7 +921,7 @@ export type CollisionInfo = {
     speed: number;
 };
 
-/** Playback for one entity using a skeletal animation embedded in a loaded model. */
+/** Playback for one entity using a clip from an imported or procedural rig. */
 export interface ClipOptions {
     /** Repeat the clip. Default true. */
     loop?: boolean;
@@ -1039,6 +1046,18 @@ export type ImpactFeedback = {
     /** Vibration at full strength, 0..1. Default 0 (none). */
     haptic?: number;
 };
+
+/** An offset layered over the joint's rest pose or current clip. */
+export interface JointPose {
+    /** Index in the model's joint list. */
+    joint: number;
+    /** Translation in the parent's coordinate system. */
+    translation?: Vec3;
+    /** Local rotation offset as a quaternion. */
+    rotation?: Quat;
+    /** Local scale multiplier. */
+    scale?: Vec3;
+}
 
 /** A step of a keyframed animation: values to pass through, and when (0..1 of the duration; default evenly spaced). */
 export type Keyframe = AnimateTarget & {
@@ -1718,7 +1737,105 @@ export type ModelClip = {
 export type LoadedModel = Model & {
     readonly animations: readonly ModelClip[];
     readonly jointCount: number;
+    /** Names in joint index order. Entries can be null when the asset leaves a joint unnamed. */
+    readonly jointNames?: readonly (string | null)[];
 };`
+        }
+      ]
+    },
+    {
+      "id": "assets-rig",
+      "title": "assets/rig",
+      "paragraphs": [],
+      "table": {
+        "headers": [
+          "Export",
+          "Kind",
+          "Guide"
+        ],
+        "rows": [
+          [
+            "getModelGeometry",
+            "Runtime API",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "rigModel",
+            "Runtime API",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "ModelRig",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "RigClip",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "RigJoint",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "RigTrack",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ]
+        ]
+      },
+      "examples": [
+        {
+          "title": "assets/rig declarations",
+          "platform": "shared",
+          "language": "typescript",
+          "code": `/** Copies the registered vertex and index buffers in the order used by ModelRig.weights. */
+export declare function getModelGeometry(model: Model): Geometry;
+
+/** Adds a rig to a static model from createModel, loadModel, or createShape. Build once and reuse across entities. */
+export declare function rigModel(model: Model, rig: ModelRig): Promise<LoadedModel>;
+
+export interface ModelRig {
+    joints: readonly RigJoint[];
+    clips?: readonly RigClip[];
+    /** Up to four influences per vertex in the registered mesh's vertex order. Defaults to distance-weighted nearby joints. */
+    weights?: readonly (readonly {
+        joint: string;
+        weight: number;
+    }[])[];
+}
+
+export interface RigClip {
+    name: string;
+    /** Joint-local rotations and scales, or parent-space translations relative to the rest pivot. */
+    tracks: readonly RigTrack[];
+}
+
+export interface RigJoint {
+    name: string;
+    parent?: string;
+    /** Pivot in the loaded model's Y-up coordinates, after centering and fitting. */
+    position: Vec3;
+}
+
+export type RigTrack = {
+    joint: string;
+    /** Strictly increasing key times in seconds. */
+    times: readonly number[];
+    /** Hold each key until the next. Defaults to interpolation. */
+    step?: boolean;
+} & ({
+    target: 'translation';
+    values: readonly Vec3[];
+} | {
+    target: 'rotation';
+    values: readonly Quat[];
+} | {
+    target: 'scale';
+    values: readonly Vec3[];
+});`
         }
       ]
     },
