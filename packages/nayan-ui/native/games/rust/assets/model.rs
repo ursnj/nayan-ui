@@ -55,7 +55,7 @@ impl Default for LoadOptions {
 pub fn parse(bytes: &[u8], options: LoadOptions) -> Result<Model, String> {
     let gltf = gltf::Gltf::from_slice_without_validation(bytes).map_err(|e| format!("not a valid glTF file: {e}"))?;
     validate(gltf.document.as_json())?;
-    let buffers = super::compression::buffers(&gltf)?;
+    let buffers = super::compression::buffers(&gltf.document, gltf.blob)?;
 
     let scene = gltf
         .document
