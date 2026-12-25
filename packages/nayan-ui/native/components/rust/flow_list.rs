@@ -127,7 +127,14 @@ fn same_layout_props(previous: &Value, next: &Value) -> bool {
         value.as_object().into_iter().flatten().filter(|(key, _)| {
             !matches!(
                 key.as_str(),
-                "itemCount" | "initialNumToRender" | "initialScrollIndex" | "overscan" | "canRefresh" | "refreshing" | "onEndReachedThreshold"
+                "itemCount"
+                    | "initialNumToRender"
+                    | "initialScrollIndex"
+                    | "overscan"
+                    | "canRefresh"
+                    | "refreshing"
+                    | "onEndReachedThreshold"
+                    | "synchronous"
             )
         })
     }
@@ -341,10 +348,11 @@ impl FlowListState {
             .index((offset + height - header - 0.01).max(0.));
         let overscan = p["overscan"].as_u64().unwrap_or(4) as usize;
         let end = if initial {
-            (first
+            let end = (first
                 + (p["initialNumToRender"].as_u64().unwrap_or(12) as usize).div_ceil(columns(p))
                 + overscan)
-                .min(self.metrics.count)
+                .min(self.metrics.count);
+            if p["synchronous"] == true && count > 0 { end.max(last + 1) } else { end }
         } else {
             (last + 1 + overscan).min(self.metrics.count)
         };
@@ -516,7 +524,9 @@ impl ComponentDocument {
         }
         let requested = state.requested.take();
         let size_correction = state.size_correction.take();
+        let mut viewport_sync = std::mem::take(&mut state.callbacks.viewport_sync);
         if let Some(offset) = requested {
+            viewport_sync.seek(offset, height);
             area = area.vertical_scroll_offset(offset);
         } else if state.pin_end {
             area = area.vertical_scroll_offset(
@@ -528,15 +538,18 @@ impl ComponentDocument {
         } else if !state.initialized {
             area = area.vertical_scroll_offset(state.initial_offset(p));
         }
+        let synchronous = list::synchronous_viewport(p, self.native);
         let output = list::show_list_viewport(self.native, area, ui, |ui, viewport| {
             content.frame(false).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.;
                 let column_count = columns(p);
-                let offset = if self.native {
-                    state.paint_offset(&node.children, viewport.min.y, height, column_count)
-                } else {
-                    viewport.min.y
-                };
+                let offset = viewport_sync.paint(viewport.min.y, |desired| {
+                    if synchronous {
+                        state.paint_offset(&node.children, desired, height, column_count)
+                    } else {
+                        desired
+                    }
+                });
                 let origin = ui.max_rect().min + Vec2::new(0., viewport.min.y - offset - padding.top);
                 let clip = ui.clip_rect();
                 let anchor = if measurements_changed && !state.pin_end && offset == viewport.min.y {
@@ -626,18 +639,19 @@ impl ComponentDocument {
                 }
                 ui.set_height((total + state.footer - padding.top - padding.bottom).max(0.));
                 let delta = anchor.map_or(0., |(index, before)| state.header + state.item_top(index, column_count) - before);
-                (viewport.min.y, delta)
+                (viewport.min.y, offset, delta)
             }).inner
         });
-        let (drawn_offset, size_delta) = output.inner;
+        let (requested_offset, paint_offset, size_delta) = output.inner;
+        state.callbacks.viewport_sync = viewport_sync;
         let offset = if size_delta.abs() > 0.1 {
             // Anchor the content that was drawn before the new sizes changed the scroll bounds.
-            let corrected = drawn_offset + size_delta;
+            let corrected = requested_offset + size_delta;
             state.size_correction = Some(corrected.max(0.));
             ui.ctx().request_repaint();
             corrected
         } else {
-            drawn_offset
+            requested_offset
         };
         let mut current = if state.masonry.is_empty() {
             state.range(p, offset, height, !state.initialized)
@@ -646,10 +660,12 @@ impl ComponentDocument {
         };
         state.initialized = true;
         state.offset = current["offset"].as_f64().unwrap_or(0.) as f32;
+        let holding = (paint_offset - requested_offset).abs() > 0.01;
+        let shown_offset = if holding { paint_offset } else { state.offset };
         if output.content_size.y > height {
-            self.register_scroll_target(ui, output.id, output.inner_rect, false);
+            self.register_list_viewport(ui, output.id, output.inner_rect, shown_offset);
         }
-        let (refresh, pull) = state.callbacks.update_refresh(ui, output.inner_rect, state.offset, p);
+        let (refresh, pull) = state.callbacks.update_refresh(ui, output.inner_rect, shown_offset, p);
         self.paint_refresh(ui, output.inner_rect, p, pull);
         if requested.is_none() && state.masonry.is_empty() {
             state.callbacks.prepare_window(
@@ -658,6 +674,10 @@ impl ComponentDocument {
                 columns(p),
                 list::scroll_velocity(ui, &output),
             );
+        }
+        if holding {
+            let presented = state.range(p, paint_offset, height, false);
+            list::record_presented_viewport(&mut current, &presented);
         }
         if let Some(event) = state.callbacks.window_notification(&current, &node.children, self.elapsed, refresh) {
             self.change(&node.id, event);

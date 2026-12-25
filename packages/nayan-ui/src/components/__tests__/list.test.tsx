@@ -50,14 +50,19 @@ function setup() {
     (error) => errors.push(error),
     runtime
   );
+  const plan = () => runtime.planList('list', nodes[0]!.props);
+  const target = (offset: number) => {
+    runtime.scrollList('list', { kind: 'offset', offset });
+    return plan();
+  };
   return {
     renderer,
     errors,
     node: () => nodes[0]!,
-    plan: () => runtime.planList('list', nodes[0]!.props),
+    plan,
+    target,
     async move(offset: number, notification: Partial<ComponentListPlan> = {}) {
-      runtime.scrollList('list', { kind: 'offset', offset });
-      const range = runtime.planList('list', nodes[0]!.props);
+      const range = target(offset);
       const { onListLayout, onChange } = renderer.handlers.get('list') ?? {};
       if (typeof onListLayout !== 'function' || typeof onChange !== 'function') throw Error('Missing list handlers');
       onListLayout(range);
@@ -103,6 +108,77 @@ test('Rust requests a small row window for 100000 items without serializing appl
     await ctx.move(4040);
     expect(ctx.node().children.find((row) => row.props.index === 100)!.id).toBe(before);
     expect(renderItem).toHaveBeenCalledTimes(22);
+  } finally {
+    await ctx.dispose();
+  }
+});
+
+test('a missing viewport commits immediately for fixed, measured and masonry rows', async () => {
+  for (const layout of ['fixed', 'measured', 'masonry']) {
+    const ctx = setup();
+    const synchronous = mock(ctx.renderer.flushSync);
+    const visible = mock((_range: unknown) => {});
+    try {
+      ctx.renderer.render(
+        <NList
+          id="list"
+          data={players}
+          itemSize={layout === 'fixed' ? 40 : undefined}
+          estimatedItemSize={40}
+          numColumns={layout === 'masonry' ? 2 : 1}
+          masonry={layout === 'masonry'}
+          height={200}
+          overscan={4}
+          initialNumToRender={1}
+          onVisibleRangeChange={visible}
+          renderItem={({ item }) => <NText height={40}>{item.name}</NText>}
+        />
+      );
+      await flush();
+      expect(ctx.node().children.length).toBeGreaterThanOrEqual(5);
+      const next = ctx.target(4000);
+      const handlers = ctx.renderer.handlers.get('list')!;
+      (handlers.onChange as (p: ComponentListPlan) => void)({
+        ...next,
+        visibleChanged: true,
+        presented: { first: 0, last: 4, offset: 0, distanceFromEnd: 3999800 }
+      });
+      expect(visible).toHaveBeenCalledWith({ first: 0, last: 4 });
+      const layoutChanged = handlers.onListLayout as (p: ComponentListPlan, sync: typeof synchronous) => void;
+      layoutChanged(next, synchronous);
+      expect(synchronous).toHaveBeenCalledTimes(1);
+      const indices = ctx.node().children.map((row) => row.props.index);
+      expect(indices).toContain(next.first);
+      expect(indices).toContain(next.last);
+      if (layout === 'fixed') {
+        expect(indices.length).toBe(next.last - next.first + 1);
+        await flush();
+        expect(ctx.node().children.at(0)?.props.index).toBe(next.start);
+        expect(ctx.node().children.at(-1)?.props.index).toBe(next.end - 1);
+      }
+      expect(ctx.errors).toEqual([]);
+    } finally {
+      await ctx.dispose();
+    }
+  }
+});
+
+test('disabling synchronous scrolling leaves a distant viewport update on the ordinary React scheduler', async () => {
+  const ctx = setup();
+  const synchronous = mock(ctx.renderer.flushSync);
+  try {
+    ctx.renderer.render(
+      <NList id="list" data={players} itemSize={40} height={200} synchronous={false} renderItem={({ item }) => <NText>{item.name}</NText>} />
+    );
+    await flush();
+    expect(ctx.node().props.synchronous).toBe(false);
+    const next = ctx.target(8000);
+    const onListLayout = ctx.renderer.handlers.get('list')!.onListLayout as (p: ComponentListPlan, sync: typeof synchronous) => void;
+    onListLayout(next, synchronous);
+    expect(synchronous).not.toHaveBeenCalled();
+    await flush();
+    expect(ctx.node().children.some((row) => row.props.index === next.first)).toBe(true);
+    expect(ctx.errors).toEqual([]);
   } finally {
     await ctx.dispose();
   }
