@@ -109,7 +109,8 @@ jobs:
       matrix:
         include:
           - platform: ios
-            runner: macos-15
+            # Cross-compile both arm64 iOS targets on the Intel runner pool.
+            runner: macos-15-intel
             output: EngineCore.xcframework
           - platform: android-arm64
             runner: ubuntu-24.04
