@@ -114,9 +114,15 @@ export const engineNavigation = [
     link: "/game-engine/text-fonts",
   },
   {
+    slug: "modeling",
+    title: "Procedural Modeling Lab",
+    description: "Author 3D assets in Sculta, preview generated meshes and inspect the parts of an assembly.",
+    link: "/game-engine/modeling",
+  },
+  {
     slug: "procedural-geometry",
     title: "Paths, extrusion, lathe and tube geometry",
-    description: "Create meshes from paths, profiles, tubes and combined parts.",
+    description: "Build and edit raw geometry for runtime surfaces, paths and combined meshes.",
     link: "/game-engine/procedural-geometry",
   },
   {

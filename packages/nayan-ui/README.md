@@ -132,6 +132,9 @@ mesh. The recipe can select a named part or the entire scene. Keep the returned
 model to reuse it across entities. The engine generates the mesh in memory, so
 the app can ship a script and parameters without bundling model files.
 
+Build models during asset loading, then hand the registered models to scene
+setup. Sculta scripts use Z up. The resulting Nayan model uses Y up.
+
 ```ts
 import { createModel } from 'nayan-ui/modeling';
 

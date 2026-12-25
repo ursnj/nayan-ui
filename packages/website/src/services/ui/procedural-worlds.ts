@@ -490,8 +490,9 @@ export async function openIsland(recipe: WorldRecipe, slot: number, onStatus: (l
       },
       {
         id: "mesh-recipes",
-        title: "Mesh recipes with generateMesh",
+        title: "World mesh templates with generateMesh",
         paragraphs: [
+          "World templates share a field graph with seeded placement and collision hulls. Use Sculta and createModel for standalone assets that have their own modeling recipes.",
           "generateMesh(recipe) builds geometry in the core from a MeshRecipe: a field graph plus parts. It returns Geometry, ready for merge, recolor or createShape, and the same recipe also works as a world's hull template. Every attribute is a named field: position, normal and color take three names each, and uv takes two. Normals aren't computed for you, so output unit normals.",
           "A surface part is a (rows + 1) × (cols + 1) grid reading u = col / cols, v = row / rows, row and col. Its front faces wind by dP/du × dP/dv, flip reverses them and double adds back faces. A cards part makes count flat polygons, each reading i, count and the seeded randoms r0… (at most 32). Its 3 or 4 corners [cu, cv, texU, texV] sit at center + right · cu + up · cv, with one normal and color per card. Use cards for blades, needles and debris.",
         ],

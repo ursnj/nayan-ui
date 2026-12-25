@@ -1908,6 +1908,7 @@ export const engineSidebarItems: SidebarItem[] = [
   engineSidebarItem("audio-haptics", "Audio & Haptics", Radio),
   engineSidebarItem("drawing", "Drawing & Painting", PenTool),
   { title: "Assets & Geometry", description: "", link: "", isHeading: true },
+  engineSidebarItem("modeling", "Procedural Modeling", Layers),
   engineSidebarItem("models-textures", "Models & Textures", Images),
   engineSidebarItem("text-fonts", "Text & Fonts", TextCursorInput),
   engineSidebarItem("procedural-geometry", "Procedural Geometry", PenTool),

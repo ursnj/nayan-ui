@@ -225,6 +225,7 @@ nayan-games ships its own browser build (lib/web), so its games run in React web
 ## Practical engine examples
 - Build a bouncing ball scene from the Nayan UI starter: https://www.nayanui.com/game-engine/first-game
 - Live playground (TypeScript editor with the engine's types, runs in the browser): https://www.nayanui.com/playground
+- Author and test Sculta models: https://www.nayanui.com/game-engine/modeling
 - Common recipes: https://www.nayanui.com/game-engine/recipes
 - AI agent instructions (file structure, one API per task, never-do list, game template): https://www.nayanui.com/game-engine/agent-guide
 - Structured API usage summary: https://www.nayanui.com/nayan-game-engine.json

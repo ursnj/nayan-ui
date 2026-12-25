@@ -10,6 +10,7 @@ test.each([
   ['How can I let users draw on a canvas and export the result?', 'component-drawing-canvas'],
   ['Which component supports pull to refresh on an Android feed?', 'component-refresh-control'],
   ['What can I use to save local settings?', 'module-storage'],
+  ['How do I generate procedural 3D assets with Sculta?', 'module-modeling'],
   ['How do I show a toast notification after a successful save?', 'component-toast'],
   ['How do I hide system bars on Android?', 'component-use-system-bars'],
   ['Handle a player jumping on spacebar', 'guide-input-picking--browser-keyboard'],

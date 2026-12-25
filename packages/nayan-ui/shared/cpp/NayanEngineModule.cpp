@@ -102,13 +102,13 @@ StorageResult storageResult(jsi::Runtime &rt, EngineStorageResult *raw) {
 jsi::Object geometryResult(jsi::Runtime &rt, EngineGeometry *raw) {
   std::unique_ptr<EngineGeometry, decltype(&engine_geometry_free)> result(raw, engine_geometry_free);
   const char *error = engine_geometry_error(result.get());
-  if (error[0] != '\0') throw jsi::JSError(rt, std::string("NayanEngine modelling: ") + error);
+  if (error[0] != '\0') throw jsi::JSError(rt, std::string("NayanEngine geometry: ") + error);
   const uint32_t *data = engine_geometry_data(result.get());
   const size_t bytes = engine_geometry_size(result.get());
-  if (data == nullptr || bytes < 8) throw jsi::JSError(rt, "NayanEngine modelling: invalid result");
+  if (data == nullptr || bytes < 8) throw jsi::JSError(rt, "NayanEngine geometry: invalid result");
   const size_t vertexBytes = static_cast<size_t>(data[0]) * 11 * sizeof(float);
   const size_t indexBytes = static_cast<size_t>(data[1]) * sizeof(uint32_t);
-  if (bytes != 8 + vertexBytes + indexBytes) throw jsi::JSError(rt, "NayanEngine modelling: invalid buffers");
+  if (bytes != 8 + vertexBytes + indexBytes) throw jsi::JSError(rt, "NayanEngine geometry: invalid buffers");
   auto vertices = std::make_shared<OwnedBuffer>(vertexBytes);
   auto indices = std::make_shared<OwnedBuffer>(indexBytes);
   if (vertexBytes > 0) std::memcpy(vertices->data(), data + 2, vertexBytes);

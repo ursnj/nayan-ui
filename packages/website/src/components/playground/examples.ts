@@ -1,3 +1,5 @@
+import { playgroundShapeRecipes } from "../modeling/asset-recipes";
+
 // Standalone React programs rendered by the playground preview.
 export interface PlaygroundExample {
   id: string;
@@ -853,67 +855,58 @@ const BUTTON = {
   },
   {
     id: "procedural-shapes",
-    title: "Procedural geometry",
-    category: "Basics",
-    description: "Build meshes with a profile, an outline and a path.",
-    instruction: "Edit the vase profile, star outline or tube path.",
-    code: `// Build meshes with a profile, an outline and a path.
-// Edit the vase profile, star outline or tube path.
+    title: "Sculta modeling",
+    category: "Assets",
+    description: "Build a vase, an extruded star and a swept tube in the Rust engine.",
+    instruction: "Edit a Sculta recipe and run the scene to rebuild its meshes.",
+    code: `import { useEffect, useState } from "react";
+import { GameView, useWorld, type Model } from "nayan-ui/games";
+import { createModel } from "nayan-ui/modeling";
+import { NText } from "nayan-ui/components";
 
-import { createShape, extrude, GameView, lathe, Path, tube, useWorld } from "nayan-ui";
+const vaseRecipe = \`${playgroundShapeRecipes.vase}\`;
+const starRecipe = \`${playgroundShapeRecipes.star}\`;
+const curveRecipe = \`${playgroundShapeRecipes.curve}\`;
 
-// Meshes built in code: a lathed vase, an extruded star and a curved tube.
-export default function ProceduralShapes() {
+type Models = [vase: Model, star: Model, curve: Model];
+
+export default function ProceduralModels() {
+  const [models, setModels] = useState<Models | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      createModel(vaseRecipe, { center: false }),
+      createModel(starRecipe, { fit: 1.6 }),
+      createModel(curveRecipe),
+    ]).then(
+      (built) => { if (active) setModels(built); },
+      (cause) => { if (active) setError(cause instanceof Error ? cause.message : String(cause)); },
+    );
+    return () => { active = false; };
+  }, []);
+
+  if (error) return <NText tag="p" role="alert">{error}</NText>;
+  if (!models) return <NText tag="p" role="status">Building Sculta meshes…</NText>;
+  return <Showroom models={models} />;
+}
+
+function Showroom({ models: [vase, star, curve] }: { models: Models }) {
   const world = useWorld(16, (w) => {
-    const vase = createShape(
-      lathe(
-        [
-          [0, 0],
-          [0.5, 0.1],
-          [0.7, 0.6],
-          [0.35, 1.3],
-          [0.5, 1.7],
-        ],
-        { segments: 40, color: [0.9, 0.5, 0.2] },
-      ),
-      { shine: 0.4 },
-    );
-    const star = createShape(
-      extrude(
-        Path.fromSVG(
-          "M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3 Z",
-        ),
-        { depth: 2, color: [1, 0.8, 0.2] },
-      ),
-      { fit: 1.6, shine: 0.6 },
-    );
-    const curve = createShape(
-      tube(
-        [
-          [0, 0, 0],
-          [0.4, 0.8, 0],
-          [1, 1.2, 0.3],
-          [1.6, 1, 0.6],
-        ],
-        { radius: (t) => 0.22 * (1 - t * 0.7), color: [0.3, 0.7, 1] },
-      ),
-    );
-
     w.spawn({ mesh: "plane", scale: [14, 1, 14], color: "#1E293B" });
-    w.spawn({ mesh: vase, position: [-2.6, 0, 0], spin: [0, 0.5, 0] });
+    w.spawn({ mesh: vase, position: [-2.4, 0, 0], spin: [0, 0.5, 0] });
     w.spawn({ mesh: star, position: [0, 1.2, 0], spin: [0, 0.8, 0] });
-    w.spawn({ mesh: curve, position: [2, 0.2, 0], spin: [0, -0.6, 0] });
+    w.spawn({ mesh: curve, position: [2, 0.8, 0], spin: [0, -0.6, 0] });
   });
 
-  return (
-    world && (
-      <GameView
-        source={world}
-        camera={{ eye: [0, 3, 8], target: [0, 0.9, 0], fov: 0.9 }}
-        background="#0F172A"
-        style={{ flex: 1 }}
-      />
-    )
+  return world && (
+    <GameView
+      source={world}
+      camera={{ eye: [0, 3, 8], target: [0, 0.9, 0], fov: 0.9 }}
+      background="#0F172A"
+      style={{ flex: 1 }}
+    />
   );
 }
 `,

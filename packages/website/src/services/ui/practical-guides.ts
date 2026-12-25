@@ -1,3 +1,4 @@
+import { playgroundShapeRecipes } from "../../components/modeling/asset-recipes";
 import { starterCliCode, starterCliNote, starterSetupCode } from "../GamesCodeBlocks";
 import type { EngineGuide } from "./types";
 
@@ -325,18 +326,22 @@ export function scheduleBonus(world: World) {
         id: "build-model-once",
         title: "Build a model once, spawn it many times",
         paragraphs: [
-          "Mesh ids are never freed: build each model once per app (after warm-up, e.g. in useWorld's setup) and reuse it.",
+          "Enable the modeling feature and await createModel during asset loading. Pass the resulting model to scene setup and reuse its handle across entities and rounds.",
         ],
         examples: [
           {
             title: "Reusable star",
-            code: `import { createShape, extrude, Path, type Model, type World } from "nayan-ui";
+            code: `import type { Model, World } from "nayan-ui/games";
+import { createModel } from "nayan-ui/modeling";
 
-let star: Model | undefined;
-const starMesh = () => (star ??= createShape(extrude(new Path().addStar(0, 0, 0.5, 0.22, 5), { depth: 0.15 }), { shine: 0.4 }));
+const recipe = \`${playgroundShapeRecipes.star}\`;
 
-export function addStars(world: World) {
-  for (let i = 0; i < 5; i++) world.spawn({ mesh: starMesh(), position: [i - 2, 1, 0], color: "#FFCC33" });
+export function prepareStar() {
+  return createModel(recipe, { part: "star", fit: 0.8 });
+}
+
+export function addStars(world: World, star: Model) {
+  for (let i = 0; i < 5; i++) world.spawn({ mesh: star, position: [i - 2, 1, 0] });
 }`,
             platform: "shared",
             language: "tsx",

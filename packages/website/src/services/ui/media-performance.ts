@@ -439,7 +439,7 @@ export function reward() {
         title: "Automatic asset caching",
         paragraphs: [
           "You don't need an app cache: each file downloads and decodes once per session, equal geometry shares one registration, and prepared meshes are saved for later launches. Records never expire and aren't evicted; full or denied storage falls back to memory, and corrupt records rebuild.",
-          "Disposing a world keeps loaded handles valid. Change the URL (for example ?v=2) when a file's contents change.",
+          "Disposing a world keeps loaded handles valid. Change the URL (for example ?v=2) when a file's contents change. Build Sculta models during asset loading and reuse their handles across worlds. Use ProceduralCache when you want to restore generated geometry on later launches.",
         ],
         table: {
           headers: ["Storage", "Behavior"],
@@ -455,12 +455,18 @@ export function reward() {
         },
         examples: [
           {
-            title: "Just call the normal APIs",
-            code: `import { block, createShape, loadModel, type World } from "nayan-ui";
+            title: "Prepare imported and generated assets together",
+            code: `import { loadModel, type World } from "nayan-ui/games";
+import { createModel } from "nayan-ui/modeling";
 
-export async function setupLevel(world: World, heroUrl: string) {
-  const hero = await loadModel(heroUrl, { fit: 2 }); // decoded once, saved for next launch
-  const crate = createShape(block(1, 1, 1)); // equal geometry reuses one mesh id
+export function prepareLevel(heroUrl: string) {
+  return Promise.all([
+    loadModel(heroUrl, { fit: 2 }),
+    createModel("crate = box(1, 1, 1)", { part: "crate" }),
+  ]);
+}
+
+export function setupLevel(world: World, [hero, crate]: Awaited<ReturnType<typeof prepareLevel>>) {
   world.spawn({ mesh: hero, position: [0, 0, 0] });
   world.spawn({ mesh: crate, position: [2, 0.5, 0], color: "#C8763A" });
 }`,

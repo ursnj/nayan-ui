@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { createBrowserEngine, type WasmCore } from '../../../../nayan-ui/src/native/BrowserEngine';
 import { recipes } from '../examples/sculta-penguin/recipes';
+import { playgroundShapeRecipes } from './asset-recipes';
 import { modelingChecks } from './checks';
 
 const wasm = Bun.file(new URL('../../../../nayan-ui/lib/web/engine_core_bg.wasm', import.meta.url));
@@ -22,6 +23,13 @@ for (const { label, run } of modelingChecks) {
     });
   });
 }
+
+test.skipIf(!hasModeling)('the playground Sculta recipes build all three named meshes', () => {
+  for (const [part, code] of Object.entries(playgroundShapeRecipes)) {
+    const id = engine.modelingCreate!(JSON.stringify({ code, part }));
+    expect(engine.modelIndices(id).byteLength, part).toBeGreaterThan(0);
+  }
+});
 
 test.skipIf(!hasModeling)('the Sculta penguin keeps its rig origins and stays within 30,000 triangles', () => {
   const expected = {

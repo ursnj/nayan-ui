@@ -926,12 +926,13 @@ export function fittedTitle(world: World, font: Font, text: string, maxWidth: nu
   {
     slug: "procedural-geometry",
     title: "Paths, extrusion, lathe and tube geometry",
-    description: "Build meshes in code from paths, profiles, tubes and merged parts.",
+    description: "Create and manipulate raw geometry from paths, profiles, tubes and merged parts.",
     sections: [
       {
         id: "geometry-and-create-shape",
         title: "Geometry and createShape",
         paragraphs: [
+          "Use nayan-ui/modeling and Sculta recipes to author standalone assets. The geometry utilities here build vertex and index buffers for runtime geometry and mesh processing.",
           "Builders return Geometry: a Float32Array of 11 floats per vertex (position, normal, RGB color, UV) and a Uint32Array of triangle indices. createShape(geometry, options) registers it as a Model for any entity's mesh, and equal geometry and options reuse the same model.",
           "Mesh ids are app-wide and never freed (about 4,080), so build each mesh once after warmUpEngine (useWorld's setup runs after it), keep it at module scope and spawn many entities from it. shapeGeometry(name, { color }) copies a built-in shape (cube, sphere, plane, cylinder, cone, capsule, torus, roundedBox) for merging.",
         ],

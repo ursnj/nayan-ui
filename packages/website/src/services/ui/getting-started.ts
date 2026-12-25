@@ -123,9 +123,9 @@ export function Counter() {
               "/game-engine/models-textures",
             ],
             [
-              "createShape, lathe, tube, loft…",
-              "Meshes built in code, baked once and reused",
-              "/game-engine/procedural-geometry",
+              "createModel from nayan-ui/modeling",
+              "Generate reusable models from Sculta recipes during asset loading",
+              "/game-engine/modeling",
             ],
             [
               "effects",

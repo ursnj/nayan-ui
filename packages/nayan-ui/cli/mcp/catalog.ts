@@ -91,6 +91,7 @@ const moduleAliases: Record<string, readonly string[]> = {
   'keep-awake': ['prevent screen sleep', 'keep display awake', 'screen dimming'],
   location: ['watch location changes', 'stop watching position with AbortSignal', 'subscribe to GPS updates'],
   microphone: ['record audio clip', 'phone microphone recording', 'capture sound WAV'],
+  modeling: ['Sculta', 'procedural 3D assets', 'generate a mesh from a recipe'],
   network: [
     'device goes offline',
     'online offline status',
