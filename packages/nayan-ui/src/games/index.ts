@@ -30,6 +30,7 @@ export type {
   Entity,
   EntityOptions,
   ImpactFeedback,
+  JointPose,
   Keyframe,
   PhysicsOptions,
   PickHit,
@@ -50,6 +51,7 @@ export type { RenderQuality, RenderQualitySetting } from './render/quality';
 // Models, custom shapes, textures and fonts.
 export type { AssetSource } from '../assets/source';
 export { loadModel, loadModelBytes } from './assets/model';
+export { getModelGeometry, rigModel, type ModelRig, type RigClip, type RigJoint, type RigTrack } from './assets/rig';
 export { clearAssetCache } from '../assets/AssetCache';
 export { ProceduralCache, type ProceduralStorage } from './assets/ProceduralCache';
 export type { Model, ModelOptions, ModelClip, LoadedModel } from './assets/model';

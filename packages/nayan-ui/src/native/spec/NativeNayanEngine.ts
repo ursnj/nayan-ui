@@ -135,7 +135,9 @@ export interface Spec extends TurboModule {
   /** Parses a glTF/GLB ArrayBuffer. Returns its mesh id, or -1 (see `loadError`). */
   /** Joint count and animation clips as JSON, loaded once with the model. */
   modelRig(mesh: number): string;
+  modelAttachRig(mesh: number, definition: string): number;
   playClip(world: number, entity: number, clip: string, loop: boolean, speed: number, fade: number, time: number): boolean;
+  jointPose(world: number, entity: number, pose: string): boolean;
   stopClip(world: number, entity: number, reset: boolean): boolean;
   skinPoints(world: number, entity: number, vertices: Object, output: Object, after: number): boolean;
   /** Rust owns cache hashing, persistence, validation and mesh preparation. */

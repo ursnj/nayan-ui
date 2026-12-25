@@ -400,6 +400,8 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
     },
     getScratch: (id) => buffer(id, 'scratch'),
     modelRig: (mesh) => string('model_rig', [mesh]),
+    modelAttachRig:
+      typeof core.engine_model_attach_rig === 'function' ? (mesh, definition) => fn('model_attach_rig', mesh, ...text(0, definition)) : undefined,
     playClip(id, entity, name, loop, speed, fade, time) {
       const b = encoder.encode(name);
       const p = put(0, b);
@@ -408,6 +410,10 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
     stopClip(id, entity, reset) {
       return scalar('world_stop_clip', id, entity, +reset) !== 0;
     },
+    jointPose:
+      typeof core.engine_world_joint_pose === 'function'
+        ? (id, entity, pose) => scalar('world_joint_pose', id, entity, ...text(0, pose)) !== 0
+        : undefined,
     skinPoints(id, entity, vertices, output, after) {
       const count = bytes(vertices).byteLength / 4;
       if (bytes(output).byteLength < count * 12) throw new Error('skinPoints: output needs three floats per vertex');

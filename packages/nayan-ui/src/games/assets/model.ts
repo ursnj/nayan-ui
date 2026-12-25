@@ -32,6 +32,8 @@ export type ModelClip = { readonly name: string; readonly duration: number };
 export type LoadedModel = Model & {
   readonly animations: readonly ModelClip[];
   readonly jointCount: number;
+  /** Names in joint index order. Entries can be null when the asset leaves a joint unnamed. */
+  readonly jointNames?: readonly (string | null)[];
 };
 
 const loader = /* @__PURE__ */ new AssetLoader<LoadedModel>('loadModel');
@@ -132,11 +134,13 @@ export function finishModel(native: EngineBridge, mesh: number, shine: number): 
   const [x, y, z] = native.modelSize(mesh);
   const rig = JSON.parse(native.modelRig(mesh)) as {
     joints: number;
+    jointNames?: (string | null)[];
     clips: ModelClip[];
   };
   return {
     animations: rig.clips,
     jointCount: rig.joints,
+    jointNames: rig.jointNames,
     id,
     size: [x, y, z]
   };

@@ -24,6 +24,9 @@ pub mod geometry;
 #[path = "../../games/rust/assets/model.rs"]
 pub mod model;
 #[cfg(feature = "games")]
+#[path = "../../games/rust/assets/rig.rs"]
+pub(crate) mod rig;
+#[cfg(feature = "games")]
 #[path = "../../games/rust/assets/shape.rs"]
 pub mod shape;
 #[cfg(feature = "games")]

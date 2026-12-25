@@ -230,8 +230,10 @@ uint32_t engine_world_pick_screen(World *w, float x, float y);
 // glTF 2.0 (.glb, or .gltf with embedded data), merged into one mesh. Returns the mesh id, or -1.
 /* Skeletal models: metadata JSON; named clips loop/seek/crossfade natively. */
 size_t engine_model_rig(uint32_t mesh, uint8_t *out, size_t capacity);
+int32_t engine_model_attach_rig(uint32_t mesh, const uint8_t *data, size_t len);
 int32_t engine_world_play_clip(World *w, uint32_t entity, const uint8_t *name, size_t name_len, int32_t looping, float speed, float fade, float time);
 int32_t engine_world_stop_clip(World *w, uint32_t entity, int32_t reset);
+int32_t engine_world_joint_pose(World *w, uint32_t entity, const uint8_t *data, size_t len);
 /* Model-space vertex samples. out has count*3 floats; after previews the next update. */
 int32_t engine_world_skin_points(World *w, uint32_t entity, const uint32_t *indices, size_t count, float *out, float after);
 int32_t engine_model_load(const uint8_t *data, size_t len, int32_t center, float fit);

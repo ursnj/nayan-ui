@@ -83,7 +83,9 @@ protected:
     methodMap_["eventLength"] = MethodMetadata {.argCount = 1, .invoker = __eventLength};
     methodMap_["getScratch"] = MethodMetadata {.argCount = 1, .invoker = __getScratch};
     methodMap_["modelRig"] = MethodMetadata {.argCount = 1, .invoker = __modelRig};
+    methodMap_["modelAttachRig"] = MethodMetadata {.argCount = 2, .invoker = __modelAttachRig};
     methodMap_["playClip"] = MethodMetadata {.argCount = 7, .invoker = __playClip};
+    methodMap_["jointPose"] = MethodMetadata {.argCount = 3, .invoker = __jointPose};
     methodMap_["stopClip"] = MethodMetadata {.argCount = 3, .invoker = __stopClip};
     methodMap_["skinPoints"] = MethodMetadata {.argCount = 5, .invoker = __skinPoints};
     methodMap_["cacheRead"] = MethodMetadata {.argCount = 1, .invoker = __cacheRead};
@@ -742,6 +744,15 @@ private:
       count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asNumber());
   }
 
+  static jsi::Value __modelAttachRig(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::modelAttachRig) == 3,
+      "Expected modelAttachRig(...) to have 3 parameters");
+    return bridging::callFromJs<double>(rt, &T::modelAttachRig,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asNumber(),
+      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asString(rt));
+  }
+
   static jsi::Value __playClip(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
     static_assert(
       bridging::getParameterCount(&T::playClip) == 8,
@@ -754,6 +765,16 @@ private:
       count <= 4 ? throw jsi::JSError(rt, "Expected argument in position 4 to be passed") : args[4].asNumber(),
       count <= 5 ? throw jsi::JSError(rt, "Expected argument in position 5 to be passed") : args[5].asNumber(),
       count <= 6 ? throw jsi::JSError(rt, "Expected argument in position 6 to be passed") : args[6].asNumber());
+  }
+
+  static jsi::Value __jointPose(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::jointPose) == 4,
+      "Expected jointPose(...) to have 4 parameters");
+    return bridging::callFromJs<bool>(rt, &T::jointPose,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asNumber(),
+      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asNumber(),
+      count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asString(rt));
   }
 
   static jsi::Value __stopClip(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {

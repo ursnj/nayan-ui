@@ -377,7 +377,23 @@ pub unsafe extern "C" fn engine_load_error(out: *mut u8, cap: usize) -> usize {
     message.len()
 }
 
-/// JSON metadata: joint count and animation names/durations. Uses the usual length/copy ABI.
+/// Registers a new mesh with a procedurally authored rig. The original model stays shareable.
+#[cfg(feature = "games")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_model_attach_rig(mesh: u32, data: *const u8, len: usize) -> i32 {
+    let result = (|| {
+        let mesh = crate::MeshId::try_from(mesh).map_err(|_| "invalid model id")?;
+        if data.is_null() || len == 0 || len > 128 * 1024 * 1024 {
+            return Err("invalid or oversized rig definition".into());
+        }
+        let definition =
+            serde_json::from_slice(unsafe { std::slice::from_raw_parts(data, len) }).map_err(|error| format!("invalid rig definition: {error}"))?;
+        crate::assets::rig::register(mesh, definition)
+    })();
+    crate::assets::record_error(result).map_or(-1, i32::from)
+}
+
+/// JSON metadata: joint names in palette order and animation names/durations.
 #[cfg(feature = "games")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_model_rig(mesh: u32, out: *mut u8, capacity: usize) -> usize {
@@ -391,7 +407,11 @@ pub unsafe extern "C" fn engine_model_rig(mesh: u32, out: *mut u8, capacity: usi
                 .collect()
         })
         .unwrap_or_default();
-    let value = serde_json::json!({"joints": rig.as_ref().map_or(0, |r| r.joints.len()), "clips": clips}).to_string();
+    let names: Vec<_> = rig
+        .as_ref()
+        .map(|r| r.joints.iter().map(|j| r.nodes[j.node].name.as_deref()).collect())
+        .unwrap_or_default();
+    let value = serde_json::json!({"joints": names.len(), "jointNames": names, "clips": clips}).to_string();
     if !out.is_null() && capacity > 0 {
         let length = value.len().min(capacity - 1);
         unsafe {

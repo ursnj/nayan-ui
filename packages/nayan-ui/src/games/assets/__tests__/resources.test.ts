@@ -23,6 +23,7 @@ afterAll(() => {
   globalThis.fetch = previousFetch;
 });
 const { loadModel, loadModelBytes, registerModelMesh } = await import('../model');
+const { getModelGeometry, rigModel } = await import('../rig');
 const { loadTexture, texturedMesh, textureImage } = await import('../texture');
 const { loadFont, measureText } = await import('../font');
 const { meshInfo } = await import('../../render/meshes');
@@ -99,12 +100,95 @@ test('rig sampling writes only the requested subarray and invalid samples leave 
     expect(storage[0]).toBe(123);
     expect(storage[10]).toBe(123);
     const snapshot = points.slice();
+    expect(world.setJointPose(entity, [{ joint: 0, translation: [0, 1, 0] }])).toBe(true);
+    expect(world.sampleSkinnedVertices(entity, indices, points)).toBe(true);
+    expect(points).not.toEqual(snapshot);
+    expect(world.setJointPose(entity, [])).toBe(true);
+    expect(world.sampleSkinnedVertices(entity, indices, points)).toBe(true);
     expect(world.sampleSkinnedVertices(entity, new Uint32Array([0xffffffff]), points)).toBe(false);
     expect(points).toEqual(snapshot);
     expect(() => world.sampleSkinnedVertices(entity, indices, new Float32Array(2))).toThrow('three floats');
     expect(world.stopClip(entity)).toBe(true);
     expect(world.playClip(entity, model.animations[0]!.name)).toBe(true);
     world.update(1 / 60);
+  } finally {
+    world.dispose();
+  }
+});
+
+test('a procedural rig plays its own clips and layers per-entity joint offsets over them', async () => {
+  const vertices = new Float32Array(
+    [
+      [0, 1, 0],
+      [0, 0, 0],
+      [1, 0, 0]
+    ].flatMap((p) => [...p, 0, 0, 1, 1, 1, 1, 0, 0])
+  );
+  const model = createShape({ vertices, indices: new Uint32Array([0, 1, 2]) }, { center: false });
+  const geometry = getModelGeometry(model);
+  expect(geometry.vertices).toEqual(vertices);
+  geometry.vertices[0] = 42;
+  expect(getModelGeometry(model).vertices[0]).toBe(0);
+  const definition = {
+    joints: [
+      { name: 'tip', parent: 'root', position: [0, 1, 0] },
+      { name: 'root', position: [0, 0, 0] }
+    ],
+    clips: [
+      {
+        name: 'Reach',
+        tracks: [
+          {
+            joint: 'root',
+            target: 'translation',
+            times: [0, 1],
+            values: [
+              [0, 0, 0],
+              [2, 0, 0]
+            ]
+          }
+        ]
+      }
+    ],
+    weights: [
+      [{ joint: 'tip', weight: 2 }],
+      [{ joint: 'root', weight: 1 }],
+      [
+        { joint: 'tip', weight: 1 },
+        { joint: 'root', weight: 1 }
+      ]
+    ]
+  } as const;
+  const rig = await rigModel(model, definition);
+  expect(rig.jointNames).toEqual(['tip', 'root']);
+  expect(rig.animations).toEqual([{ name: 'Reach', duration: 1 }]);
+  expect((await rigModel(model, definition)).id).toBe(rig.id);
+  await expect(rigModel(rig, definition)).rejects.toThrow('already has a skeleton');
+  await expect(rigModel(model, { joints: [{ name: 'cycle', parent: 'cycle', position: [0, 0, 0] }] })).rejects.toThrow('cyclic');
+
+  const world = new World(4);
+  const first = world.spawn({ mesh: rig });
+  const second = world.spawn({ mesh: rig });
+  const staticEntity = world.spawn({ mesh: model });
+  const indices = new Uint32Array([0, 1, 2]);
+  const out = new Float32Array(9);
+  const points = (entity: typeof first) => {
+    expect(world.sampleSkinnedVertices(entity, indices, out)).toBe(true);
+    return Array.from(out);
+  };
+  try {
+    expect(world.playClip(first, 'Reach', { time: 0.5, speed: 0, fade: 0 })).toBe(true);
+    expect(world.setJointPose(first, [{ joint: 0, translation: [0, 2, 0] }])).toBe(true);
+    expect(points(first)).toEqual([1, 3, 0, 1, 0, 0, 2, 1, 0]);
+    expect(world.setJointPose(first, [{ joint: 0, rotation: [0, 0, 0, 0] }])).toBe(false);
+    expect(points(first)).toEqual([1, 3, 0, 1, 0, 0, 2, 1, 0]);
+    expect(points(second)).toEqual([0, 1, 0, 0, 0, 0, 1, 0, 0]);
+    expect(points(staticEntity)).toEqual(points(second));
+    expect(world.setJointPose(staticEntity, [{ joint: 0, translation: [0, 2, 0] }])).toBe(false);
+    expect(world.stopClip(first, true)).toBe(true);
+    expect(points(first)).toEqual([0, 3, 0, 0, 0, 0, 1, 1, 0]);
+    expect(world.setJointPose(first, [])).toBe(true);
+    expect(points(first)).toEqual(points(second));
   } finally {
     world.dispose();
   }

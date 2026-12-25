@@ -141,7 +141,7 @@ fn invalid_asset_handles_and_payloads_do_not_overwrite_callers_memory() {
         let mut json = vec![0; length + 1];
         assert_eq!(engine_model_rig(bad, json.as_mut_ptr(), json.len()), length);
         let value: serde_json::Value = serde_json::from_slice(&json[..length]).unwrap();
-        assert_eq!(value, serde_json::json!({"joints":0,"clips":[]}));
+        assert_eq!(value, serde_json::json!({"joints":0,"jointNames":[],"clips":[]}));
         assert_eq!(json[length], 0);
         assert_eq!(engine_audio_load_wav(ptr::null(), 0), -1);
         assert_eq!(engine_audio_load_wav(b"bad".as_ptr(), 3), -1);

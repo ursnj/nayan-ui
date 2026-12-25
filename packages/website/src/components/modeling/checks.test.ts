@@ -1,4 +1,5 @@
 import { beforeAll, expect, test } from 'bun:test';
+import { DESC_LEN, encode } from '../../../../nayan-ui/src/games/world/desc';
 import { createBrowserEngine, type WasmCore } from '../../../../nayan-ui/src/native/BrowserEngine';
 import { logoModules } from '../examples/logo-animation/logoModules';
 import { recipes } from '../examples/sculta-penguin/recipes';
@@ -29,6 +30,29 @@ test.skipIf(!hasModeling)('the playground Sculta recipes build all three named m
   for (const [part, code] of Object.entries(playgroundShapeRecipes)) {
     const id = engine.modelingCreate!(JSON.stringify({ code, part }));
     expect(engine.modelIndices(id).byteLength, part).toBeGreaterThan(0);
+  }
+});
+
+test.skipIf(!hasModeling)('a Sculta mesh accepts a runtime skeleton and deforms with its joint weights', () => {
+  const mesh = engine.modelingCreate!(JSON.stringify({ code: 'body = box(2, 2, 2)' }));
+  const rigged = engine.modelAttachRig!(mesh, JSON.stringify({ joints: [{ name: 'base', position: [0, 0, 0] }] }));
+  expect(rigged).toBeGreaterThan(mesh);
+  expect(JSON.parse(engine.modelRig(mesh)).joints).toBe(0);
+  expect(JSON.parse(engine.modelRig(rigged)).jointNames).toEqual(['base']);
+  const world = engine.createWorld(2);
+  try {
+    const desc = new Float64Array(DESC_LEN);
+    encode(desc, {}, rigged);
+    const entity = engine.spawnDesc(world, desc.buffer);
+    const indices = new Uint32Array([0]);
+    const point = new Float32Array(3);
+    expect(engine.skinPoints(world, entity, indices.buffer, point.buffer, 0)).toBe(true);
+    const rest = point.slice();
+    expect(engine.jointPose!(world, entity, JSON.stringify([{ joint: 0, translation: [1, 2, 3] }]))).toBe(true);
+    expect(engine.skinPoints(world, entity, indices.buffer, point.buffer, 0)).toBe(true);
+    expect(point).toEqual(rest.map((v, index) => v + index + 1));
+  } finally {
+    engine.destroyWorld(world);
   }
 });
 

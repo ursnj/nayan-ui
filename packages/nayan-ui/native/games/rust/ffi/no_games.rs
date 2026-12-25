@@ -57,6 +57,7 @@ disabled! {
     engine_world_play_clip(*mut World, u32, *const u8, usize, i32, f32, f32, f32) -> i32 => 0;
     engine_world_stop_clip(*mut World, u32, i32) -> i32 => 0;
     engine_world_skin_points(*mut World, u32, *const u32, usize, *mut f32, f32) -> i32 => 0;
+    engine_world_joint_pose(*mut World, u32, *const u8, usize) -> i32 => 0;
     engine_worldgen_build(*const u8, usize, *const u8, usize, i32) -> u32 => 0;
     engine_worldgen_kept(*const u8, usize) -> i32 => 0;
     engine_worldgen_free(u32) => ();
@@ -119,6 +120,7 @@ disabled! {
     engine_font_glyph_floats(u32) -> u32 => 0;
     engine_font_cap_height(u32) -> f32 => 0.7;
     engine_model_rig(u32, *mut u8, usize) -> usize => 0;
+    engine_model_attach_rig(u32, *const u8, usize) -> i32 => disabled_asset();
     engine_render_mesh(u32, *const f32, usize, *const u32, usize, i32, f32) => ();
     engine_render_model(u32, i32, f32) -> i32 => 0;
     engine_render_frame(i32, *const f64, usize, *const f32, *const f32, *const f32, usize, *const u32, usize, usize, *mut f32, *const crate::World) -> i32 => { crate::render::set_error(DISABLED.into()); -1 };

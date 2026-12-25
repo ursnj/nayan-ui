@@ -801,6 +801,11 @@ jsi::String NayanEngineModule::modelRig(jsi::Runtime &rt, double mesh) {
   return jsi::String::createFromUtf8(rt, metadata);
 }
 
+double NayanEngineModule::modelAttachRig(jsi::Runtime &rt, double mesh, jsi::String definition) {
+  const auto json = definition.utf8(rt);
+  return nativeWork(engine_model_attach_rig, id(mesh), reinterpret_cast<const uint8_t *>(json.data()), json.size());
+}
+
 bool NayanEngineModule::playClip(jsi::Runtime &rt, double world, double entity, jsi::String clip, bool loop, double speed, double fade, double time) {
   std::string name = clip.utf8(rt);
   return nativeWork(engine_world_play_clip, find(world), id(entity), reinterpret_cast<const uint8_t *>(name.data()), name.size(), loop ? 1 : 0, speed, fade, time) != 0;
@@ -808,6 +813,11 @@ bool NayanEngineModule::playClip(jsi::Runtime &rt, double world, double entity, 
 
 bool NayanEngineModule::stopClip(jsi::Runtime &, double world, double entity, bool reset) {
   return nativeWork(engine_world_stop_clip, find(world), id(entity), reset ? 1 : 0) != 0;
+}
+
+bool NayanEngineModule::jointPose(jsi::Runtime &rt, double world, double entity, jsi::String pose) {
+  const auto json = pose.utf8(rt);
+  return nativeWork(engine_world_joint_pose, find(world), id(entity), reinterpret_cast<const uint8_t *>(json.data()), json.size()) != 0;
 }
 
 bool NayanEngineModule::skinPoints(jsi::Runtime &rt, double world, double entity, jsi::Object vertices, jsi::Object output, double after) {

@@ -80,7 +80,9 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   double eventLength(jsi::Runtime &rt, double world);
   jsi::Object getScratch(jsi::Runtime &rt, double world);
   jsi::String modelRig(jsi::Runtime &rt, double mesh);
+  double modelAttachRig(jsi::Runtime &rt, double mesh, jsi::String definition);
   bool playClip(jsi::Runtime &rt, double world, double entity, jsi::String clip, bool loop, double speed, double fade, double time);
+  bool jointPose(jsi::Runtime &rt, double world, double entity, jsi::String pose);
   bool stopClip(jsi::Runtime &rt, double world, double entity, bool reset);
   bool skinPoints(jsi::Runtime &rt, double world, double entity, jsi::Object vertices, jsi::Object output, double after);
   jsi::Object cacheRead(jsi::Runtime &rt, jsi::String key);
