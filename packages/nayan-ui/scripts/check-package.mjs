@@ -143,6 +143,38 @@ if (packed) {
 }
 const inventory = manifest && new Map(manifest.files.map(({ path, size }) => [path, size]));
 const requiredPaths = new Set([...required].map((path) => posix.normalize(path)));
+const staleModelingArtifacts = [];
+const retiredModelingModule = /(?:^|\/)games\/assets\/modelling\.(?:js|d\.ts|ts)$/;
+const retiredModelingExports = /\b(?:createSolid|solidGeometry|geometrySolid|solidPrepare)\b/;
+for (const dir of ['lib/module', 'lib/typescript/src', 'lib/web', 'lib/web/types/src']) {
+  const folder = `${dir}/games/assets`;
+  const names = await readdir(resolve(root, folder)).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return [];
+  });
+  for (const name of names) {
+    const path = `${folder}/${name}`;
+    if (retiredModelingModule.test(path)) staleModelingArtifacts.push(path);
+  }
+}
+for (const path of [
+  'cli/mcp-server.mjs',
+  'lib/module/games/index.js',
+  'lib/typescript/src/games/index.d.ts',
+  'lib/web/games/index.js',
+  'lib/web/types/src/games/index.d.ts'
+]) {
+  const contents = await readFile(resolve(root, path), 'utf8').catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return '';
+  });
+  if (retiredModelingExports.test(contents)) staleModelingArtifacts.push(path);
+}
+if (staleModelingArtifacts.length)
+  throw new Error(
+    `Retired modeling APIs found in the following engine package files.\n${staleModelingArtifacts.map((path) => `  ${path}`).join('\n')}\nRebuild the engine JavaScript and MCP bundle before packaging.`
+  );
+
 const missing = [];
 for (const path of requiredPaths) {
   if (inventory) {
@@ -164,6 +196,7 @@ if (inventory) {
   const extra = [...inventory.keys()].filter(
     (path) =>
       /(?:^|\/)(?:__tests__|__mocks__|__fixtures__|examples|fixtures|tests|target|\.gradle|\.cxx)(?:\/|$)|\.(?:map|log)$|\/tests\.rs$/.test(path) ||
+      retiredModelingModule.test(path) ||
       ((path.startsWith('scripts/') || path.startsWith('native/core/scripts/') || path.startsWith('native/core/build/')) &&
         !requiredPaths.has(path)) ||
       /^(?:src|lib\/module|lib\/typescript\/src)\/styles\//.test(path) ||
