@@ -139,7 +139,7 @@ const sectionAliases: Record<string, readonly string[]> = {
   'physics-collisions--sensors-layers': ['trigger zone without pushing', 'detect overlap without a physical collision', 'sensor collider'],
   'procedural-geometry--paths-and-extrusion': ['give a flat shape depth', 'extrude 2D geometry into a 3D solid'],
   'skeletal-animation--load-a-rig': ['load a rigged glTF character', 'list skeletal animation clips', 'read animations from a model'],
-  'solid-modelling--optimize-and-lod': ['simpler mesh for faraway scenery', 'level of detail by distance', 'reduce polygon count'],
+  'mesh-optimization--optimize-and-lod': ['simpler mesh for faraway scenery', 'level of detail by distance', 'reduce polygon count'],
   'world-entities--parenting': ['attach an entity to a parent', 'move an entity with its parent', 'inherit transforms from another entity'],
   'world-entities--reset-and-dispose': ['dispose a world when leaving a scene', 'clean up entities on unmount', 'reset or dispose a world']
 };

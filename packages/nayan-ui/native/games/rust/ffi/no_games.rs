@@ -1,6 +1,6 @@
 //! The bridge links the same C ABI for every core build. Constructors report that games are
 //! unavailable, so a caller never reaches the operations requiring a world handle.
-use super::modelling::{EngineGeometry, unavailable};
+use super::geometry::{EngineGeometry, unavailable};
 use crate::World;
 use std::ptr::{null, null_mut};
 
@@ -131,8 +131,6 @@ disabled! {
     engine_render_mesh_vertices(u32, *mut f32, usize) -> usize => 0;
     engine_render_mesh_indices(u32, *mut u32, usize) -> usize => 0;
     engine_shape_prepare(*const f32, usize, *const u32, usize, *const u8, usize) -> i32 => disabled_asset();
-    engine_solid_prepare(*const u8, usize, *const u8, usize) -> i32 => disabled_asset();
-    engine_geometry_solid(*const u8, usize) -> *mut EngineGeometry => unavailable();
     engine_geometry_optimize(*const f32, usize, *const u32, usize, f32, f32, i32) -> *mut EngineGeometry => unavailable();
 }
 
@@ -163,10 +161,10 @@ mod tests {
         assert_eq!(crate::assets::last_error(), DISABLED);
         assert_eq!(engine_render_frame(0, null(), 0, null(), null(), null(), 0, null(), 0, 0, null_mut(), null()), -1);
         assert_eq!(crate::render::last_error(), DISABLED);
-        let geometry = engine_geometry_solid(null(), 0);
+        let geometry = engine_geometry_optimize(null(), 0, null(), 0, 1., 0.001, 1);
         unsafe {
-            assert_eq!(super::super::modelling::engine_geometry_size(geometry), 0);
-            super::super::modelling::engine_geometry_free(geometry);
+            assert_eq!(super::super::geometry::engine_geometry_size(geometry), 0);
+            super::super::geometry::engine_geometry_free(geometry);
         }
     }
 }

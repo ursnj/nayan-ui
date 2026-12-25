@@ -4,8 +4,7 @@
 //! so models keep their exact look. Per-point game functions arrive as samples: a displacement grid
 //! for lathes, a radius per ring and a cross-section per side for tubes.
 
-use crate::assets::geometry::{self, Placement, VERTEX_FLOATS};
-use crate::assets::modelling::Geometry;
+use crate::assets::geometry::{self, Geometry, Placement, VERTEX_FLOATS};
 use crate::assets::shape;
 use std::f64::consts::{PI, TAU};
 

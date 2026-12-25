@@ -443,12 +443,6 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [v, i, o] = inputs([bytes(vertices), bytes(indices), text]);
       return fn('shape_prepare', v!, bytes(vertices).length / 4, i!, bytes(indices).length / 4, o!, text.length);
     },
-    solidPrepare(recipe, options) {
-      const r = encoder.encode(recipe),
-        o = encoder.encode(options);
-      const [a, b] = inputs([r, o]);
-      return fn('solid_prepare', a!, r.length, b!, o.length);
-    },
     modelingCreate(recipe) {
       if (typeof core.engine_modeling_create !== 'function') throw new Error('Rebuild Nayan Engine with the modeling feature');
       const handle = fn('modeling_create', ...text(0, recipe));
@@ -521,11 +515,6 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [v, i] = data(vertices, indices);
       fn('geometry_smooth_normals', v!, bytes(vertices).length / 44, i!, bytes(indices).length / 4);
       bytes(vertices).set(u8().subarray(v!, v! + vertices.byteLength));
-    },
-    geometrySolid(recipe) {
-      const b = encoder.encode(recipe);
-      const p = put(0, b);
-      return geometry(fn('geometry_solid', p, b.length));
     },
     geometryOptimize(vertices, indices, ratio, error, lock) {
       const [v, i] = data(vertices, indices);

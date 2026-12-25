@@ -3,7 +3,7 @@ import type { EngineGuide } from "./types";
 export const apiReferenceGuide: EngineGuide = {
   "slug": "api-reference",
   "title": "Public API reference",
-  "description": "291 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
+  "description": "287 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
   "sections": [
     {
       "id": "reading-the-reference",
@@ -1643,6 +1643,11 @@ export interface AssetLoadOptions {
             "/game-engine/models-textures"
           ],
           [
+            "loadModelBytes",
+            "Runtime API",
+            "/game-engine/models-textures"
+          ],
+          [
             "Model",
             "TypeScript type",
             "/game-engine/models-textures"
@@ -1680,6 +1685,9 @@ export interface AssetLoadOptions {
  * \`\`\`
  */
 export declare function loadModel(source: AssetSource, options?: ModelOptions): Promise<LoadedModel>;
+
+/** Registers an in-memory GLB or a glTF with embedded buffers. Keep the returned model to reuse it. */
+export declare function loadModelBytes(data: ArrayBuffer | Uint8Array, options?: ModelOptions): Promise<LoadedModel>;
 
 /** A loaded model: pass it as an entity's \`mesh\`. Colliders sized from the mesh fit its bounding box. */
 export type Model = {
@@ -1971,8 +1979,8 @@ export type Texture = {
       ]
     },
     {
-      "id": "assets-modelling",
-      "title": "assets/modelling",
+      "id": "assets-geometry",
+      "title": "assets/geometry",
       "paragraphs": [],
       "table": {
         "headers": [
@@ -1982,117 +1990,43 @@ export type Texture = {
         ],
         "rows": [
           [
-            "Solid",
-            "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "solidGeometry",
-            "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "createSolid",
-            "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
             "optimizeGeometry",
             "Runtime API",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "createGeometryLods",
             "Runtime API",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "getGeometryStats",
             "Runtime API",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "deformGeometry",
             "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "DisplacementOptions",
-            "TypeScript type",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "SolidOptions",
-            "TypeScript type",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "OptimizeOptions",
             "TypeScript type",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "GeometryStats",
             "TypeScript type",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ]
         ]
       },
       "examples": [
         {
-          "title": "assets/modelling declarations",
+          "title": "assets/geometry declarations",
           "platform": "shared",
           "language": "typescript",
           "code": `/**
- * An immutable, code-authored solid. Join primitives into a single surface, blend organic forms,
- * drill holes, hollow shells and add reproducible rock/terrain detail before tessellating once.
- * Distances use world units; primitives are centered at the origin, cylinders/tori use the Y axis.
- *
- * const torso = Solid.ellipsoid([0.5, 0.7, 0.3]).paint([0.5, 0.1, 0.9]);
- * const neck = Solid.capsule([0, 0.5, 0], [0, 0.9, 0], 0.15);
- * const geometry = solidGeometry(torso.blend(neck, 0.15), { resolution: 48 });
- */
-export declare class Solid {
-    static sphere(radius?: number): Solid;
-    static ellipsoid(radii: Vec3): Solid;
-    /** Full width/height/depth. Rounding stays inside these dimensions. */
-    static box(size: Vec3, radius?: number): Solid;
-    static capsule(start: Vec3, end: Vec3, radius: number): Solid;
-    static cylinder(radius: number, height: number): Solid;
-    /** Major radius to the tube center; minor radius of the tube itself. */
-    static torus(radius: number, tube: number): Solid;
-    /** Balanced union for many parts; avoids building a deeply nested operation chain. */
-    static union(...solids: readonly Solid[]): Solid;
-    union(other: Solid): Solid;
-    /** Smoothly weld overlapping forms; blend controls the transition width in world units. */
-    blend(other: Solid, blend: number): Solid;
-    subtract(other: Solid): Solid;
-    intersect(other: Solid): Solid;
-    translate(position: Vec3): Solid;
-    rotate(rotation: Quat): Solid;
-    scale(scale: number | Vec3): Solid;
-    /** Vertex colors blend with the surface at smooth joins. Apply after subtract() to color cut walls. */
-    paint(color: Color): Solid;
-    /** A shell centered on the original surface; thickness is its full wall thickness. */
-    shell(thickness: number): Solid;
-    /** Seeded fractal value noise. Use a resolution fine enough to sample its smallest features. */
-    displace(options: DisplacementOptions): Solid;
-    /** Serializable recipe for caching or inspecting a generated asset. */
-    toJSON(): Node;
-}
-
-/** Tessellates into editable, unregistered geometry. Prefer createSolid() for automatic model reuse. */
-export declare function solidGeometry(solid: Solid, options?: SolidOptions): Geometry;
-
-/**
- * Tessellates, cleans and registers a solid once, then returns its cached model on later calls
- * with the same recipe/options. White vertex colors can be tinted per spawned entity. Temporary
- * intermediate meshes consume no IDs. Prepared solids persist automatically when platform storage
- * is available; storage failure falls back to building. Call after warmUpEngine(), before spawning a run.
- */
-export declare function createSolid(solid: Solid, options?: SolidOptions & ShapeOptions): Model;
-
-/**
  * Returns new geometry, preserving the input and its normal/color/UV seams. Removes degenerate
  * triangles and unused/identical vertices, simplifies within the error bound, then orders buffers
  * for GPU reuse. The error bound may prevent reaching the requested ratio. Opaque static meshes only:
@@ -2114,21 +2048,6 @@ export declare function deformGeometry(geometry: Geometry, deform: (position: Ve
     number,
     number
 ]) => Vec3): Geometry;
-
-export interface DisplacementOptions {
-    amplitude: number;
-    frequency?: number;
-    seed?: number;
-    /** 1..6 octaves. Default 3. */
-    octaves?: number;
-}
-
-export interface SolidOptions {
-    /** Cells across the longest dimension, 8..128. Default 48. Higher costs cubic sampling work. */
-    resolution?: number;
-    /** Planar UV projection. Use parametricSurface/loft for explicitly authored UVs. Default xy. */
-    uv?: 'xy' | 'xz' | 'yz';
-}
 
 export interface OptimizeOptions {
     /** Target triangle fraction in (0,1]. Default 1: lossless cleanup, welding and GPU cache ordering. */

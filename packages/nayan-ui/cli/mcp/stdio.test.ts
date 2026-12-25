@@ -222,15 +222,16 @@ test('API lookups preserve type-only re-exports and long signatures', async () =
     }
     const webAlias = await client.callTool({ name: apiTool, arguments: { names: ['World'], importPath: 'nayan-ui/web', platform: 'ios' } });
     expect(webAlias.structuredContent).toMatchObject({ entries: [], unavailable: ['World'] });
-    const solid = await client.callTool({ name: apiTool, arguments: { names: ['Solid', 'Solid.union'], platform: 'web' } });
-    expect(solid.structuredContent).toMatchObject({
-      entries: [
-        { name: 'Solid', typeOnly: false, signatures: ['class Solid'] },
-        { member: 'union', category: 'member', signatures: ['union(other: Solid): Solid'] },
-        { member: 'union', category: 'static', signatures: ['union(...solids: readonly Solid[]): Solid'] }
-      ],
-      unavailable: []
+    const legacy = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['Solid', 'createSolid', 'solidGeometry'], importPath: 'nayan-ui/games', platform: 'web' }
     });
+    expect(legacy.structuredContent).toMatchObject({ entries: [], unavailable: ['Solid', 'createSolid', 'solidGeometry'] });
+    const modeling = await client.callTool({
+      name: apiTool,
+      arguments: { names: ['createModel'], importPath: 'nayan-ui/modeling', platform: 'web' }
+    });
+    expect(modeling.structuredContent).toMatchObject({ entries: [{ name: 'createModel' }], unavailable: [] });
 
     const long = await client.callTool({ name: apiTool, arguments: { names: ['audio', 'NText', 'GameViewProps'], platform: 'web' } });
     expect(long.structuredContent).toMatchObject({

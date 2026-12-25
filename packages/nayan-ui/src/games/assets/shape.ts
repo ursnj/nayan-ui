@@ -5,7 +5,7 @@ import { type MeshGeometry, meshInfo, registerMesh, VERTEX_FLOATS } from '../ren
 import { type Shape, SHAPE_MESH, type Vec3 } from '../types';
 import type { Color, Quat } from '../world/types';
 import { type Model, nativeGeometry } from './model';
-import type { OptimizeOptions } from './modelling';
+import type { OptimizeOptions } from './geometry';
 import { FieldFunction, paintGeometry } from './procedural';
 
 const TAU = Math.PI * 2;

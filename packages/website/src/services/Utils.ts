@@ -1913,7 +1913,7 @@ export const engineSidebarItems: SidebarItem[] = [
   engineSidebarItem("procedural-geometry", "Procedural Geometry", PenTool),
   engineSidebarItem("surfaces-lofts", "Surfaces & Lofts", Map),
   engineSidebarItem("procedural-worlds", "Procedural Worlds", Mountain),
-  engineSidebarItem("solid-modelling", "Solid Modelling", Layers),
+  engineSidebarItem("mesh-optimization", "Mesh Optimization", Layers),
   { title: "Advanced", description: "", link: "", isHeading: true },
   engineSidebarItem("cache-performance", "Cache & Performance", Gauge),
   engineSidebarItem("render-source", "RenderSource", Code2),

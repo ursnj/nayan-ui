@@ -2,7 +2,6 @@ import { dlopen, ptr, toArrayBuffer } from 'bun:ffi';
 // Optional native test harness; never imported by application code.
 export function createNativeGeometryHost(library: string) {
   const f = dlopen(library, {
-    engine_geometry_solid: { args: ['ptr', 'usize'], returns: 'ptr' },
     engine_geometry_optimize: {
       args: ['ptr', 'usize', 'ptr', 'usize', 'f32', 'f32', 'i32'],
       returns: 'ptr'
@@ -24,7 +23,7 @@ export function createNativeGeometryHost(library: string) {
       returns: 'void'
     }
   }).symbols;
-  const unpack = (r: ReturnType<typeof f.engine_geometry_solid>) => {
+  const unpack = (r: ReturnType<typeof f.engine_geometry_optimize>) => {
     try {
       const error = String(f.engine_geometry_error(r));
       if (error) throw Error(error);
@@ -41,10 +40,6 @@ export function createNativeGeometryHost(library: string) {
     }
   };
   return {
-    geometrySolid: (recipe: string) => {
-      const b = new TextEncoder().encode(recipe);
-      return unpack(f.engine_geometry_solid(ptr(b), b.length));
-    },
     geometryOptimize: (v: ArrayBuffer, i: ArrayBuffer, r: number, e: number, l: boolean) =>
       unpack(
         f.engine_geometry_optimize(

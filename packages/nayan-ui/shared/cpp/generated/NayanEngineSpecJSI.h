@@ -91,7 +91,6 @@ protected:
     methodMap_["cacheRemove"] = MethodMetadata {.argCount = 1, .invoker = __cacheRemove};
     methodMap_["cacheClear"] = MethodMetadata {.argCount = 0, .invoker = __cacheClear};
     methodMap_["shapePrepare"] = MethodMetadata {.argCount = 3, .invoker = __shapePrepare};
-    methodMap_["solidPrepare"] = MethodMetadata {.argCount = 2, .invoker = __solidPrepare};
     methodMap_["modelingCreate"] = MethodMetadata {.argCount = 1, .invoker = __modelingCreate};
     methodMap_["modelLoad"] = MethodMetadata {.argCount = 3, .invoker = __modelLoad};
     methodMap_["modelLoadAsync"] = MethodMetadata {.argCount = 3, .invoker = __modelLoadAsync};
@@ -106,7 +105,6 @@ protected:
     methodMap_["renderModel"] = MethodMetadata {.argCount = 3, .invoker = __renderModel};
     methodMap_["pathExtrude"] = MethodMetadata {.argCount = 4, .invoker = __pathExtrude};
     methodMap_["geometrySmoothNormals"] = MethodMetadata {.argCount = 2, .invoker = __geometrySmoothNormals};
-    methodMap_["geometrySolid"] = MethodMetadata {.argCount = 1, .invoker = __geometrySolid};
     methodMap_["geometryOptimize"] = MethodMetadata {.argCount = 5, .invoker = __geometryOptimize};
     methodMap_["geometryFaceOutward"] = MethodMetadata {.argCount = 2, .invoker = __geometryFaceOutward};
     methodMap_["geometryPlace"] = MethodMetadata {.argCount = 8, .invoker = __geometryPlace};
@@ -823,15 +821,6 @@ private:
       count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asString(rt));
   }
 
-  static jsi::Value __solidPrepare(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
-    static_assert(
-      bridging::getParameterCount(&T::solidPrepare) == 3,
-      "Expected solidPrepare(...) to have 3 parameters");
-    return bridging::callFromJs<double>(rt, &T::solidPrepare,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
-      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt),
-      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asString(rt));
-  }
-
   static jsi::Value __modelingCreate(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
     static_assert(
       bridging::getParameterCount(&T::modelingCreate) == 2,
@@ -954,14 +943,6 @@ private:
     bridging::callFromJs<void>(rt, &T::geometrySmoothNormals,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
       count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asObject(rt),
       count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asObject(rt));return jsi::Value::undefined();
-  }
-
-  static jsi::Value __geometrySolid(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
-    static_assert(
-      bridging::getParameterCount(&T::geometrySolid) == 2,
-      "Expected geometrySolid(...) to have 2 parameters");
-    return bridging::callFromJs<jsi::Object>(rt, &T::geometrySolid,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
-      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
   }
 
   static jsi::Value __geometryOptimize(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {

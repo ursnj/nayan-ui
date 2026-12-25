@@ -203,7 +203,7 @@ export const catalogTopics: readonly CatalogTopic[] = [
   topic('engine', 'procedural-game-content', 'Procedural Geometry and Worlds',
     'Build meshes, terrain, surfaces, and procedural scenes on the Nayan Game Engine.',
     'Start with small reproducible recipes and inspect the result before generating a larger world. Cache reusable shapes and choose the level of detail the camera needs.',
-    [...engine('modeling', 'procedural-geometry', 'procedural-worlds', 'surfaces-lofts', 'solid-modelling', 'models-textures', 'cache-performance', 'render-source'), ...modulePages('modeling'), '/examples/penguin-animation']),
+    [...engine('modeling', 'procedural-geometry', 'procedural-worlds', 'surfaces-lofts', 'mesh-optimization', 'models-textures', 'cache-performance', 'render-source'), ...modulePages('modeling'), '/examples/penguin-animation']),
   topic('engine', 'game-code-examples', 'Game Code Examples and APIs',
     'Find runnable engine examples, drawing, fonts, game recipes, and documented exports.',
     'Try a runnable scene before extending it. Read the public API alongside the host lifecycle and verify changes on the same platform as your game.',

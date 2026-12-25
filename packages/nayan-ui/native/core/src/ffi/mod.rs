@@ -21,8 +21,8 @@ pub mod android;
 pub mod media;
 #[path = "../../../games/rust/ffi/model.rs"]
 pub mod model;
-#[path = "../../../games/rust/ffi/modelling.rs"]
-pub mod modelling;
+#[path = "../../../games/rust/ffi/geometry.rs"]
+pub mod geometry;
 #[cfg(any(feature = "modeling", not(target_arch = "wasm32")))]
 #[path = "../../../modeling/rust/ffi.rs"]
 pub mod modeling;

@@ -144,7 +144,6 @@ export interface Spec extends TurboModule {
   cacheRemove(key: string): boolean;
   cacheClear(): boolean;
   shapePrepare(vertices: Object, indices: Object, options: string): number;
-  solidPrepare(recipe: string, options: string): number;
   modelingCreate(recipe: string): number;
   modelLoad(data: Object, center: boolean, fit: number): number;
   /** `modelLoad` on a background native thread (the data is copied first): resolves to the mesh id, or -1. */
@@ -177,8 +176,6 @@ export interface Spec extends TurboModule {
   pathExtrude(points: Object, counts: Array<number>, depth: number, evenOdd: boolean): Object;
   /** Recomputes normals in place (vertex / u32 index ArrayBuffers), averaged across vertices at the same place. */
   geometrySmoothNormals(vertices: Object, indices: Object): void;
-  /** Tessellates a solid recipe; returns independent vertex/index ArrayBuffers, with no mesh registration. */
-  geometrySolid(recipe: string): Object;
   /** Cleans, simplifies and optimizes a mesh, preserving normal/color/UV attributes. */
   geometryOptimize(vertices: Object, indices: Object, ratio: number, error: number, lockBorders: boolean): Object;
   /** Flips triangles in place whose winding disagrees with their vertex normals. */

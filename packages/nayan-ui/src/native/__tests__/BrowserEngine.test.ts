@@ -53,10 +53,7 @@ test('geometry boundary checks reject invalid contours and outputs without corru
       engine.geometryPlace(vertices, indices, [...p], 0, new ArrayBuffer(vertices.byteLength), vo, new ArrayBuffer(indices.byteLength), io)
     ).toThrow('output bounds');
   }
-  expect(() => engine.geometrySolid('invalid JSON')).toThrow();
   expect(() => engine.geometryOptimize(new Float32Array([NaN]).buffer, new Uint32Array([0, 0, 0]).buffer, 1, 0.01, true)).toThrow();
-  const result = engine.geometrySolid('{"solid":{"kind":"sphere","radius":1},"resolution":12}');
-  expect(result.vertices.byteLength).toBeGreaterThan(0);
   expect(engine.modelSize(4095)).toEqual([0, 0, 0]);
   expect(engine.textureSize(0xffffffff)).toEqual([0, 0]);
 });

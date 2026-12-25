@@ -2127,14 +2127,14 @@
       "description": "Sample parametric surfaces, loft smooth bodies and sculpt geometry. Parametric surfaces Lofts, blocks and ellipsoids Smooth curves and deformation parametricSurface(sample, options) turns (u, v) from 0 to 1 into positions, for terrain, cloth, wings and ribbons. Triangles wind by dP/du \u00d7 dP/dv, so order coordinates so the front faces outward. loft(sections, options) runs a smooth closed body through rounded-rectangle cross-sections along Z: vehicle shells, cabins, shoes. It needs at least two sections in strictly increasing or decreasing z. block(w, h, d, square = 6, color?) is a rounded box with flat end caps, and ellipsoid(radii, color?, around = 16) an exact ellipsoid. All three return Geometry to merge or deform before createShape. smoothCurve(points) returns a smooth Hermite function through increasing [x, value] points, clamped past the ends, for profiles and tuning curves. deformGeometry(geometry, (position, uv) => Vec3) moves every vertex of a copy and recomputes its normals. Deform smooth surfaces before adding hard-edged parts; it can't change a registered model or keep a rig."
     },
     {
-      "path": "/game-engine/solid-modelling",
-      "title": "Solid Modelling",
+      "path": "/game-engine/mesh-optimization",
+      "title": "Mesh Optimization",
       "category": "Game Engine Guide",
       "theme": [
         "#f97316",
         "#ec4899"
       ],
-      "description": "Model solids in code, then optimize them and prepare LOD levels. Build a solid Tessellate, inspect and deform Optimize and build LOD levels A Solid is an immutable recipe: every operation returns a new Solid. Primitives are centred at the origin, and cylinders and tori stand on the Y axis. createSolid(solid, options) tessellates, optimizes and registers the recipe once, then returns the same model for the same recipe. Call it after warmUpEngine, during setup; paint takes 0..1 tuples, and white parts can be tinted per entity. solidGeometry(solid, { resolution, uv }) returns editable, unregistered Geometry: resolution is 8..128 cells across the longest side (default 48) and uv picks the planar projection 'xy' (default), 'xz' or 'yz'. Cost grows roughly cubically with resolution, so build during setup, never in onUpdate. getGeometryStats reports vertices, triangles, bytes and bounds without registering anything. deformGeometry(geometry, (position, uv) => newPosition) sculpts a copy of one smooth surface and recomputes its normals. optimizeGeometry(geometry, { ratio, error, lockBorders }) returns a cleaned copy: ratio 1 (default) only welds and reorders, lower ratios simplify within error (default 0.001), and lockBorders (default true) keeps open edges fixed. Use it on static opaque meshes only, never on skinned meshes or geometry whose vertex indices other code reads. createGeometryLods(geometry, ratios = [1, 0.5, 0.25], options) simplifies the original independently per level. There is no automatic LOD switch: register the levels once and swap an entity's mesh when its distance changes."
+      "description": "Inspect and optimize geometry, then prepare levels of detail for static meshes. Show a smooth 3D mesh alongside progressively simpler wireframes."
     },
     {
       "path": "/game-engine/cache-performance",

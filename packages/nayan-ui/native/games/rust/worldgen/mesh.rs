@@ -6,7 +6,7 @@ use super::field::{Graph, GraphSpec, Scratch};
 use super::paint::{self, FieldFn};
 use super::rng::Rng;
 use super::sweep::{self, FacePaint};
-use crate::assets::modelling::Geometry;
+use crate::assets::geometry::Geometry;
 use serde::Deserialize;
 
 pub const VERTEX_FLOATS: usize = 11;

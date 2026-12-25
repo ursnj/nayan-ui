@@ -266,7 +266,6 @@ int32_t engine_cache_write(const uint8_t *key, size_t length, const uint8_t *byt
 int32_t engine_cache_remove(const uint8_t *key, size_t length);
 int32_t engine_cache_clear(void);
 int32_t engine_shape_prepare(const float *vertices, size_t floats, const uint32_t *indices, size_t count, const uint8_t *options, size_t length);
-int32_t engine_solid_prepare(const uint8_t *recipe, size_t count, const uint8_t *options, size_t length);
 
 int32_t engine_mesh_create(const float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count);
 // Fills 2D contours (points = [x, y] pairs, counts[k] points per contour; y up) by the non-zero or
@@ -279,10 +278,9 @@ size_t engine_path_extrude_copy(float *out, size_t cap);
 // their normals.
 void engine_geometry_smooth_normals(float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count);
 
-// Intermediate modelling results own their memory and allocate no registered mesh IDs. Data is
+// Intermediate geometry results own their memory and allocate no registered mesh IDs. Data is
 // [vertex_count, index_count, 11 floats per vertex (as u32 bits), u32 indices], valid until free.
 typedef struct EngineGeometry EngineGeometry;
-EngineGeometry *engine_geometry_solid(const uint8_t *recipe, size_t len);
 EngineGeometry *engine_geometry_optimize(const float *vertices, size_t floats, const uint32_t *indices, size_t count, float ratio, float error, int32_t lock_borders);
 const uint32_t *engine_geometry_data(const EngineGeometry *result);
 size_t engine_geometry_size(const EngineGeometry *result);

@@ -1,8 +1,8 @@
 //! Prepared geometry is keyed, normalized, optimized, restored and registered entirely in Rust.
 use super::{
-    cache, geometry, model,
-    modelling::{self, Geometry},
-    shape,
+    cache,
+    geometry::{self, Geometry},
+    model, shape,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -181,30 +181,26 @@ pub fn shape(vertices: &[f32], indices: &[u32], options: &[u8]) -> Result<crate:
         })
     })
 }
-pub fn solid(recipe: &[u8], options: &[u8]) -> Result<crate::MeshId, String> {
-    let settings: Options = serde_json::from_slice(options).map_err(|e| e.to_string())?;
-    let key = format!("prepared-solid-v1:{}", cache::fingerprint(&[&canonical(recipe)?, &canonical(options)?]));
-    get(key, &settings, || modelling::generate(recipe))
-}
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn solids_reuse_registrations_and_materials_are_independent() {
-        let recipe = br#"{"solid":{"kind":"sphere","radius":0.73},"resolution":16}"#;
-        let matte = solid(recipe, br#"{"shine":0,"optimize":{}}"#).unwrap();
-        assert_eq!(matte, solid(recipe, br#"{"optimize":{},"shine":0}"#).unwrap());
+    fn shapes_reuse_registrations_and_materials_are_independent() {
+        crate::assets::builtin_meshes::generate_builtin_meshes();
+        let sphere = crate::render::mesh_data(crate::shapes::SPHERE).unwrap();
+        let matte = shape(&sphere.vertices, &sphere.indices, br#"{"shine":0,"optimize":{}}"#).unwrap();
+        assert_eq!(matte, shape(&sphere.vertices, &sphere.indices, br#"{"optimize":{},"shine":0}"#).unwrap());
         let rendered = crate::render::mesh_data(matte).unwrap();
         assert_eq!(rendered.shine, 0.0);
-        assert_eq!(matte, solid(recipe, br#"{"shine":0,"optimize":{}}"#).unwrap());
+        assert_eq!(matte, shape(&sphere.vertices, &sphere.indices, br#"{"shine":0,"optimize":{}}"#).unwrap());
         assert!(
             std::sync::Arc::ptr_eq(&rendered, &crate::render::mesh_data(matte).unwrap()),
             "cache hit must not upload geometry again"
         );
-        let glossy = solid(recipe, br#"{"shine":0.8,"optimize":{}}"#).unwrap();
+        let glossy = shape(&sphere.vertices, &sphere.indices, br#"{"shine":0.8,"optimize":{}}"#).unwrap();
         assert_ne!(matte, glossy);
         assert_eq!(model::get(matte).unwrap().vertices, model::get(glossy).unwrap().vertices);
-        assert!(solid(recipe, br#"{"optimize":{"ratio":-1}}"#).is_err());
+        assert!(shape(&sphere.vertices, &sphere.indices, br#"{"optimize":{"ratio":-1}}"#).is_err());
     }
     #[test]
     fn shape_hash_matches_value_by_value_hashing() {

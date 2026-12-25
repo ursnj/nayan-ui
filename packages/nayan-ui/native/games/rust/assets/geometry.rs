@@ -7,10 +7,16 @@ use std::collections::HashMap;
 
 pub const VERTEX_FLOATS: usize = 11;
 
+#[derive(Clone, Debug, Default)]
+pub struct Geometry {
+    pub vertices: Vec<f32>,
+    pub indices: Vec<u32>,
+}
+
 /// Lossless cleanup at ratio 1, or attribute-aware simplification below 1. Input stays untouched.
 /// The error limit is relative to the largest dimension; borders and all eight normal/color/UV
 /// attributes participate, so separate materials, painted features and texture seams survive.
-pub fn optimize(vertices: &[f32], indices: &[u32], ratio: f32, error: f32, lock_borders: bool) -> Result<super::modelling::Geometry, String> {
+pub fn optimize(vertices: &[f32], indices: &[u32], ratio: f32, error: f32, lock_borders: bool) -> Result<Geometry, String> {
     if vertices.len() % VERTEX_FLOATS != 0 || indices.len() % 3 != 0 || vertices.iter().any(|x| !x.is_finite()) {
         return Err("geometry needs finite 11-float vertices and complete triangles".into());
     }
@@ -22,7 +28,7 @@ pub fn optimize(vertices: &[f32], indices: &[u32], ratio: f32, error: f32, lock_
         return Err("geometry index is outside the vertex buffer".into());
     }
     if indices.is_empty() {
-        return Ok(super::modelling::Geometry::default());
+        return Ok(Geometry::default());
     }
     let mut triangles = Vec::with_capacity(indices.len());
     for t in indices.chunks_exact(3) {
@@ -32,7 +38,7 @@ pub fn optimize(vertices: &[f32], indices: &[u32], ratio: f32, error: f32, lock_
         }
     }
     if triangles.is_empty() {
-        return Ok(super::modelling::Geometry::default());
+        return Ok(Geometry::default());
     }
     let original = vertices.as_chunks::<VERTEX_FLOATS>().0;
     // Weld only identical complete vertices. A position-only weld would destroy hard edges/UVs.
@@ -55,7 +61,7 @@ pub fn optimize(vertices: &[f32], indices: &[u32], ratio: f32, error: f32, lock_
     }
     meshopt::optimize_vertex_cache_in_place(&mut triangles, compact.len());
     let compact = meshopt::optimize_vertex_fetch(&mut triangles, &compact);
-    Ok(super::modelling::Geometry {
+    Ok(Geometry {
         vertices: compact.into_iter().flatten().collect(),
         indices: triangles,
     })
@@ -422,7 +428,8 @@ mod tests {
 
     #[test]
     fn simplification_reduces_a_dense_sphere_and_only_reuses_authored_vertices() {
-        let g = super::super::modelling::generate(br#"{"solid":{"kind":"sphere","radius":1},"resolution":32}"#).unwrap();
+        crate::assets::builtin_meshes::generate_builtin_meshes();
+        let g = crate::render::mesh_data(crate::shapes::SPHERE).unwrap();
         let small = optimize(&g.vertices, &g.indices, 0.25, 0.02, true).unwrap();
         assert!(small.indices.len() < g.indices.len() / 2);
         assert!(small.vertices.len() < g.vertices.len() / 2);

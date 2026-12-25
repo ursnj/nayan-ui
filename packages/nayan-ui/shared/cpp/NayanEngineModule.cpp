@@ -839,11 +839,6 @@ double NayanEngineModule::shapePrepare(jsi::Runtime &rt, jsi::Object vertices, j
   return nativeWork(engine_shape_prepare, reinterpret_cast<const float *>(v.data(rt)), v.size(rt)/4,
     reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt)/4, reinterpret_cast<const uint8_t *>(text.data()), text.size());
 }
-double NayanEngineModule::solidPrepare(jsi::Runtime &rt, jsi::String recipe, jsi::String options) {
-  const auto r = recipe.utf8(rt); const auto o = options.utf8(rt);
-  return nativeWork(engine_solid_prepare, reinterpret_cast<const uint8_t *>(r.data()), r.size(), reinterpret_cast<const uint8_t *>(o.data()), o.size());
-}
-
 double NayanEngineModule::modelingCreate(jsi::Runtime &rt, jsi::String recipe) {
   const auto json = recipe.utf8(rt);
   std::unique_ptr<EngineModelingResult, decltype(&engine_modeling_free)> result(
@@ -946,11 +941,6 @@ void NayanEngineModule::geometrySmoothNormals(jsi::Runtime &rt, jsi::Object vert
   nativeWork(engine_geometry_smooth_normals,
       reinterpret_cast<float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)),
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t));
-}
-
-jsi::Object NayanEngineModule::geometrySolid(jsi::Runtime &rt, jsi::String recipe) {
-  const auto json = recipe.utf8(rt);
-  return geometryResult(rt, nativeWork(engine_geometry_solid, reinterpret_cast<const uint8_t *>(json.data()), json.size()));
 }
 
 jsi::Object NayanEngineModule::geometryOptimize(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, double ratio, double error, bool lockBorders) {

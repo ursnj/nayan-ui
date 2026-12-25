@@ -354,6 +354,12 @@
     "guide": "/game-engine/models-textures"
   },
   {
+    "name": "loadModelBytes",
+    "module": "games/assets/model",
+    "typeOnly": false,
+    "guide": "/game-engine/models-textures"
+  },
+  {
     "name": "Model",
     "module": "games/assets/model",
     "typeOnly": true,
@@ -438,70 +444,40 @@
     "guide": "/game-engine/models-textures"
   },
   {
-    "name": "Solid",
-    "module": "games/assets/modelling",
-    "typeOnly": false,
-    "guide": "/game-engine/solid-modelling"
-  },
-  {
-    "name": "solidGeometry",
-    "module": "games/assets/modelling",
-    "typeOnly": false,
-    "guide": "/game-engine/solid-modelling"
-  },
-  {
-    "name": "createSolid",
-    "module": "games/assets/modelling",
-    "typeOnly": false,
-    "guide": "/game-engine/solid-modelling"
-  },
-  {
     "name": "optimizeGeometry",
-    "module": "games/assets/modelling",
+    "module": "games/assets/geometry",
     "typeOnly": false,
-    "guide": "/game-engine/solid-modelling"
+    "guide": "/game-engine/mesh-optimization"
   },
   {
     "name": "createGeometryLods",
-    "module": "games/assets/modelling",
+    "module": "games/assets/geometry",
     "typeOnly": false,
-    "guide": "/game-engine/solid-modelling"
+    "guide": "/game-engine/mesh-optimization"
   },
   {
     "name": "getGeometryStats",
-    "module": "games/assets/modelling",
+    "module": "games/assets/geometry",
     "typeOnly": false,
-    "guide": "/game-engine/solid-modelling"
+    "guide": "/game-engine/mesh-optimization"
   },
   {
     "name": "deformGeometry",
-    "module": "games/assets/modelling",
+    "module": "games/assets/geometry",
     "typeOnly": false,
-    "guide": "/game-engine/solid-modelling"
-  },
-  {
-    "name": "DisplacementOptions",
-    "module": "games/assets/modelling",
-    "typeOnly": true,
-    "guide": "/game-engine/solid-modelling"
-  },
-  {
-    "name": "SolidOptions",
-    "module": "games/assets/modelling",
-    "typeOnly": true,
-    "guide": "/game-engine/solid-modelling"
+    "guide": "/game-engine/mesh-optimization"
   },
   {
     "name": "OptimizeOptions",
-    "module": "games/assets/modelling",
+    "module": "games/assets/geometry",
     "typeOnly": true,
-    "guide": "/game-engine/solid-modelling"
+    "guide": "/game-engine/mesh-optimization"
   },
   {
     "name": "GeometryStats",
-    "module": "games/assets/modelling",
+    "module": "games/assets/geometry",
     "typeOnly": true,
-    "guide": "/game-engine/solid-modelling"
+    "guide": "/game-engine/mesh-optimization"
   },
   {
     "name": "loft",

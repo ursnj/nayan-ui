@@ -1,9 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { createTestCore } from '../../../native/__tests__/core';
 
-// Lathes, tubes and lofts are built by the native core (the WASM build here); solids and the
-// optimizer stay unlinked, to check that they explain the rebuild requirement.
-const native = { ...(await createTestCore()), geometrySolid: undefined, geometryOptimize: undefined };
+const native = { ...(await createTestCore()), geometryOptimize: undefined };
 mock.module('../../../native/NativeNayanEngine', () => ({ default: native }));
 
 mock.module('react-native', () => ({
@@ -11,35 +9,11 @@ mock.module('react-native', () => ({
   TurboModuleRegistry: { get: () => null },
   Image: { resolveAssetSource: () => null }
 }));
-const { Solid, solidGeometry, optimizeGeometry, createGeometryLods, getGeometryStats, deformGeometry } = await import('../modelling');
+const { optimizeGeometry, createGeometryLods, getGeometryStats, deformGeometry } = await import('../geometry');
 const { loft, ellipsoid, smoothCurve } = await import('../loft');
 const { parametricSurface } = await import('../surface');
 
-test('solid recipes preserve their inputs and composition order', () => {
-  const position: [number, number, number] = [1, 2, 3];
-  const base = Solid.box([2, 3, 4], 0.2);
-  const moved = base.translate(position).scale(2).subtract(Solid.cylinder(0.2, 10));
-  position[0] = 50;
-  const recipe = JSON.parse(JSON.stringify(moved));
-  expect(base.toJSON()).toEqual({ kind: 'box', size: [2, 3, 4], radius: 0.2 });
-  expect(recipe.a.child.position).toEqual([1, 2, 3]);
-  expect(recipe.a.scale).toEqual([2, 2, 2]);
-  expect(recipe.b.kind).toBe('cylinder');
-  expect(Solid.sphere().paint([1, 0.5, 0, 0.2]).toJSON()).toMatchObject({
-    color: [1, 0.5, 0]
-  });
-});
-
-test('many solids use a balanced recipe and native-only tools explain the rebuild requirement', () => {
-  const recipe = Solid.union(...Array.from({ length: 64 }, (_, i) => Solid.sphere().translate([i, 0, 0])));
-  const depth = (value: unknown): number => {
-    if (!value || typeof value !== 'object') return 0;
-    const node = value as { a?: unknown; b?: unknown; child?: unknown };
-    return 1 + Math.max(0, ...[node.a, node.b, node.child].filter(Boolean).map(depth));
-  };
-  expect(depth(recipe.toJSON())).toBeLessThan(10);
-  expect(() => Solid.union()).toThrow('at least one');
-  expect(() => solidGeometry(recipe)).toThrow('rebuild');
+test('mesh optimization reports missing native support and rejects invalid LOD ratios', () => {
   expect(() =>
     optimizeGeometry({
       vertices: new Float32Array(),

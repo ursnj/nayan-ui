@@ -37,7 +37,7 @@ const targets = {
   "assets/AssetCache": "cache-performance",
   "assets/texture": "models-textures",
   "assets/ProceduralCache": "cache-performance",
-  "assets/modelling": "solid-modelling",
+  "assets/geometry": "mesh-optimization",
   "assets/loft": "surfaces-lofts",
   "assets/surface": "surfaces-lofts",
   "assets/shape": "procedural-geometry",

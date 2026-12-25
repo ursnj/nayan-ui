@@ -1,7 +1,9 @@
 const penguinAlias = { source: '/examples/sculta-penguin', destination: '/examples/penguin-animation' } as const;
+const meshGuideAlias = { source: '/game-engine/solid-modelling', destination: '/game-engine/mesh-optimization' } as const;
 
 export const canonicalPageAliases = {
   [penguinAlias.source]: penguinAlias.destination,
+  [meshGuideAlias.source]: meshGuideAlias.destination,
   '/game-engine/playground': '/playground',
   '/game-engine/react': '/react/installation',
   '/game-engine/react-native': '/react-native/installation',
@@ -37,7 +39,8 @@ const sectionAliases = [
 
 const examplePrefixes = ['', '/game-engine', '/engine', '/nayan-game-engine'];
 
-export const exampleRedirects = [
+export const pageRedirects = [
+  { ...meshGuideAlias, permanent: true },
   ...examplePrefixes.map((prefix) => ({
     source: `${prefix}${penguinAlias.source}`,
     destination: penguinAlias.destination,

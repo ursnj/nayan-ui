@@ -132,10 +132,10 @@ export const engineNavigation = [
     link: "/game-engine/procedural-worlds",
   },
   {
-    slug: "solid-modelling",
-    title: "Solid modelling, optimization and LOD",
-    description: "Build solids, combine shapes and prepare optimized geometry.",
-    link: "/game-engine/solid-modelling",
+    slug: "mesh-optimization",
+    title: "Mesh optimization and LOD",
+    description: "Inspect and optimize geometry, then prepare levels of detail for static meshes.",
+    link: "/game-engine/mesh-optimization",
   },
   {
     slug: "scoreboard-timers",

@@ -88,7 +88,6 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   bool cacheRemove(jsi::Runtime &rt, jsi::String key);
   bool cacheClear(jsi::Runtime &rt);
   double shapePrepare(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, jsi::String options);
-  double solidPrepare(jsi::Runtime &rt, jsi::String recipe, jsi::String options);
   double modelingCreate(jsi::Runtime &rt, jsi::String recipe);
   double modelLoad(jsi::Runtime &rt, jsi::Object data, bool center, double fit);
   jsi::Value modelLoadAsync(jsi::Runtime &rt, jsi::Object data, bool center, double fit);
@@ -103,7 +102,6 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   bool renderModel(jsi::Runtime &rt, double mesh, double texture, double shine);
   jsi::Object pathExtrude(jsi::Runtime &rt, jsi::Object points, jsi::Array counts, double depth, bool evenOdd);
   void geometrySmoothNormals(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
-  jsi::Object geometrySolid(jsi::Runtime &rt, jsi::String recipe);
   jsi::Object geometryOptimize(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, double ratio, double error, bool lockBorders);
   void geometryFaceOutward(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
   void geometryPlace(

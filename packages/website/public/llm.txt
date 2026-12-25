@@ -230,8 +230,8 @@ nayan-games ships its own browser build (lib/web), so its games run in React web
 - Structured API usage summary: https://www.nayanui.com/nayan-game-engine.json
 
 Start from templates/blank in the GitHub repository (walkthrough at /game-engine/first-game), then the recipes. Load assets with
-loadModel, loadTexture, loadFont, audio.load, createShape and createSolid during setup; the engine caches
-and persists them (native app-private files, web IndexedDB, no eviction). No app-side asset caches.
+loadModel, loadTexture, loadFont, audio.load and createShape during setup. Author procedural models with
+Sculta and call createModel from nayan-ui/modeling. Reuse registered models across entities.
 clearAssetCache() only from a user action. nayan-games loads each game behind its own loading screen
 and runs on the web through its bundled React Native Web adapters; see /games/installation.
 

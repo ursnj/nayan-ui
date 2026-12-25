@@ -28,7 +28,7 @@ const { loadFont, measureText } = await import('../font');
 const { meshInfo } = await import('../../render/meshes');
 const { World } = await import('../../world/World');
 const { Path, shapeGeometry, createShape, extrude, lathe, merge, recolor } = await import('../shape');
-const { Solid, solidGeometry, createSolid, optimizeGeometry, createGeometryLods, getGeometryStats } = await import('../modelling');
+const { optimizeGeometry, createGeometryLods, getGeometryStats } = await import('../geometry');
 const { loft, block, ellipsoid } = await import('../loft');
 const { parametricSurface } = await import('../surface');
 function valid(geometry: Geometry) {
@@ -208,29 +208,6 @@ test('partial lathes tessellate both monotonic and indented cut faces with autho
       color: [1, 0, 0]
     })
   );
-});
-
-test('all solid primitives and CSG operations produce finite native geometry', () => {
-  const solids = [
-    Solid.sphere(0.4),
-    Solid.ellipsoid([0.4, 0.3, 0.2]),
-    Solid.box([1, 1, 1], 0.1),
-    Solid.capsule([0, -0.3, 0], [0, 0.3, 0], 0.2),
-    Solid.cylinder(0.4, 0.6),
-    Solid.torus(0.4, 0.1)
-  ];
-  for (const solid of solids) valid(solidGeometry(solid, { resolution: 12 }));
-  const cut = Solid.box([1, 1, 1]).subtract(Solid.cylinder(0.2, 2)).intersect(Solid.sphere(0.7));
-  const colored = cut
-    .blend(Solid.sphere(0.2).translate([0.4, 0, 0]), 0.1)
-    .rotate([0, 0, 0, 1])
-    .scale([1, 1.2, 1])
-    .shell(0.1)
-    .paint([0.4, 0.5, 0.6])
-    .displace({ amplitude: 0.01, seed: 42, frequency: 2, octaves: 2 });
-  valid(solidGeometry(colored, { resolution: 16, uv: 'xz' }));
-  const mesh = createSolid(Solid.sphere(0.4), { resolution: 12 });
-  expect(createSolid(Solid.sphere(0.4), { resolution: 12 })).toBe(mesh);
 });
 
 test('optimization and LODs preserve inputs, accept subarrays and respect independent level requests', () => {

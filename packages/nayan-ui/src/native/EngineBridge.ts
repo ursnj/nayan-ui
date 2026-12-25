@@ -43,7 +43,6 @@ type BinarySpec = Omit<
   | 'speechRequest'
   | 'storageRead'
   | 'storageWrite'
-  | 'geometrySolid'
   | 'geometryOptimize'
   | 'modelingCreate'
   | 'modelSize'
@@ -81,7 +80,6 @@ export type EngineBridge = {
   speechRequest?: Spec['speechRequest'];
   storageRead(handle: number, key: string): { value?: string | number | boolean | ArrayBuffer };
   storageWrite(handle: number, key: string, value: { value: string | number | boolean | ArrayBuffer }): void;
-  geometrySolid(recipe: string): NativeGeometry;
   geometryOptimize(vertices: ArrayBufferLike, indices: ArrayBufferLike, ratio: number, error: number, lockBorders: boolean): NativeGeometry;
   modelingCreate?: Spec['modelingCreate'];
   modelSize(mesh: number): [x: number, y: number, z: number];

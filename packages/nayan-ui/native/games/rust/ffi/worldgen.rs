@@ -2,7 +2,7 @@
 //! is reentrant and may run on any thread; queries on one world may come from any thread.
 #![allow(clippy::missing_safety_doc)]
 
-use super::modelling::{EngineGeometry, result};
+use super::geometry::{EngineGeometry, result};
 use crate::worldgen::{self, mesh};
 
 unsafe fn text<'a>(data: *const u8, len: usize) -> Option<&'a str> {
