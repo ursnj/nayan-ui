@@ -8,7 +8,9 @@ import {
   useContext,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState
 } from 'react';
 import { component } from './component';
@@ -21,7 +23,7 @@ import type { ComponentProps, ComponentStyle } from './types';
 const Host = /* @__PURE__ */ component<
   Omit<ComponentProps, 'onChange'> & {
     onChange: (range: ComponentListPlan) => void;
-    onListLayout: (range: ComponentListPlan) => void;
+    onListLayout: (range: ComponentListPlan, flushSync?: (update: () => void) => void) => void;
   }
 >('NList');
 const Item = /* @__PURE__ */ component<ComponentProps & { index: number }>('NListItem');
@@ -64,6 +66,30 @@ function ListRow<T>({
 
 const Row = /* @__PURE__ */ memo(ListRow) as typeof ListRow;
 
+type RowIdentity = { key: string; type: string | number };
+type RecycledRow = RowIdentity & { slot: number };
+type RowPool = { rows: RecycledRow[]; nextSlot: number };
+
+function recycleRows(identities: readonly RowIdentity[], pool: RowPool): RowPool {
+  const incoming = new Map(identities.map(({ key, type }) => [key, type]));
+  const retained = new Map<string, RecycledRow>();
+  const available = new Map<RowIdentity['type'], number[]>();
+  for (const row of pool.rows) {
+    if (incoming.get(row.key) === row.type) {
+      retained.set(row.key, row);
+      continue;
+    }
+    const slots = available.get(row.type);
+    if (slots) slots.push(row.slot);
+    else available.set(row.type, [row.slot]);
+  }
+  let { nextSlot } = pool;
+  return {
+    rows: identities.map((row) => retained.get(row.key) ?? { ...row, slot: available.get(row.type)?.pop() ?? nextSlot++ }),
+    nextSlot
+  };
+}
+
 function accessory(value: ComponentType | ReactElement | null | undefined): ReactNode {
   return value == null ? null : isValidElement(value) ? value : createElement(value);
 }
@@ -82,6 +108,9 @@ export function ListBridge<T>({
   refreshControl,
   renderItem,
   keyExtractor = (_item, index) => String(index),
+  recycleItems = false,
+  getItemType,
+  adaptiveRender = false,
   itemSize: fixedItemSize,
   estimatedItemSize = 96,
   variableSize: measured = false,
@@ -135,6 +164,7 @@ export function ListBridge<T>({
       numColumns,
       masonry,
       variableSize,
+      adaptiveRender,
       fillViewport,
       contentKey,
       canRefresh,
@@ -159,6 +189,7 @@ export function ListBridge<T>({
       numColumns,
       masonry,
       variableSize,
+      adaptiveRender,
       fillViewport,
       contentKey,
       canRefresh,
@@ -189,6 +220,10 @@ export function ListBridge<T>({
   }, [runtime, id, geometry, masonry]);
   const [snapshot, setSnapshot] = useState({ baseline, value: baseline });
   const window = snapshot.baseline === baseline ? snapshot.value : baseline;
+  const committedWindow = useRef(window);
+  useLayoutEffect(() => {
+    committedWindow.current = window;
+  }, [window]);
   const footer = useMemo(() => accessory(ListFooterComponent), [ListFooterComponent]);
   const empty = useMemo(() => accessory(ListEmptyComponent), [ListEmptyComponent]);
   const header = useMemo(() => accessory(ListHeaderComponent), [ListHeaderComponent]);
@@ -207,8 +242,7 @@ export function ListBridge<T>({
     };
   });
 
-  const onListLayout = (next: ComponentListPlan) => {
-    if (keepAllRows || next.configuration !== baseline.configuration) return;
+  const updateWindow = (next: ComponentListPlan) => {
     setSnapshot((previous) => {
       const mounted = previous.baseline === baseline ? previous.value : baseline;
       const ranges = next.ranges;
@@ -222,6 +256,23 @@ export function ListBridge<T>({
         : mounted.start === next.start && mounted.end === next.end;
       return sameWindow ? previous : { baseline, value: next };
     });
+  };
+  const onListLayout = (next: ComponentListPlan, flushSync?: (update: () => void) => void) => {
+    if (keepAllRows || next.configuration !== baseline.configuration) return;
+    const { start, end, configuration } = committedWindow.current;
+    if (
+      flushSync &&
+      !variableSize &&
+      configuration === next.configuration &&
+      next.first >= 0 &&
+      (next.first < start || next.last >= end)
+    ) {
+      // A jump past the mounted rows needs a visible commit before filling the scroll buffer.
+      const disjoint = next.first >= end || next.last < start;
+      flushSync(() => updateWindow(disjoint ? { ...next, start: next.first, end: next.last + 1 } : next));
+      if (!disjoint) return;
+    }
+    updateWindow(next);
   };
   const onRange = (next: ComponentListPlan) => {
     if (next.configuration !== baseline.configuration) return;
@@ -242,13 +293,27 @@ export function ListBridge<T>({
     indices.sort((a, b) => a - b);
   }
   const count = indices?.length ?? end - start;
+  const rowPool = useRef<RowPool>({ rows: [], nextSlot: 0 });
+  const recycled = recycleItems
+    ? recycleRows(
+        Array.from({ length: count }, (_, row) => {
+          const index = indices?.[row] ?? start + row;
+          const item = data[index]!;
+          return { key: keyExtractor(item, index), type: getItemType?.(item, index) ?? '' };
+        }),
+        rowPool.current
+      )
+    : undefined;
+  useLayoutEffect(() => {
+    rowPool.current = recycled ?? { rows: [], nextSlot: 0 };
+  }, [recycled]);
   for (let row = 0; row < count; row++) {
     const index = indices?.[row] ?? start + row;
     const item = data[index]!;
     const separator = index < data.length - 1 ? separatorElement : null;
     rows.push(
       createElement(Row<T>, {
-        key: keyExtractor(item, index),
+        key: recycled ? recycled.rows[row]!.slot : keyExtractor(item, index),
         item,
         index,
         renderItem,

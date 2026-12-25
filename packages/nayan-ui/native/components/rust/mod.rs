@@ -181,6 +181,7 @@ pub struct ComponentDocument {
     layout_rects: HashMap<String, Rect>,
     layout_clips: HashMap<String, Rect>,
     interaction_clip: Option<Rect>,
+    defer_list_shadows: bool,
     pub(crate) background: Color32,
     surface_background: Option<Color32>,
     font_scale: f32,
@@ -518,7 +519,10 @@ impl ComponentDocument {
         self.input_cache.retain(|id, _| ids.contains(id));
         self.layout_rects.retain(|id, _| ids.contains(id));
         self.layout_clips.retain(|id, _| ids.contains(id));
-        self.lists.retain(|id, _| ids.contains(id));
+        self.lists.retain(|id, state| {
+            state.retain_painted_rows(&ids);
+            ids.contains(id)
+        });
         self.flow_lists.retain(|id, _| ids.contains(id));
         for (id, list) in &mut self.flow_lists {
             list.update_tree(id, &self.tree, &tree);
@@ -1534,7 +1538,7 @@ impl ComponentDocument {
                 active: hovered && ui.input(|i| i.pointer.any_down()),
                 viewport: ui.ctx().viewport_rect().width(),
             };
-            let resolved = self.styles.get_mut().resolve(
+            let mut resolved = self.styles.get_mut().resolve(
                 n,
                 &self.palette,
                 style::Inputs {
@@ -1544,6 +1548,9 @@ impl ComponentDocument {
                 },
                 false,
             );
+            if self.defer_list_shadows {
+                resolved.shadow = None;
+            }
             if !resolved.hidden {
                 ui.add_enabled_ui(!disabled, |ui| {
                     resolved.apply(ui, if self.font_scale > 0. { self.font_scale } else { 1. });

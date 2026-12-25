@@ -115,5 +115,5 @@ export function useKeyboardFields(document: ComponentDocument, snapshot: Compone
       }
     ];
   }
-  return { bind, focus, blur, submit, reveal, nodes, lastInput: ids.at(-1), hasController: Boolean(controller) };
+  return { bind, focus, blur, submit, reveal, nodes, focusedId: active, lastInput: ids.at(-1), hasController: Boolean(controller) };
 }

@@ -35,6 +35,12 @@ export interface NListProps<T> extends Pick<ComponentProps, 'id' | 'className' |
   scrollsToTop?: boolean;
   renderItem: (info: NListRenderItemInfo<T>) => ReactNode;
   keyExtractor?: (item: T, index: number) => string;
+  /** Opt in only for rows that reset item-specific state when reassigned. */
+  recycleItems?: boolean;
+  /** Recycle rows only between items with the same type. Defaults to one shared type. */
+  getItemType?: (item: T, index: number) => string | number;
+  /** During fast native scrolling, defer decorative shadows on fixed-size rows. */
+  adaptiveRender?: boolean;
   /** Exact row height in logical points, including any separator. */
   itemSize?: number;
   /** Rust measures row content when itemSize is omitted. */

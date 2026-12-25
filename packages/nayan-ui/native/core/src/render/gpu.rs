@@ -317,6 +317,8 @@ impl Gpu {
         config.view_formats = Vec::new();
         surface.configure(&self.device, &config);
         Target {
+            #[cfg(feature = "components")]
+            pending_ui_output: None,
             #[cfg(feature = "games")]
             game: self.game_target(),
             surface,
@@ -365,6 +367,9 @@ impl Gpu {
 
 /// Shared surface state. Each renderer owns its own render targets.
 pub struct Target {
+    // Drop any acquired image before the swapchain it came from.
+    #[cfg(feature = "components")]
+    pending_ui_output: Option<wgpu::SurfaceTexture>,
     surface: Surface<'static>,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub window: NativeWindow,
@@ -380,12 +385,23 @@ pub struct Target {
 }
 
 impl Target {
+    #[cfg(any(feature = "games", feature = "drawing", feature = "components"))]
+    fn get_current_texture(&mut self) -> wgpu::CurrentSurfaceTexture {
+        #[cfg(feature = "components")]
+        if let Some(output) = self.pending_ui_output.take() {
+            return wgpu::CurrentSurfaceTexture::Success(output);
+        }
+        self.surface.get_current_texture()
+    }
+
     /// Reconfigures the surface for a new drawing size.
     pub fn resize(&mut self, gpu: &Gpu, width: u32, height: u32) -> bool {
         let (width, height) = (width.max(1), height.max(1));
         if self.config.width != width || self.config.height != height {
             self.config.width = width;
             self.config.height = height;
+            #[cfg(feature = "components")]
+            drop(self.pending_ui_output.take());
             self.surface.configure(&gpu.device, &self.config);
             return true;
         }

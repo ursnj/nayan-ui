@@ -13,6 +13,8 @@ pub(super) struct ListState {
     window_checked_at: f64,
     pull_start: Option<Pos2>,
     pull_progress: f32,
+    painted_rows: HashSet<String>,
+    fast_scroll: bool,
 }
 
 #[cfg(test)]
@@ -44,6 +46,30 @@ mod tests {
 
     fn range(doc: &ComponentDocument) -> Value {
         doc.semantics.iter().find(|node| node.id == "list").unwrap().value.clone()
+    }
+
+    #[test]
+    fn adaptive_rendering_waits_for_a_fast_scroll_and_restores_at_a_lower_speed() {
+        let mut state = ListState::default();
+        assert!(!state.update_scroll_speed(700.));
+        assert!(state.update_scroll_speed(-900.));
+        assert!(state.fast_scroll);
+        assert!(!state.update_scroll_speed(-500.));
+        assert!(state.update_scroll_speed(-300.));
+        assert!(!state.fast_scroll);
+    }
+
+    #[test]
+    fn offscreen_fixed_rows_release_their_layout_bounds() {
+        let mut doc = ComponentDocument::default();
+        doc.command(&json!({"action":"environment","native":true})).unwrap();
+        set(&mut doc, 24, 0..24, 0., 0);
+        assert!(doc.layout_rects.contains_key("button-0"));
+        assert!(!doc.layout_rects.contains_key("button-23"));
+        doc.command(&json!({"action":"listScroll","id":"list","offset":640})).unwrap();
+        frame(&mut doc);
+        assert!(!doc.layout_rects.contains_key("button-0"));
+        assert!(doc.layout_rects.contains_key("button-20"));
     }
 
     #[test]
@@ -938,6 +964,17 @@ fn range_at(props: &Value, offset: f32, viewport: f32, initial: bool) -> Value {
 }
 
 impl ListState {
+    pub(super) fn retain_painted_rows(&mut self, ids: &HashSet<String>) {
+        self.painted_rows.retain(|id| ids.contains(id));
+    }
+
+    fn update_scroll_speed(&mut self, velocity: f32) -> bool {
+        let threshold = if self.fast_scroll { 400. } else { 800. };
+        let was_fast = self.fast_scroll;
+        self.fast_scroll = velocity.abs() >= threshold;
+        was_fast != self.fast_scroll
+    }
+
     pub(super) fn update_refresh(&mut self, ui: &egui::Ui, viewport: Rect, offset: f32, props: &Value) -> (bool, f32) {
         if !ui.is_enabled() || props["canRefresh"] != true || props["refreshing"] == true {
             self.pull_start = None;
@@ -1238,6 +1275,9 @@ impl ComponentDocument {
         let sticky = sticky_size(props);
         let sequence = node.props["scrollSequence"].as_u64().unwrap_or(0);
         let state = self.lists.entry(node.id.clone()).or_default();
+        let mut painted_rows = std::mem::take(&mut state.painted_rows);
+        let adaptive_render = self.native && props["adaptiveRender"] == true;
+        let defer_shadows = adaptive_render && state.fast_scroll;
         let mut area = egui::ScrollArea::vertical()
             .id_salt((&node.id, "list"))
             .max_height(height)
@@ -1309,6 +1349,8 @@ impl ComponentDocument {
                 if backdrop {
                     self.interaction_clip = Some(interaction_clip.map_or(body_clip, |clip| clip.intersect(body_clip)));
                 }
+                let inherited_defer_shadows = self.defer_list_shadows;
+                self.defer_list_shadows |= defer_shadows;
                 for row in &node.children {
                     if row.kind != "NListItem" {
                         continue;
@@ -1321,14 +1363,20 @@ impl ComponentDocument {
                         Vec2::new(ui.available_width(), size),
                     );
                     if index >= count || !rect.intersects(paint_clip) {
-                        self.forget_list_bounds(std::slice::from_ref(row));
+                        if painted_rows.remove(&row.id) {
+                            self.forget_list_bounds(std::slice::from_ref(row));
+                        }
                         continue;
+                    }
+                    if !painted_rows.contains(&row.id) {
+                        painted_rows.insert(row.id.clone());
                     }
                     ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |row_ui| {
                         row_ui.set_clip_rect(row_ui.clip_rect().intersect(rect).intersect(paint_clip));
                         self.nodes(row_ui, std::slice::from_ref(row));
                     });
                 }
+                self.defer_list_shadows = inherited_defer_shadows;
                 self.interaction_clip = interaction_clip;
                 if let Some(header) = node.children.iter().find(|n| n.kind == "NListStickyHeader") {
                     let rect = Rect::from_min_size(Pos2::new(origin.x, sticky_y), Vec2::new(width, sticky));
@@ -1355,10 +1403,15 @@ impl ComponentDocument {
             self.register_scroll_target(ui, output.id, output.inner_rect, false);
         }
         let state = self.lists.get_mut(&node.id).unwrap();
+        state.painted_rows = painted_rows;
         state.offset = range["offset"].as_f64().unwrap_or(0.) as f32;
         state.viewport = range["viewportHeight"].as_f64().map(|v| v as f32);
+        let velocity = if commanded { 0. } else { scroll_velocity(ui, &output) };
+        if adaptive_render && state.update_scroll_speed(velocity) {
+            ui.ctx().request_repaint();
+        }
         if !commanded {
-            state.prepare_window(&mut range, props["overscan"].as_u64().unwrap_or(6) as usize, 1, scroll_velocity(ui, &output));
+            state.prepare_window(&mut range, props["overscan"].as_u64().unwrap_or(6) as usize, 1, velocity);
         }
         let (refresh, pull) = state.update_refresh(ui, output.inner_rect, state.offset, props);
         let event = state.window_notification(&range, &node.children, self.elapsed, refresh);

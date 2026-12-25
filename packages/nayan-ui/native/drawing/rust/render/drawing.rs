@@ -149,7 +149,7 @@ impl Gpu {
             if target.srgb { 1. } else { 0. },
         ];
         self.queue.write_buffer(&art.uniform, 0, bytes(&settings));
-        let output = match target.surface.get_current_texture() {
+        let output = match target.get_current_texture() {
             CurrentSurfaceTexture::Success(t) | CurrentSurfaceTexture::Suboptimal(t) => t,
             CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => return Ok(false),
             CurrentSurfaceTexture::Outdated | CurrentSurfaceTexture::Lost => {
@@ -158,6 +158,7 @@ impl Gpu {
             }
             e => return Err(format!("Drawing surface: {e:?}")),
         };
+        let art = target.art.as_ref().unwrap();
         let view = output.texture.create_view(&TextureViewDescriptor::default());
         let mut encoder = self.device.create_command_encoder(&CommandEncoderDescriptor { label: Some("drawing") });
         {

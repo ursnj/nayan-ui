@@ -38,7 +38,7 @@ export interface ComponentsRootProps {
   onError?: (error: Error) => void;
   /** Platform image/picker attachments positioned by Rust layout, keyed by node id. */
   overlays?: Readonly<Record<string, ReactNode>>;
-  /** Attachments whose vertical drags scroll their engine viewport; native taps stay native. */
+  /** Overlay IDs, including native text fields, whose vertical swipes scroll the engine surface. */
   scrollableOverlays?: readonly string[];
 }
 
@@ -268,16 +268,6 @@ function ComponentSurface({
         if (href.startsWith('#')) document?.request({ action: 'scrollToId', id: decodeURIComponent(href.slice(1)) });
         else (onNavigate ?? openLink)(href);
       };
-      // Native event coalescing can drop a range event while retaining a newer snapshot.
-      // The snapshot still carries the current list window, independently of callbacks.
-      if (!next.partial && next.revision > listLayoutRevision.current) {
-        listLayoutRevision.current = next.revision;
-        for (const node of next.nodes) {
-          if (node.kind !== 'NList') continue;
-          const onListLayout = renderer.current?.handlers.get(node.id)?.onListLayout;
-          if (typeof onListLayout === 'function') onListLayout(node.value as ComponentListPlan);
-        }
-      }
       for (const event of next.events) {
         const eventKey = `${event.id}:${event.type}`;
         if (event.sequence <= (changeSequences.current.get(eventKey) ?? -1)) continue;
@@ -334,6 +324,17 @@ function ComponentSurface({
             }
             call(name, value);
           }
+        }
+      }
+      // Use the snapshot window even if native coalesced the range event. Dispatch the frame's
+      // callbacks first, since committing a visible window can replace their row instances.
+      if (!next.partial && next.revision > listLayoutRevision.current) {
+        listLayoutRevision.current = next.revision;
+        const owner = renderer.current;
+        for (const node of next.nodes) {
+          if (node.kind !== 'NList') continue;
+          const onListLayout = owner?.handlers.get(node.id)?.onListLayout;
+          if (typeof onListLayout === 'function') onListLayout(node.value as ComponentListPlan, owner?.flushSync);
         }
       }
     },

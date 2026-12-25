@@ -198,6 +198,9 @@ export function createComponentRenderer(commit: (nodes: ComponentNode[]) => void
   const root = renderer.createContainer(container, ConcurrentRoot, null, false, null, 'nayan-ui', onError, onError, onError, noop, null);
   return {
     handlers,
+    flushSync(update: () => void) {
+      renderer.flushSyncFromReconciler(update);
+    },
     render(children: ReactNode) {
       const previous = container.commits;
       const content = createElement(ComponentRenderContext.Provider, { value: true }, children);

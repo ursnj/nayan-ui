@@ -1,4 +1,4 @@
-import { type ComponentRef, memo, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, memo, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   BackHandler,
@@ -41,12 +41,14 @@ export interface ComponentHostProps {
   scrollableOverlays?: readonly string[];
 }
 
+type BeginOverlayDrag = (event: GestureResponderEvent, anchorX: number, anchorY: number, textField?: boolean) => void;
+
 /** Rust paints layout/chrome; platform text editors paint their own text, selection and caret. */
 export function ComponentHost({ active = true, document, snapshot, onSnapshot, style, onError, overlays, scrollableOverlays }: ComponentHostProps) {
   const surface = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useContext(KeyboardContext);
   const drawableWidth = useRef(0);
-  const [drawableHeight, setDrawableHeight] = useState(0);
+  const [{ drawableHeight, viewportHeight }, setKeyboardLayout] = useState({ drawableHeight: 0, viewportHeight: 0 });
   const fields = useKeyboardFields(document, snapshot);
   const presentation = useContext(PresentationGestureContext);
   useEffect(
@@ -78,7 +80,28 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
       ),
     [presentation, document, onError]
   );
-  const overlayDrag = useRef<{ x: number; y: number; anchorX: number; anchorY: number; captured: boolean } | null>(null);
+  const overlayDrag = useRef<{
+    x: number;
+    y: number;
+    anchorX: number;
+    anchorY: number;
+    textField: boolean;
+    startedAt: number;
+    captured: boolean;
+  } | null>(null);
+  const beginOverlayDrag = useCallback<BeginOverlayDrag>(({ nativeEvent }, anchorX, anchorY, textField = false) => {
+    if (nativeEvent.touches.length === 1) {
+      overlayDrag.current = {
+        x: nativeEvent.pageX,
+        y: nativeEvent.pageY,
+        anchorX,
+        anchorY,
+        textField,
+        startedAt: nativeEvent.timestamp,
+        captured: false
+      };
+    }
+  }, []);
   const forwardDrag = (event: GestureResponderEvent, phase: 1 | 2) => {
     const drag = overlayDrag.current;
     if (drag?.captured && !document.isDisposed)
@@ -162,24 +185,34 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
       onLayout={({ nativeEvent: { layout } }) => {
         surface.current?.measureInWindow((x, y) => document.setSurfaceOrigin(x, y));
         const { width, height } = layout;
-        if (keyboard && width > 0 && height > 0 && document.setViewportHeight(height)) {
+        if (keyboard && width > 0 && height > 0) {
+          const preserveDrawable = document.setViewportHeight(height);
           // A platform texture stretches its last buffer when its view resizes. Keep the
           // drawable at the unoccluded size and give Rust the smaller scroll viewport.
           const sameWidth = drawableWidth.current === width;
           drawableWidth.current = width;
-          setDrawableHeight((previous) => (sameWidth ? Math.max(previous, height) : height));
+          setKeyboardLayout((previous) => {
+            const drawableHeight = preserveDrawable ? (sameWidth ? Math.max(previous.drawableHeight, height) : height) : 0;
+            return drawableHeight === previous.drawableHeight && height === previous.viewportHeight
+              ? previous
+              : { drawableHeight, viewportHeight: height };
+          });
         }
         fields.reveal();
       }}
       style={{ flex: 1, minHeight: 200, overflow: 'hidden', ...style }}
       onMoveShouldSetResponderCapture={(event) => {
         const drag = overlayDrag.current;
-        return (
-          !!drag &&
-          event.nativeEvent.touches.length === 1 &&
-          Math.abs(event.nativeEvent.pageY - drag.y) > 8 &&
-          Math.abs(event.nativeEvent.pageY - drag.y) > Math.abs(event.nativeEvent.pageX - drag.x)
-        );
+        if (!drag || drag.captured || document.isDisposed) return false;
+        const { pageX, pageY, touches, timestamp } = event.nativeEvent;
+        const dx = Math.abs(pageX - drag.x);
+        const dy = Math.abs(pageY - drag.y);
+        // Leave long presses and horizontal gestures with the native editor for selection.
+        if (touches.length !== 1 || (drag.textField && (timestamp - drag.startedAt >= 500 || (dx > 8 && dx >= dy)))) {
+          overlayDrag.current = null;
+          return false;
+        }
+        return dy > 8 && dy > dx;
       }}
       onResponderGrant={(event) => {
         const drag = overlayDrag.current;
@@ -187,7 +220,9 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
           drag.captured = true;
           document.input(0, drag.anchorX, drag.anchorY);
           forwardDrag(event, 1);
+          return drag.textField;
         }
+        return false;
       }}
       onResponderMove={(event) => forwardDrag(event, 1)}
       onResponderRelease={(event) => forwardDrag(event, 2)}
@@ -198,8 +233,10 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
       onTouchEnd={() => {
         if (!overlayDrag.current?.captured) overlayDrag.current = null;
       }}
-      onResponderTerminationRequest={() => !overlayDrag.current?.captured}
-    >
+      onTouchCancel={() => {
+        if (!overlayDrag.current?.captured) overlayDrag.current = null;
+      }}
+      onResponderTerminationRequest={() => !overlayDrag.current?.captured}>
       <DocumentSurface
         active={active}
         document={document}
@@ -214,22 +251,29 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
         {fields.nodes.map((node) => {
           const [left, top, width, height] = node.rect;
           const style: ViewStyle = { position: 'absolute', left, top, width, height };
-          if (['NInput', 'NTextarea', 'NSearchField', 'NInputOtp'].includes(node.kind))
+          if (['NInput', 'NTextarea', 'NSearchField', 'NInputOtp'].includes(node.kind)) {
+            const [, editorTop, , editorHeight] = node.editor?.rect ?? node.rect;
+            // An Android editor positioned outside the resized window can lose IME focus.
+            // Keep it mounted inside the viewport while Rust brings its field back into view.
+            const parked =
+              left < -9999 || (fields.focusedId === node.id && viewportHeight > 0 && (editorTop >= viewportHeight || editorTop + editorHeight <= 0));
             return (
               <NativeTextField
                 key={node.id}
                 node={node}
                 document={document}
                 onSnapshot={onSnapshot}
-                style={style}
-                blocked={(hasPopup && !popupRoots.some((prefix) => node.id.startsWith(prefix))) || left < -9999}
+                style={parked ? { ...style, left: 0, top: 0 } : style}
+                blocked={parked || (hasPopup && !popupRoots.some((prefix) => node.id.startsWith(prefix)))}
                 bind={fields.bind}
                 onFocus={fields.focus}
                 onBlur={fields.blur}
                 onSubmit={fields.submit}
                 last={!fields.hasController || fields.lastInput === node.id}
+                beginDrag={scrollableOverlays?.includes(node.id) ? beginOverlayDrag : undefined}
               />
             );
+          }
           if (!screenReader || (hasPopup && !popupRoots.some((prefix) => node.id.startsWith(prefix)))) return null;
           const multiOption = Boolean(node.selectOwner && node.multiple);
           const radio = node.kind === 'NRadio' || node.kind === 'NRadioGroup';
@@ -326,21 +370,9 @@ export function ComponentHost({ active = true, document, snapshot, onSnapshot, s
             key={id}
             pointerEvents={hasPopup ? 'none' : 'box-none'}
             onTouchStart={
-              scrollableOverlays?.includes(id)
-                ? (event) => {
-                    if (event.nativeEvent.touches.length === 1)
-                      overlayDrag.current = {
-                        x: event.nativeEvent.pageX,
-                        y: event.nativeEvent.pageY,
-                        anchorX: clipLeft + clipWidth / 2,
-                        anchorY: clipTop + clipHeight / 2,
-                        captured: false
-                      };
-                  }
-                : undefined
+              scrollableOverlays?.includes(id) ? (event) => beginOverlayDrag(event, clipLeft + clipWidth / 2, clipTop + clipHeight / 2) : undefined
             }
-            style={{ position: 'absolute', left: clipLeft, top: clipTop, width: clipWidth, height: clipHeight, overflow: 'hidden' }}
-          >
+            style={{ position: 'absolute', left: clipLeft, top: clipTop, width: clipWidth, height: clipHeight, overflow: 'hidden' }}>
             <View pointerEvents="box-none" style={{ position: 'absolute', left: left - clipLeft, top: top - clipTop, width, height }}>
               {overlays[id]}
             </View>
@@ -366,7 +398,8 @@ const NativeTextField = memo(
     onFocus,
     onBlur,
     onSubmit,
-    last
+    last,
+    beginDrag
   }: {
     node: ComponentSemantic;
     document: ComponentDocument;
@@ -378,6 +411,7 @@ const NativeTextField = memo(
     onBlur: (id: string) => void;
     onSubmit: () => boolean;
     last: boolean;
+    beginDrag?: BeginOverlayDrag;
   }) {
     const input = useRef<ComponentRef<typeof TextInput>>(null);
     const initial = useRef(String(node.value ?? '')).current;
@@ -404,7 +438,7 @@ const NativeTextField = memo(
     }, [node.platformEdit, node.value]);
 
     return (
-      <View pointerEvents={blocked ? 'none' : 'box-none'} style={{ ...style, overflow: 'hidden', opacity: blocked ? 0 : 1 }}>
+      <View collapsable={false} pointerEvents={blocked ? 'none' : 'box-none'} style={{ ...style, overflow: 'hidden', opacity: blocked ? 0 : 1 }}>
         <TextInput
           ref={input}
           pointerEvents={blocked ? 'none' : 'auto'}
@@ -448,6 +482,11 @@ const NativeTextField = memo(
           underlineColorAndroid="transparent"
           returnKeyType={usesToolbar ? 'default' : returnKeyType}
           submitBehavior={insertsNewline ? 'newline' : advanceFocus ? 'submit' : 'blurAndSubmit'}
+          onTouchStart={
+            !blocked && beginDrag
+              ? (event) => beginDrag(event, left + event.nativeEvent.locationX, top + event.nativeEvent.locationY, true)
+              : undefined
+          }
           onSubmitEditing={
             advanceFocus
               ? () => {
@@ -476,8 +515,11 @@ const NativeTextField = memo(
     previous.onBlur === next.onBlur &&
     previous.onSubmit === next.onSubmit &&
     previous.last === next.last &&
+    previous.beginDrag === next.beginDrag &&
     previous.document === next.document &&
     previous.onSnapshot === next.onSnapshot &&
+    previous.style.left === next.style.left &&
+    previous.style.top === next.style.top &&
     previous.node.rect.every((value, index) => value === next.node.rect[index]) &&
     JSON.stringify(previous.node.editor) === JSON.stringify(next.node.editor) &&
     (['id', 'label', 'disabled', 'readOnly', 'secret', 'multiline', 'maxLength', 'inputType', 'keyboardType', 'platformEdit'] as const).every(

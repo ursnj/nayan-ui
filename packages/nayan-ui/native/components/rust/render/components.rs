@@ -54,7 +54,7 @@ impl Gpu {
         height: f32,
         prepare: impl FnOnce(bool, f32) -> Option<crate::components::surface::Frame>,
     ) -> Result<bool, String> {
-        if target.ui.is_none() {
+        if target.ui.is_none() && target.pending_ui_output.is_none() {
             let caps = target.surface.get_capabilities(&self.adapter);
             #[cfg(target_arch = "wasm32")]
             let caps = {
@@ -80,7 +80,7 @@ impl Gpu {
                 }
             }
         }
-        let output = match target.surface.get_current_texture() {
+        let output = match target.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => return Ok(false),
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
@@ -91,6 +91,9 @@ impl Gpu {
         };
         let ratio = (target.config.width as f32 / width).min(target.config.height as f32 / height).max(0.1);
         let Some(frame) = prepare(target.ui.is_none(), ratio) else {
+            // React can hold the document while applying a new list window. Vulkan's
+            // discard path can leave the acquired image in use, so keep it for the next tick.
+            target.pending_ui_output = Some(output);
             return Ok(false);
         };
         let background = frame.background;

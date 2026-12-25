@@ -127,8 +127,12 @@ at startup.
 
 `NList` supports fixed and measured rows, grids and buffered virtualization. Use
 stable item keys and keep row state in your app data when it must survive
-scrolling out of view. The renderer caches styles and palettes and can reuse a
-component surface's previous frame during a document update.
+scrolling out of view. `recycleItems` reuses mounted rows across items. Use
+`getItemType` to give different layouts separate pools, and reset item-specific
+state when a row receives a different item. Give interactive controls item-specific
+IDs and pass an item-specific `recyclingKey` to images in recycled rows.
+`adaptiveRender` temporarily skips decorative shadows inside fixed-size rows
+during fast native scrolling. Shadows return when scrolling slows.
 
 [React components](https://www.nayanui.com/react) · [React Native components](https://www.nayanui.com/react-native)
 

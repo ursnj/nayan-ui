@@ -1190,7 +1190,7 @@ impl Gpu {
             }
         }
 
-        let surface_texture = match target.surface.get_current_texture() {
+        let surface_texture = match target.get_current_texture() {
             CurrentSurfaceTexture::Success(t) | CurrentSurfaceTexture::Suboptimal(t) => t,
             CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => return Ok(None),
             CurrentSurfaceTexture::Outdated | CurrentSurfaceTexture::Lost => {
