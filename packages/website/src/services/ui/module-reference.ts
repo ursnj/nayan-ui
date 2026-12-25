@@ -274,7 +274,7 @@ export function Scene() {
     slug: 'modeling',
     title: 'Procedural Modeling',
     entry: './modeling',
-    description: 'Generate renderable 3D meshes from Sculta scripts inside the Rust engine.',
+    description: 'Author procedural 3D assets with Sculta recipes and build renderable models inside the Rust engine.',
     code: `import { createModel } from 'nayan-ui/modeling';
 import type { World } from 'nayan-ui/games';
 
@@ -288,7 +288,10 @@ export async function spawnPlate(world: World) {
       'Use unit to set the initial recipe units, center to control the model origin, and fit to resize the longest dimension.'
     ],
     guide: '/game-engine/modeling',
-    related: [{ label: 'Try the cutaway pump and run engine checks', href: '/game-engine/modeling' }]
+    related: [
+      { label: 'Try the cutaway pump and run engine checks', href: '/game-engine/modeling' },
+      { label: 'Edit and animate a procedural penguin', href: '/examples/penguin-animation' }
+    ]
   },
   {
     slug: 'haptics',

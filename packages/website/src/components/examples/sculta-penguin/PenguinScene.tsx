@@ -4,15 +4,7 @@ import { NView } from 'nayan-ui/components';
 import { useEffect, useRef, useState } from "react";
 import {
   type Color,
-  type FieldGraph,
-  type FieldInput,
-  type GeometryPart,
-  lathe,
-  merge,
   type Model,
-  shapeGeometry,
-  surfaceColor,
-  tube,
   type Vec3,
   type Entity,
   type Keyframe,
@@ -21,358 +13,10 @@ import {
   type World,
   GameView,
   useWorld,
-  createShape,
   type Camera,
 } from "nayan-ui";
 
-// Geometry and all ten native keyframe clips are copied from ../playtura's Penguin Run.
-// Only the game-specific mesh cache wrapper is replaced by the original module-level caches.
-// The cartoon penguin's meshes: a glossy navy body and big round head (one mesh, with the heart-shaped
-// white face, oval belly, huge shiny eyes, rosy cheeks, orange beak, head tufts and tail all baked
-// in), paddle flippers and chunky orange feet on short legs. Model units: the bird is about 1 tall,
-// the body's origin is the pelvis (0.36 above the ground).
-
-type RGB = [number, number, number];
-const NAVY: RGB = [0.06, 0.08, 0.14];
-const NAVY_SHEEN: RGB = [0.16, 0.2, 0.32];
-const CREAM: RGB = [1, 0.98, 0.93];
-const CREAM_SHADE: RGB = [0.88, 0.9, 0.95];
-const ORANGE: RGB = [1, 0.62, 0.12];
-const ORANGE_DARK: RGB = [0.92, 0.42, 0.08];
-const IRIS: RGB = [0.18, 0.5, 0.95];
-const IRIS_DARK: RGB = [0.06, 0.2, 0.55];
-const rgba = (c: RGB, a = 1): Color => [c[0], c[1], c[2], a];
-
-const mix = (a: RGB, b: RGB, t: number): RGB => {
-  const k = Math.min(1, Math.max(0, t));
-  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-};
-/** `mix` on fields (evaluated per vertex by the native core): t clamped to 0..1 as well. */
-type Mixed = readonly [FieldInput, FieldInput, FieldInput];
-const mixF = (f: FieldGraph, a: Mixed, b: Mixed, t: FieldInput): Mixed => {
-  const k = f.clamp(t, 0, 1);
-  return [f.mix(a[0], b[0], k), f.mix(a[1], b[1], k), f.mix(a[2], b[2], k)];
-};
-
-/** An ellipse profile (rx across, ry tall, centred at cy), top to bottom, for `lathe`. */
-const ellipse = (rx: number, ry: number, cy: number, n = 28): [number, number][] =>
-  Array.from({ length: n + 1 }, (_, i) => {
-    const a = Math.PI / 2 - (i / n) * Math.PI;
-    return [Math.max(0.001, Math.cos(a) * rx), cy + Math.sin(a) * ry];
-  });
-
-// Head: an ellipsoid sitting on the body
-const HEAD_Y = 0.49;
-const HEAD_RX = 0.25;
-const HEAD_RY = 0.225;
-/** Depth of the head's front surface at (x, y), for placing features on it. */
-const headZ = (x: number, y: number) =>
-  HEAD_RX * Math.sqrt(Math.max(0, 1 - (x / HEAD_RX) ** 2 - ((y - HEAD_Y) / HEAD_RY) ** 2));
-
-/** 1 inside `edge`, 0 outside, blended over `soft`. */
-const insideF = (f: FieldGraph, d: FieldInput, edge: number, soft: number) =>
-  f.clamp(f.add(f.div(f.sub(edge, d), soft), 0.5), 0, 1);
-
-/** Body: navy with a sheen up the back, and a cream oval belly in front. */
-const bodyColor = surfaceColor((f, { x, y, z }) => {
-  const base = mixF(
-    f,
-    NAVY,
-    NAVY_SHEEN,
-    f.product(f.add(y, 0.3), 0.6, f.max(0, f.add(f.div(f.neg(z), 0.3), 0.3))),
-  );
-  const e = f.sqrt(f.add(f.square(f.div(x, 0.235)), f.square(f.div(f.add(y, 0.04), 0.255))));
-  const belly = f.mul(insideF(f, e, 1, 0.06), insideF(f, f.neg(z), -0.04, 0.04));
-  return mixF(f, base, mixF(f, CREAM_SHADE, CREAM, f.mul(f.add(y, 0.25), 2)), belly);
-});
-
-/** Head: navy, with a heart-shaped white face (two rounded lobes over the eyes, a round chin). */
-const headColor = surfaceColor((f, { x, y, z }) => {
-  const base = mixF(f, NAVY, NAVY_SHEEN, f.mul(f.max(0, f.div(f.sub(y, HEAD_Y), HEAD_RY)), 0.5));
-  const lobe = f.min(
-    f.div(f.hypot(f.sub(x, 0.072), f.sub(y, 0.53)), 0.1),
-    f.div(f.hypot(f.add(x, 0.072), f.sub(y, 0.53)), 0.1),
-  );
-  const chin = f.div(f.hypot(f.div(x, 1.15), f.sub(y, 0.44)), 0.115);
-  const face = f.mul(insideF(f, f.min(lobe, chin), 1, 0.08), insideF(f, f.neg(z), -0.06, 0.04));
-  return mixF(f, base, CREAM, face);
-});
-
-/** A feature on the face: an ellipsoid at (x, y), pushed `out` from the head's surface. */
-const onFace = (
-  x: number,
-  y: number,
-  scale: Vec3 | number,
-  out: number,
-  color: Color,
-): GeometryPart => ({
-  geometry: shapeGeometry("sphere"),
-  position: [x, y, headZ(x, y) + out],
-  scale,
-  color,
-});
-
-function eye(side: number): GeometryPart[] {
-  const x = side * 0.074;
-  const y = 0.525;
-  return [
-    // Sclera, iris (lighter toward the bottom), pupil, a big and a small highlight
-    onFace(x, y, [0.1, 0.122, 0.05], -0.012, rgba([1, 1, 1])),
-    onFace(x + side * 0.004, y - 0.006, [0.07, 0.08, 0.03], 0.004, rgba(IRIS_DARK)),
-    onFace(x + side * 0.004, y - 0.012, [0.058, 0.06, 0.03], 0.008, rgba(IRIS)),
-    onFace(x + side * 0.004, y - 0.006, [0.036, 0.042, 0.03], 0.013, rgba([0.02, 0.02, 0.04])),
-    onFace(x - 0.014, y + 0.014, 0.024, 0.024, [1.8, 1.8, 1.8, 1]),
-    onFace(x + 0.016, y - 0.022, 0.011, 0.022, [1.6, 1.6, 1.6, 1]),
-    // A soft brow arching over each eye
-    {
-      geometry: tube(
-        [
-          [x + side * 0.05, y + 0.068, headZ(x + side * 0.05, y + 0.068) + 0.004],
-          [x, y + 0.085, headZ(x, y + 0.085) + 0.006],
-          [x - side * 0.045, y + 0.075, headZ(x - side * 0.045, y + 0.075) + 0.004],
-        ],
-        { radius: (t) => 0.009 + Math.sin(t * Math.PI) * 0.005, sides: 6, color: rgba(NAVY) },
-      ),
-    },
-  ];
-}
-
-/** The beak: a rounded upper bill with a curved tip, a smaller lower bill and a dark mouth line. */
-function beak(): GeometryPart[] {
-  const z = headZ(0, 0.46);
-  const wide = (a: number) => 1 + 0.45 * Math.abs(Math.cos(a * Math.PI * 2));
-  return [
-    {
-      geometry: tube(
-        [
-          [0, 0.468, z - 0.03],
-          [0, 0.464, z + 0.03],
-          [0, 0.452, z + 0.075],
-          [0, 0.44, z + 0.09],
-        ],
-        {
-          radius: (t) => 0.048 * (1 - t * 0.85),
-          shape: wide,
-          sides: 16,
-          color: surfaceColor((f, { v }) => mixF(f, ORANGE, ORANGE_DARK, f.mul(v, 0.6))),
-        },
-      ),
-    },
-    {
-      geometry: tube(
-        [
-          [0, 0.436, z - 0.03],
-          [0, 0.434, z + 0.02],
-          [0, 0.432, z + 0.05],
-        ],
-        { radius: (t) => 0.03 * (1 - t * 0.8), shape: wide, sides: 14, color: rgba(ORANGE_DARK) },
-      ),
-    },
-  ];
-}
-
-/** Three little feather tufts curling forward off the top of the head. */
-const tufts = (): GeometryPart[] =>
-  [-1, 0, 1].map((i) => ({
-    geometry: tube(
-      [
-        [i * 0.035, HEAD_Y + HEAD_RY - 0.03, -0.02],
-        [i * 0.05, HEAD_Y + HEAD_RY + 0.04, 0.0 - Math.abs(i) * 0.01],
-        [i * 0.065, HEAD_Y + HEAD_RY + 0.07, 0.05],
-      ],
-      {
-        radius: (t) => 0.022 * (1 - t * 0.85) * (i === 0 ? 1.15 : 0.9),
-        sides: 8,
-        color: rgba(NAVY),
-      },
-    ),
-  }));
-
-/** A stubby tail at the back. */
-const tail = (): GeometryPart => ({
-  geometry: tube(
-    [
-      [0, -0.2, -0.26],
-      [0, -0.27, -0.33],
-      [0, -0.3, -0.38],
-    ],
-    {
-      radius: (t) => 0.07 * (1 - t * 0.8),
-      shape: (a) => 0.4 + 0.6 * Math.abs(Math.cos(a * Math.PI * 2)),
-      sides: 12,
-      color: rgba(NAVY),
-    },
-  ),
-});
-
-let bodyModel: Model | null = null;
-/** The one-piece body: torso, head and every face detail in a single mesh. */
-export function bodyMesh(): Model {
-  return bodyMeshUncached();
-}
-
-function bodyMeshUncached(): Model {
-  if (bodyModel) return bodyModel;
-  // A pear-shaped torso, widest low down
-  const torso = lathe(
-    [
-      [0.001, 0.42],
-      [0.14, 0.4],
-      [0.18, 0.34],
-      [0.2, 0.29],
-      [0.225, 0.24],
-      [0.258, 0.17],
-      [0.284, 0.09],
-      [0.302, 0.0],
-      [0.306, -0.08],
-      [0.296, -0.16],
-      [0.268, -0.24],
-      [0.215, -0.3],
-      [0.13, -0.33],
-      [0.001, -0.338],
-    ],
-    { segments: 64, color: bodyColor },
-  );
-  const head = lathe(ellipse(HEAD_RX, HEAD_RY, HEAD_Y, 32), { segments: 64, color: headColor });
-  bodyModel = createShape(
-    merge([
-      { geometry: torso },
-      { geometry: head },
-      ...eye(-1),
-      ...eye(1),
-      ...beak(),
-      ...tufts(),
-      tail(),
-    ]),
-    {
-      center: false,
-      optimize: true,
-      shine: 0.55,
-    },
-  );
-  return bodyModel;
-}
-
-const flipperModels: Partial<Record<-1 | 1, Model>> = {};
-/** A paddle flipper hanging from its shoulder (origin): glossy navy outside, cream inside; `side` -1 is the left. */
-export function flipperMesh(side: -1 | 1): Model {
-  return flipperMeshUncached(side);
-}
-
-function flipperMeshUncached(side: -1 | 1): Model {
-  const cached = flipperModels[side];
-  if (cached) return cached;
-  const g = tube(
-    [
-      [-side * 0.07, 0.05, 0],
-      [-side * 0.01, 0.02, 0],
-      [side * 0.02, -0.08, 0.01],
-      [side * 0.022, -0.17, 0.005],
-      [side * 0.01, -0.24, -0.01],
-      [-side * 0.006, -0.27, -0.015],
-    ],
-    {
-      radius: (t) => 0.06 * Math.sin(0.6 + t * 2.2) + 0.012,
-      shape: (a) => 0.32 + 0.68 * Math.abs(Math.cos(a * Math.PI * 2)),
-      sides: 18,
-      smoothness: 10,
-      // Cream where the flipper faces in (nx · side < -0.25), navy elsewhere.
-      color: surfaceColor((f, { nx }) => {
-        const facing = f.add(f.mul(nx, side), 0.25);
-        const pick = (k: 0 | 1 | 2) => f.select(f.neg(facing), NAVY[k], CREAM_SHADE[k]);
-        return [pick(0), pick(1), pick(2)];
-      }),
-    },
-  );
-  const model = createShape(g, { center: false, optimize: true, shine: 0.5 });
-  flipperModels[side] = model;
-  return model;
-}
-
-let footModel: Model | null = null;
-/** A chunky orange foot from its heel (origin) forward: a rounded pad and three plump toes. */
-export function footMesh(): Model {
-  return footMeshUncached();
-}
-
-// A separate shaft follows the hip and heel. It must not inherit the foot's toe pitch.
-let legModel: Model | null = null;
-function legMesh(): Model {
-  return (legModel ??= createShape(
-    tube(
-      [
-        [0, 0, 0],
-        [0, 1, 0],
-      ],
-      {
-        radius: 0.5,
-        sides: 20,
-        color: surfaceColor((f, { v }) =>
-          mixF(f, ORANGE_DARK, NAVY, f.clamp(f.div(f.sub(v, 0.15), 0.55), 0, 1)),
-        ),
-      },
-    ),
-    { center: false, optimize: true, shine: 0.35 },
-  ));
-}
-
-function footMeshUncached(): Model {
-  if (footModel) return footModel;
-  const sphere = shapeGeometry("sphere");
-  const toes: GeometryPart[] = [-0.42, 0, 0.42].map((a) => ({
-    geometry: tube(
-      [
-        [0, 0.03, 0.04],
-        [Math.sin(a) * 0.05, 0.026, 0.09],
-        [Math.sin(a) * 0.08, 0.022, 0.135],
-      ],
-      { radius: (t) => 0.032 - t * 0.008, sides: 10, color: rgba(ORANGE) },
-    ),
-  }));
-  const tips: GeometryPart[] = [-0.42, 0, 0.42].map((a) => ({
-    geometry: sphere,
-    position: [Math.sin(a) * 0.08, 0.022, 0.135],
-    scale: 0.048,
-    color: rgba(ORANGE),
-  }));
-  footModel = createShape(
-    merge([
-      {
-        geometry: sphere,
-        position: [0, 0.03, 0.05],
-        scale: [0.15, 0.06, 0.16],
-        color: rgba(mix(ORANGE, ORANGE_DARK, 0.3)),
-      },
-      ...toes,
-      ...tips,
-    ]),
-    {
-      center: false,
-      optimize: true,
-      shine: 0.35,
-    },
-  );
-  return footModel;
-}
-
-/** Reusable assets; the game loader advances one builder per frame. */
-export function* warmAssets(): Iterable<() => unknown> {
-  yield bodyMesh;
-  yield footMesh;
-  yield () => flipperMesh(-1);
-  yield () => flipperMesh(1);
-  yield legMesh;
-}
-
-// The procedural penguin and animation library copied from Playtura’s Penguin Run. We rig
-// this example as attached entities: a root on
-// the ground (moves and turns the whole bird), a pelvis (waddle, lean, crouch), the one-piece body
-// (head, face, eyes, beak, belly, tufts and tail in one mesh), two flippers hinged at the
-// shoulders and two feet. Clips run in the native core; two small leg connectors follow the joints.
-//
-//   const p = spawnPenguin(world, [0, 0, 0], 1.6);
-//   playPenguin(world, p, 'walk');            // loops until another clip
-//   await playPenguin(world, p, 'punch');     // one-shots resolve when done
+// The native keyframe clips are adapted from Playtura’s Penguin Run.
 
 export type PenguinAnim =
   | "idle"
@@ -429,12 +73,11 @@ export type PenguinMeshes = {
   flipperR: Model;
   foot: Model;
   leg: Model;
-  heelHeight?: number;
+  heelHeight: number;
 };
 
-export type PenguinFaceAction = "blink" | "beak";
 export type AttachPenguinFace = (world: World, body: Entity) => {
-  cue: (action: PenguinFaceAction) => void;
+  cueBlink: () => void;
   step: (action: PenguinAnim, seconds: number, cueSeconds: number, restarted: boolean) => void;
 };
 
@@ -457,15 +100,6 @@ const footRAt = (y = 0, z = 0): Vec3 => [FOOT[0], FOOT[1] + y, FOOT[2] + z];
 const FOOT_L_REST = quat.y(-0.18);
 const FOOT_R_REST = quat.y(0.18);
 
-/** Builds the meshes ahead of time (each is made once per app). */
-export function preparePenguin() {
-  bodyMesh();
-  flipperMesh(-1);
-  flipperMesh(1);
-  footMesh();
-  legMesh();
-}
-
 // ── Rig ───────────────────────────────────────────────────────────────
 
 /** Spawns a penguin standing at `position` (feet on the ground), `size` units tall, facing the camera. */
@@ -473,13 +107,13 @@ export function spawnPenguin(
   world: World,
   position: Vec3,
   size = 1,
+  meshes: PenguinMeshes,
   tint: Color = [1, 1, 1, 1],
-  meshes?: PenguinMeshes,
 ): Penguin {
   const root = world.spawn({ mesh: "none", position, scale: size, pickable: false });
   const pelvis = world.spawn({ mesh: "none", parent: root, position: pelvisAt(), pickable: false });
   const body = world.spawn({
-    mesh: meshes?.body ?? bodyMesh(),
+    mesh: meshes.body,
     parent: pelvis,
     position: [0, 0, 0],
     scale: BODY_SCALE,
@@ -487,7 +121,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const flipperL = world.spawn({
-    mesh: meshes?.flipperL ?? flipperMesh(-1),
+    mesh: meshes.flipperL,
     parent: pelvis,
     position: [-SHOULDER[0], SHOULDER[1], SHOULDER[2]],
     rotation: REST_L,
@@ -495,7 +129,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const flipperR = world.spawn({
-    mesh: meshes?.flipperR ?? flipperMesh(1),
+    mesh: meshes.flipperR,
     parent: pelvis,
     position: [SHOULDER[0], SHOULDER[1], SHOULDER[2]],
     rotation: REST_R,
@@ -503,7 +137,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const footL = world.spawn({
-    mesh: meshes?.foot ?? footMesh(),
+    mesh: meshes.foot,
     parent: root,
     position: footLAt(),
     rotation: FOOT_L_REST,
@@ -511,7 +145,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const footR = world.spawn({
-    mesh: meshes?.foot ?? footMesh(),
+    mesh: meshes.foot,
     parent: root,
     position: footRAt(),
     rotation: FOOT_R_REST,
@@ -530,12 +164,12 @@ export function spawnPenguin(
     world.spawn({
       mesh: "none",
       parent: foot,
-      position: [0, meshes?.heelHeight ?? 0.04, 0.018],
+      position: [0, meshes.heelHeight, 0.018],
       pickable: false,
     }),
   ) as [Entity, Entity];
   const legs = [-1, 1].map(() =>
-    world.spawn({ mesh: meshes?.leg ?? legMesh(), color: tint, scale: 0, pickable: false }),
+    world.spawn({ mesh: meshes.leg, color: tint, scale: 0, pickable: false }),
   ) as [Entity, Entity];
   return {
     root,
@@ -1331,9 +965,9 @@ export function strikePoint(p: Penguin, size: number): Vec3 {
 
 // Standalone React preview. useWorld handles startup and cleanup; the native core runs every clip.
 type PenguinSceneProps = {
-  meshes?: PenguinMeshes;
-  attachFace?: AttachPenguinFace;
-  faceCue?: { action: PenguinFaceAction };
+  meshes: PenguinMeshes;
+  attachFace: AttachPenguinFace;
+  blinkCue?: number;
   action?: PenguinAnim;
   playing?: boolean;
   rendering?: boolean;
@@ -1349,7 +983,7 @@ type PenguinSceneProps = {
 export default function PenguinScene({
   meshes,
   attachFace,
-  faceCue,
+  blinkCue = 0,
   action = "idle",
   playing = true,
   rendering = true,
@@ -1361,16 +995,16 @@ export default function PenguinScene({
   captureTime,
   onFrame,
   onReady,
-}: PenguinSceneProps = {}) {
+}: PenguinSceneProps) {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [aspect, setAspect] = useState(1.7);
   const bird = useRef<Penguin | null>(null),
     floor = useRef<Entity | null>(null);
   const face = useRef<ReturnType<AttachPenguinFace>>(undefined);
-  const lastFaceCue = useRef(faceCue);
+  const lastBlinkCue = useRef(blinkCue);
   const surface = useRef<HTMLDivElement>(null);
-  const restYaw = meshes ? 0.24 : 0;
+  const restYaw = 0.24;
   const orbit = useRef({ yaw: restYaw, pitch: 0.08 });
   const drag = useRef({ yaw: restYaw, pitch: 0.08 });
   const camera = useRef<Camera>({ eye: [0, 0.95, 2.7], target: [0, 0.75, 0], fov: 0.9 }).current;
@@ -1378,9 +1012,8 @@ export default function PenguinScene({
   const presented = useRef(false);
   const captured = useRef({ key: "", frames: 0 });
   const world = useWorld(
-    attachFace ? 24 : 16,
+    24,
     (w) => {
-      if (!meshes) preparePenguin();
       floor.current = w.spawn({
         mesh: "plane",
         scale: [200, 1, 200],
@@ -1388,8 +1021,8 @@ export default function PenguinScene({
         color: groundColor,
         pickable: false,
       });
-      bird.current = spawnPenguin(w, [0, 0, 0], 1.2, undefined, meshes);
-      face.current = attachFace?.(w, bird.current.body);
+      bird.current = spawnPenguin(w, [0, 0, 0], 1.2, meshes);
+      face.current = attachFace(w, bird.current.body);
       void playPenguin(w, bird.current, action);
       command.current = { action, replay };
     },
@@ -1492,8 +1125,10 @@ export default function PenguinScene({
               // Calling update here also lets orbit controls work while animation is paused.
               const seconds = playing ? dt * speed : 0;
               world.update(seconds);
-              if (faceCue && faceCue !== lastFaceCue.current) face.current?.cue(faceCue.action);
-              lastFaceCue.current = faceCue;
+              if (blinkCue !== lastBlinkCue.current) {
+                face.current?.cueBlink();
+                lastBlinkCue.current = blinkCue;
+              }
               face.current?.step(action, seconds, dt * speed, changed);
             }
             alignPenguinLegs(world, p);

@@ -23,18 +23,19 @@ for (const { label, run } of modelingChecks) {
   });
 }
 
-test.skipIf(!hasModeling)('the Sculta penguin meshes retain their rig origins', () => {
+test.skipIf(!hasModeling)('the Sculta penguin keeps its rig origins and stays within 30,000 triangles', () => {
   const expected = {
     body: [-0.335, 0.72],
     eye: [-0.056, 0.056],
     eyelid: [-0.011, 0.01],
     lowerBill: [-0.019, 0.019],
-    mouth: [-0.004, 0.033],
     flipperL: [-0.32, 0.045],
     flipperR: [-0.32, 0.045],
     foot: [0, 0.033],
     leg: [0, 1]
   };
+  const instances: Partial<Record<keyof typeof recipes, number>> = { eye: 2, eyelid: 2, foot: 2, leg: 2 };
+  let triangles = 0;
 
   for (const part of Object.keys(recipes) as (keyof typeof recipes)[]) {
     const id = engine.modelingCreate!(JSON.stringify({ code: recipes[part], scene: true, center: false }));
@@ -45,8 +46,11 @@ test.skipIf(!hasModeling)('the Sculta penguin meshes retain their rig origins', 
       low = Math.min(low, vertices[i]!);
       high = Math.max(high, vertices[i]!);
     }
-    expect(engine.modelIndices(id).byteLength, part).toBeGreaterThan(0);
+    const indexCount = engine.modelIndices(id).byteLength / Uint32Array.BYTES_PER_ELEMENT;
+    expect(indexCount, part).toBeGreaterThan(0);
+    triangles += (indexCount / 3) * (instances[part] ?? 1);
     expect(low, part).toBeCloseTo(expected[part][0]!, 2);
     expect(high, part).toBeCloseTo(expected[part][1]!, 2);
   }
+  expect(triangles).toBeLessThanOrEqual(30_000);
 });

@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import type { Model } from 'nayan-ui/games';
 import { createModel } from 'nayan-ui/modeling';
-import { PenguinPreview } from '../penguin-animation/PenguinAnimation';
-import type { AttachPenguinFace, PenguinMeshes } from '../penguin-animation/PenguinScene';
 import { BUTTON_PRIMARY, BUTTON_SMALL, CARD } from '@/design/system';
+import { PenguinPreview } from './PenguinPreview';
+import type { AttachPenguinFace, PenguinMeshes } from './PenguinScene';
 import { heelHeight, penguinParts, recipes, type PenguinPart } from './recipes';
 import { attachScultaFace } from './face';
 
@@ -15,13 +16,16 @@ export default function ScultaPenguin() {
   const [building, setBuilding] = useState(true);
   const [error, setError] = useState('');
   const request = useRef(0);
+  const lastBuild = useRef<{ source: typeof recipes; models: Record<PenguinPart, Model> } | undefined>(undefined);
 
   const build = useCallback(async (source: typeof recipes) => {
     const id = ++request.current;
+    const previous = lastBuild.current;
     setBuilding(true);
     setError('');
     try {
       async function load(name: PenguinPart) {
+        if (previous?.source[name] === source[name]) return previous.models[name];
         try {
           return await createModel(source[name], { scene: true, center: false });
         } catch (cause) {
@@ -29,7 +33,7 @@ export default function ScultaPenguin() {
           throw new Error(`${label} could not build. ${cause instanceof Error ? cause.message : String(cause)}`);
         }
       }
-      const [body, flipperL, flipperR, foot, leg, eye, eyelid, lowerBill, mouth] = await Promise.all([
+      const [body, flipperL, flipperR, foot, leg, eye, eyelid, lowerBill] = await Promise.all([
         load('body'),
         load('flipperL'),
         load('flipperR'),
@@ -37,14 +41,14 @@ export default function ScultaPenguin() {
         load('leg'),
         load('eye'),
         load('eyelid'),
-        load('lowerBill'),
-        load('mouth')
+        load('lowerBill')
       ]);
       if (request.current === id) {
+        lastBuild.current = { source, models: { body, flipperL, flipperR, foot, leg, eye, eyelid, lowerBill } };
         setPreview({
           id,
           meshes: { body, flipperL, flipperR, foot, leg, heelHeight },
-          attachFace: (world, parent) => attachScultaFace(world, parent, { eye, eyelid, lowerBill, mouth })
+          attachFace: (world, parent) => attachScultaFace(world, parent, { eye, eyelid, lowerBill })
         });
       }
     } catch (cause) {
@@ -77,7 +81,7 @@ export default function ScultaPenguin() {
       <div className="grid items-start gap-4 @[53rem]:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]">
         <section className={`${CARD} min-w-0 overflow-hidden`} aria-label="Animated Sculta penguin">
           {preview ? (
-            <PenguinPreview key={preview.id} meshes={preview.meshes} attachFace={preview.attachFace} stageClassName="h-[280px] sm:h-[360px]" />
+            <PenguinPreview key={preview.id} meshes={preview.meshes} attachFace={preview.attachFace} />
           ) : (
             <p role="status" className="grid min-h-[23rem] place-items-center px-4 text-center text-sm text-muted">
               {building ? 'Building the penguin in the Rust engine…' : 'Edit the recipe and build the penguin again.'}

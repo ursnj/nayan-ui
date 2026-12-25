@@ -1877,14 +1877,8 @@ const examplesSidebarItems: SidebarItem[] = [
   },
   {
     title: "Penguin Animation",
-    description: "Playtura’s procedural penguin with ten animated actions",
-    link: "/examples/penguin-animation",
-    icon: Bird,
-  },
-  {
-    title: "Sculta Penguin",
     description: "An animated penguin with editable Rust modeling recipes",
-    link: "/examples/sculta-penguin",
+    link: "/examples/penguin-animation",
     icon: Bird,
   },
 ];

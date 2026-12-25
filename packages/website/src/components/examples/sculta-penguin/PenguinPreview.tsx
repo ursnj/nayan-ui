@@ -4,11 +4,9 @@ import { NView, NText } from 'nayan-ui/components';
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Pause, Play, RotateCcw } from "@/design/Icons";
-import LiveExample from "@/components/helpers/LiveExample";
-import SubHeader from "@/components/helpers/SubHeader";
 import { BUTTON_SMALL } from "@/design/system";
 import { useTheme } from "@/components/helpers/ThemeProvider";
-import type { AttachPenguinFace, PenguinAnim, PenguinFaceAction, PenguinMeshes } from "./PenguinScene";
+import type { AttachPenguinFace, PenguinAnim, PenguinMeshes } from "./PenguinScene";
 const PenguinScene = dynamic(() => import("./PenguinScene"), {
   ssr: false,
   loading: () => (
@@ -67,18 +65,17 @@ const ACTIONS: { id: PenguinAnim; label: string; description: string }[] = [
   },
 ];
 
-export function PenguinPreview({ meshes, attachFace, stageClassName = "h-[260px] sm:h-[300px]" }: {
-  meshes?: PenguinMeshes;
-  attachFace?: AttachPenguinFace;
-  stageClassName?: string;
-} = {}) {
+export function PenguinPreview({ meshes, attachFace }: {
+  meshes: PenguinMeshes;
+  attachFace: AttachPenguinFace;
+}) {
   const [action, setAction] = useState<PenguinAnim>("idle");
   const [playing, setPlaying] = useState(false),
     [speed, setSpeed] = useState(1);
   const [replay, setReplay] = useState(0),
     [viewReset, setViewReset] = useState(0);
   const [active, setActive] = useState(true);
-  const [faceCue, setFaceCue] = useState<{ action: PenguinFaceAction }>();
+  const [blinkCue, setBlinkCue] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
   const dark = theme === "dark";
@@ -119,11 +116,11 @@ export function PenguinPreview({ meshes, attachFace, stageClassName = "h-[260px]
         <NText tag="p" className="font-semibold text-foreground">{selected.label}</NText>
         <NText tag="p" className="mt-1 text-sm text-muted">{selected.description}</NText>
       </NView>
-      <NView tag="div" id="penguin-preview" ref={stage} className={stageClassName}>
+      <NView tag="div" id="penguin-preview" ref={stage} className="h-[280px] sm:h-[360px]">
         <PenguinScene
           meshes={meshes}
           attachFace={attachFace}
-          faceCue={faceCue}
+          blinkCue={blinkCue}
           action={action}
           playing={playing}
           rendering={active}
@@ -181,37 +178,15 @@ export function PenguinPreview({ meshes, attachFace, stageClassName = "h-[260px]
           </NView>
         </NView>
       </NView>
-      {attachFace && (
-        <NView tag="div" role="group" aria-label="Facial expressions" className="flex flex-wrap gap-2">
-          <NView tag="button" type="button" aria-controls="penguin-preview" className={BUTTON_SMALL} onClick={() => setFaceCue({ action: "blink" })}>
-            Blink
-          </NView>
-          <NView tag="button" type="button" aria-controls="penguin-preview" className={BUTTON_SMALL} onClick={() => setFaceCue({ action: "beak" })}>
-            Open beak
-          </NView>
+      <NView tag="div" role="group" aria-label="Facial expressions" className="flex flex-wrap gap-2">
+        <NView tag="button" type="button" aria-controls="penguin-preview" className={BUTTON_SMALL} onClick={() => setBlinkCue((value) => value + 1)}>
+          Blink
         </NView>
-      )}
+      </NView>
       <NText tag="p" className="text-xs leading-relaxed text-muted">
         Idle, walking, running, and dancing loop continuously. The other actions play once and hold
         their final pose.
       </NText>
     </NView>
-  );
-}
-
-export default function PenguinAnimation({ source }: { source: string }) {
-  return (
-    <SubHeader title="Live examples" id="penguin-stage">
-      <LiveExample
-        previewPath="/examples/penguin-animation"
-        examples={[{
-          title: "Penguin animation",
-          source,
-          render: <PenguinPreview />,
-          host: true,
-          fillViewport: true
-        }]}
-      />
-    </SubHeader>
   );
 }
