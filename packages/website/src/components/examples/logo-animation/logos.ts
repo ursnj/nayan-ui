@@ -120,6 +120,11 @@ export const LOGOS = [
     description: "Five orange bars fan upward from a stack while a gray bracket anchors the mark.",
   },
   {
+    id: "playtua",
+    name: "Playtua",
+    description: "The play badge turns into place, the crown drops, the controller slides in, and the sparkle spins.",
+  },
+  {
     id: "nayan-ui",
     name: "Nayan UI",
     description: "Gradient code brackets close around a rising slash to form the Nayan UI mark.",

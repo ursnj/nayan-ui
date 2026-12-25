@@ -1,23 +1,6 @@
-"use client";
+import { quat, type Entity, type World } from "nayan-ui/games";
+import { type LogoPart, type Piece } from "../scultaAssets";
 
-import { NView } from 'nayan-ui/components';
-import { useRef, useState } from "react";
-import {
-  GameView,
-  type World,
-  useWorld,
-  quat,
-  createShape,
-  tube,
-  merge,
-  shapeGeometry,
-  recolor,
-  type Model,
-  type Entity,
-  type Camera,
-} from "nayan-ui";
-
-export type Piece = { mesh: Model; color: string; x: number; y: number; z: number };
 type Point = [number, number, number];
 type RGB = [number, number, number];
 
@@ -29,42 +12,27 @@ function rgb(hex: string): RGB {
   ];
 }
 
-function gradient(points: Point[], colors: [string, string, string]): Piece {
+function gradient(points: Point[], colors: [string, string, string]): LogoPart {
   const radius = 0.21;
-  const geometry = merge([
-    { geometry: tube(points, { radius, sides: 32, smoothness: 2, caps: false }) },
-    { geometry: shapeGeometry("sphere"), position: points[0], scale: radius * 2 },
-    { geometry: shapeGeometry("sphere"), position: points[points.length - 1], scale: radius * 2 },
-  ]);
-  const stops = colors.map(rgb);
-  recolor(geometry, ({ position }) => {
-    const t = Math.max(0, Math.min(1, 0.5 - position[1] / 2.35));
-    const segment = t < 0.5 ? 0 : 1;
-    const blend = t < 0.5 ? t * 2 : (t - 0.5) * 2;
-    return [0, 1, 2].map(
-      (channel) => stops[segment][channel] * (1 - blend) + stops[segment + 1][channel] * blend,
-    ) as RGB;
-  });
-  let minX = Infinity,
-    maxX = -Infinity,
-    minY = Infinity,
-    maxY = -Infinity;
-  for (let offset = 0; offset < geometry.vertices.length; offset += 11) {
-    minX = Math.min(minX, geometry.vertices[offset]);
-    maxX = Math.max(maxX, geometry.vertices[offset]);
-    minY = Math.min(minY, geometry.vertices[offset + 1]);
-    maxY = Math.max(maxY, geometry.vertices[offset + 1]);
-  }
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const rail = points.map(([px, py]) => `(${px - x},${py - y},0)`);
+  const [top, middle, bottom] = colors.map((color) => `(${rgb(color).join(",")})`);
+  const paint = `vcolor(axis=y,ramp=[(${-1.175 - y},${bottom}),(${-y},${middle}),(${1.175 - y},${top})]) | rot(90,0,0)`;
   return {
-    mesh: createShape(geometry, { shine: 0.6 }),
+    recipe: `rail = [${rail}]
+body = tube(rail,r=${radius},segs=24) | smooth(72) | ${paint}
+tips = [sphere(${radius},segs=24,rings=12,at=p) for p in [rail[0],rail[len(rail)-1]]] | smooth(72) | ${paint}`,
     color: "#FFFFFF",
-    x: (minX + maxX) / 2,
-    y: (minY + maxY) / 2,
+    x,
+    y,
     z: 0,
+    shine: 0.6,
   };
 }
 
-export function buildLogo(): Piece[] {
+export function logoParts(): LogoPart[] {
   // Match the gradient brackets and slash in public/nayan-ui.png (also public/logo.webp).
   const left: Point[] = [];
   for (let i = 0; i <= 8; i++) {
@@ -119,107 +87,4 @@ export function drawLogo(world: World, entities: Entity[], pieces: Piece[], time
       scale: index === 1 ? [p, p, p] : p,
     });
   });
-}
-
-export default function NayanUILogoScene({
-  playing = true,
-  rendering = true,
-  speed = 1,
-  replay = 0,
-  onReady,
-}: {
-  playing?: boolean;
-  rendering?: boolean;
-  speed?: number;
-  replay?: number;
-  onReady?: () => void;
-} = {}) {
-  const [error, setError] = useState(false);
-  const group = useRef<{ entities: Entity[]; pieces: Piece[] }>({ entities: [], pieces: [] });
-  const elapsed = useRef(0);
-  const displayTime = useRef(3);
-  const camera = useRef<Camera>({ eye: [0, 0, 6.5], target: [0, 0, 0], fov: 0.8 }).current;
-  const started = useRef(false);
-  const presented = useRef(false);
-  const lastReplay = useRef(replay);
-  const world = useWorld(
-    16,
-    (w) => {
-      const pieces = buildLogo();
-      // Keep a neutral backdrop behind the solid logo pieces.
-      w.spawn({
-        mesh: "plane",
-        position: [0, 0, -0.5],
-        rotation: quat.x(Math.PI / 2),
-        scale: [100, 1, 100],
-        color: "#162038",
-        pickable: false,
-      });
-      elapsed.current = 0;
-      const entities = pieces.map((part) => w.spawn({ mesh: part.mesh, color: part.color }));
-      group.current = { pieces, entities };
-      drawLogo(w, entities, pieces, 3);
-    },
-    [],
-    () => {
-      setError(true);
-      onReady?.();
-    },
-  );
-
-  if (error)
-    return (
-      <NView tag="div"
-        role="alert"
-        className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-300"
-      >
-        The 3D preview could not start. Try a browser with WebGPU or WebGL2 enabled.
-      </NView>
-    );
-  if (!world)
-    return (
-      <NView tag="div" role="status" className="flex h-full items-center justify-center text-sm text-slate-300">
-        Loading Nayan Game Engine…
-      </NView>
-    );
-
-  return (
-    <NView tag="div" className="w-full h-full">
-      <GameView
-        source={world}
-        paused={!rendering}
-        quality="high"
-        adaptQuality={false}
-        camera={camera}
-        background="#0B1020"
-        light={{ direction: [-3, 5, 7], ambient: 0.42, shadows: false }}
-        style={{ width: "100%", height: "100%" }}
-        onError={() => {
-          setError(true);
-          onReady?.();
-        }}
-        onUpdate={(dt) => {
-          const { entities, pieces } = group.current;
-          if (!presented.current && dt > 0) {
-            presented.current = true;
-            onReady?.();
-          }
-          if (!started.current) {
-            started.current = true;
-            displayTime.current = playing ? 0 : 3;
-          }
-          if (lastReplay.current !== replay) {
-            elapsed.current = 0;
-            displayTime.current = 0;
-            lastReplay.current = replay;
-          }
-          if (playing) {
-            elapsed.current += dt * speed;
-            displayTime.current = elapsed.current;
-          }
-          drawLogo(world, entities, pieces, displayTime.current);
-        }}
-      />
-    </NView>
-  );
 }

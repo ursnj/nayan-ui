@@ -123,8 +123,12 @@ function decodeModel(native: EngineBridge, bytes: ArrayBuffer, center: boolean, 
 /** A parsed glTF's handle: registered for drawing (in Rust) with its rig's clips. */
 export function finishModel(native: EngineBridge, mesh: number, shine: number): LoadedModel {
   if (mesh < 0) throw new Error(native.loadError() || 'not a glTF model');
-  const texture = native.modelTexture(mesh);
-  registerCoreMesh(mesh, { texture: texture >= 0 ? texture : undefined, shine });
+  const existing = meshInfo(mesh);
+  const id = existing ? registerModelMesh(mesh, shine) : mesh;
+  if (!existing) {
+    const texture = native.modelTexture(mesh);
+    registerCoreMesh(mesh, { texture: texture >= 0 ? texture : undefined, shine });
+  }
   const [x, y, z] = native.modelSize(mesh);
   const rig = JSON.parse(native.modelRig(mesh)) as {
     joints: number;
@@ -133,7 +137,7 @@ export function finishModel(native: EngineBridge, mesh: number, shine: number): 
   return {
     animations: rig.clips,
     jointCount: rig.joints,
-    id: mesh,
+    id,
     size: [x, y, z]
   };
 }

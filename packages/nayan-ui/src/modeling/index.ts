@@ -2,7 +2,7 @@ import { finishModel, type LoadedModel, type ModelOptions } from '../games/asset
 import NativeEngine from '../native/NativeNayanEngine';
 import { prepareEngine } from '../native/prepare';
 
-export type ModelingOptions = Pick<ModelOptions, 'center' | 'fit'> & {
+export type ModelingOptions = Pick<ModelOptions, 'center' | 'fit' | 'shine'> & {
   dialect?: 'pipe' | 'compact';
   unit?: 'm' | 'cm' | 'mm' | 'um' | 'in' | 'ft';
   /** Named part to build. Defaults to the last part when scene is false. */
@@ -15,6 +15,7 @@ export type ModelingOptions = Pick<ModelOptions, 'center' | 'fit'> & {
 export async function createModel(code: string, options: ModelingOptions = {}): Promise<LoadedModel> {
   await prepareEngine();
   if (!NativeEngine?.modelingCreate) throw new Error('createModel: rebuild Nayan Engine with the modeling feature');
-  const mesh = NativeEngine.modelingCreate(JSON.stringify({ ...options, code }));
-  return finishModel(NativeEngine, mesh, 0);
+  const { shine = 0, ...recipe } = options;
+  const mesh = NativeEngine.modelingCreate(JSON.stringify({ ...recipe, code }));
+  return finishModel(NativeEngine, mesh, Number.isFinite(shine) ? Math.max(0, Math.min(1, shine)) : 0);
 }

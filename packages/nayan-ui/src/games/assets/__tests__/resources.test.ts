@@ -57,6 +57,8 @@ test('model decoding retains rigs, scaling and independent material variants', a
     expect(alias).not.toBe(model.id);
     expect(registerModelMesh(model.id, 0.9)).toBe(alias);
     expect(registerModelMesh(model.id, 0.1)).toBe(model.id);
+    const glossy = await loadModel('model.glb', { fit: 2, center: false, shine: 0.9 });
+    expect(glossy.id).toBe(alias);
     expect(meshInfo(alias)!.geometry).toBe(meshInfo(model.id)!.geometry);
     expect(meshInfo(model.id)!.shine).toBe(0.1);
   } finally {

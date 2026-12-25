@@ -13,20 +13,34 @@ import path from "node:path";
 
 const page = {
   title: "Company Logo Animations with Nayan Game Engine",
-  description: `Explore ${LOGOS.length} animated company logos including Microsoft, Google, Cisco, Telegram and Xbox. Try live React examples built with Nayan Game Engine, with playback controls and source code.`,
+  description: `Explore ${LOGOS.length} animated company logos built from Sculta recipes in Nayan Game Engine. Try the live previews, playback controls, and React source code.`,
   path: "/examples/logo-animation",
 };
 
 export const metadata = buildPageMetadata(page);
 
-// Full standalone sources match the continuous, smooth surfaces in the shared preview.
+const logoDirectory = path.join(process.cwd(), "src/components/examples/logo-animation");
+const readLogoSource = (file: string) => readFileSync(path.join(logoDirectory, file), "utf8")
+  .replace(/^["']use client["'];\s*/, "")
+  .replace(/^import [^\n]+\n/gm, "")
+  .trim();
+
+// Include the shared builder and player so each displayed example is a standalone component.
+const sharedSource = `"use client";
+
+import { useEffect, useRef, useState } from 'react';
+import { NView } from 'nayan-ui/components';
+import { GameView, Path, quat, useWorld, type Camera, type Entity, type Model, type World } from 'nayan-ui/games';
+import { createModel } from 'nayan-ui/modeling';
+
+${readLogoSource("scultaAssets.ts")}
+
+${readLogoSource("LogoScene.tsx")}`;
+
 const sources = Object.fromEntries(
   LOGOS.map((logo) => [
     logo.id,
-    readFileSync(
-      path.join(process.cwd(), "src/components/examples/logo-animation/logos", `${logo.id}.tsx`),
-      "utf8",
-    ),
+    `${sharedSource}\n\n${readLogoSource(`logos/${logo.id}.tsx`)}\n\nexport default function LogoExample(props: LogoSceneControls) {\n  return <LogoScene {...props} makeParts={logoParts} draw={drawLogo}${logo.id === "playtua" ? " artwork={artwork}" : ""} />;\n}\n`,
   ]),
 ) as Record<LogoId, string>;
 
@@ -42,9 +56,8 @@ export default function LogoAnimationPage() {
         buildTechArticleSchema({ ...page, url: SITE_URL + page.path, about: engineAbout })
       ]} />
       <NText tag="p" className={`mb-8 mt-4 max-w-2xl ${LEAD}`}>
-        Explore {LOGOS.length} famous company logos, brought to life with 3D shapes. Each logo has
-        its own signature animation. Choose a company below to preview its animation and read the
-        complete source code.
+        Explore {LOGOS.length} logo animations built from Sculta recipes. Choose a logo to play its
+        animation, rotate the model, or inspect the React source.
       </NText>
       <LogoAnimation sources={sources} />
       <NView tag="section" id="setup" className="mt-12 scroll-mt-24 space-y-4" aria-labelledby="source-heading">
@@ -52,18 +65,23 @@ export default function LogoAnimationPage() {
           Build it with Nayan Game Engine
         </NText>
         <NText tag="p" className={LEAD}>
-          Install the engine, then copy the complete component from a logo’s example editor into your
-          React app. Each example includes its geometry, animation loop, and engine setup. Render
-          the component inside a container with a fixed height.
+          Install the engine and enable the modeling feature. Copy a complete logo component from the
+          example editor into your React app, then render it in a container with a fixed height.
         </NText>
         <Code code="bun add nayan-ui" language="bash" filename="Terminal" />
         <NText tag="p" className="text-sm text-muted">
+          If you copy the Playtua example, serve the supplied artwork at <code>/examples/playtua-logo.png</code>.{" "}
+          <Link href="/examples/playtua-logo.png" className="text-indigo-600 dark:text-indigo-400 underline">
+            Download the Playtua artwork
+          </Link>
+        </NText>
+        <NText tag="p" className="text-sm text-muted">
           Learn more about{" "}
           <Link
-            href="/game-engine/world-entities"
+            href="/game-engine/modeling"
             className="text-indigo-600 dark:text-indigo-400 underline"
           >
-            worlds and entities
+            Sculta modeling
           </Link>{" "}
           and{" "}
           <Link

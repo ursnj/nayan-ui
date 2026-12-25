@@ -68,10 +68,10 @@ export default function LogoPreview({ logo }: { logo?: LogoId } = {}) {
         <SharedLogoRuntime
           {...controls}
           onReady={() => send({ type: "logo-rendered" })}
-          onError={() =>
+          onError={(message) =>
             send({
               type: "logo-error",
-              message: "The engine could not start. Please reload the page.",
+              message,
             })
           }
         />

@@ -2174,7 +2174,7 @@
         "#f97316",
         "#ec4899"
       ],
-      "description": "142 named public exports, including classes, helpers, component contracts and TypeScript data structures, audited against the shared engine entry point. Reading the reference world/World world/quat world/color world/effects world/Scoreboard world/types render/GameView render/useWorld render/light render/meshes world/TransformBatch render/quality assets/source assets/model assets/AssetCache assets/ProceduralCache assets/texture assets/modelling assets/loft assets/surface assets/shape assets/font media/audio media/haptics input/Joystick input/keyboard types drawing/DrawingDocument drawing/DrawingCanvas Every public export is listed below. Signatures come from built declarations. Gameplay APIs are shared; host styles and asset sources follow the platform guides. Use declarations to look up types. Use the runnable examples and linked guides for setup, behavior and cleanup. Usage and examples: /game-engine/world-entities. Usage and examples: /game-engine/world-entities."
+      "description": "Browse the Nayan Game Engine API for worlds, entities, rendering, physics, geometry, and asset handling. Author procedural 3D assets with Sculta through the modeling module."
     },
     {
       "path": "/games/installation",

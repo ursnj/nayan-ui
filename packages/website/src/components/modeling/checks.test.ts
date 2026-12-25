@@ -1,5 +1,7 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { createBrowserEngine, type WasmCore } from '../../../../nayan-ui/src/native/BrowserEngine';
+import { logoModules } from '../examples/logo-animation/logoModules';
+import { LOGOS } from '../examples/logo-animation/logos';
 import { recipes } from '../examples/sculta-penguin/recipes';
 import { playgroundShapeRecipes } from './asset-recipes';
 import { modelingChecks } from './checks';
@@ -28,6 +30,22 @@ test.skipIf(!hasModeling)('the playground Sculta recipes build all three named m
   for (const [part, code] of Object.entries(playgroundShapeRecipes)) {
     const id = engine.modelingCreate!(JSON.stringify({ code, part }));
     expect(engine.modelIndices(id).byteLength, part).toBeGreaterThan(0);
+  }
+});
+
+test.skipIf(!hasModeling)('all logo animation recipes produce renderable meshes within their triangle budget', () => {
+  for (const { id } of LOGOS) {
+    let triangles = 0;
+    const parts = logoModules[id].logoParts();
+    expect(parts.length, id).toBeGreaterThan(0);
+    for (const [index, { recipe }] of parts.entries()) {
+      const mesh = engine.modelingCreate!(JSON.stringify({ code: recipe, scene: true, center: false }));
+      const count = engine.modelIndices(mesh).byteLength / (3 * Uint32Array.BYTES_PER_ELEMENT);
+      expect(count, `${id} part ${index + 1}`).toBeGreaterThan(0);
+      triangles += count;
+    }
+    // Playtua includes a crown, orbit and 18 independently animated parts.
+    expect(triangles, id).toBeLessThanOrEqual(id === 'playtua' ? 16_000 : 10_000);
   }
 });
 

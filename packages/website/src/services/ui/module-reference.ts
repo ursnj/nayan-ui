@@ -285,7 +285,8 @@ export async function spawnPlate(world: World) {
     note: 'Build the Rust engine with the modeling feature. The returned model can be reused across entities.',
     details: [
       'Pass a named part or enable scene to merge the full assembly into one renderable model. The default selects the last part.',
-      'Use unit to set the initial recipe units, center to control the model origin, and fit to resize the longest dimension.'
+      'Use unit to set the initial recipe units, center to control the model origin, and fit to resize the longest dimension.',
+      'Set shine from 0 to 1 to adjust gloss. Different shine values can share geometry while retaining independent materials.'
     ],
     guide: '/game-engine/modeling',
     related: [
