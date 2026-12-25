@@ -5,7 +5,6 @@ import {
   memo,
   type ReactElement,
   type ReactNode,
-  startTransition,
   useContext,
   useId,
   useImperativeHandle,
@@ -17,14 +16,14 @@ import {
 import { component } from './component';
 import type { NListProps } from './NList';
 import { NView } from './NView';
-import { type ComponentListPlan, type ComponentListScroll, ComponentRuntimeContext } from './runtime';
+import { type ComponentListPlan, type ComponentListScroll, ComponentRuntimeContext, type ScheduleListWindow } from './runtime';
 import { PageContentInsetsContext } from './theme/contexts';
 import type { ComponentProps, ComponentStyle } from './types';
 
 const Host = /* @__PURE__ */ component<
   Omit<ComponentProps, 'onChange'> & {
     onChange: (range: ComponentListPlan) => void;
-    onListLayout: (range: ComponentListPlan, flushSync?: (update: () => void) => void) => void;
+    onListLayout: (range: ComponentListPlan, schedule?: ScheduleListWindow) => void;
   }
 >('NList');
 const Item = /* @__PURE__ */ component<ComponentProps & { index: number }>('NListItem');
@@ -271,15 +270,19 @@ export function ListBridge<T>({
       return sameWindow ? previous : { baseline, value: next };
     });
   };
-  const onListLayout = (next: ComponentListPlan, flushSync?: (update: () => void) => void) => {
+  const onListLayout = (next: ComponentListPlan, schedule?: ScheduleListWindow) => {
     if (keepAllRows || next.configuration !== baseline.configuration) return;
     const mounted = committedWindow.current;
-    if (synchronous && flushSync && mounted.configuration === next.configuration && !containsViewport(mounted, next)) {
+    if (synchronous && schedule && mounted.configuration === next.configuration && !containsViewport(mounted, next)) {
       // Fixed heights can paint with only the visible rows. Measured layouts need a buffer
       // immediately because newly measured rows can be shorter than estimated.
       const jump = !variableSize && (next.first >= mounted.end || next.last < mounted.start);
-      flushSync(() => updateWindow(jump ? { ...next, start: next.first, end: next.last + 1 } : next));
-      if (jump) startTransition(() => updateWindow(next));
+      if (jump)
+        schedule(
+          () => updateWindow({ ...next, start: next.first, end: next.last + 1 }),
+          () => updateWindow(next)
+        );
+      else schedule(() => updateWindow(next));
       return;
     }
     updateWindow(next);

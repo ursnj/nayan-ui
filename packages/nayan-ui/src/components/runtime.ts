@@ -25,6 +25,8 @@ export interface ComponentListPlan {
 
 export type ComponentListScroll = { kind: 'offset'; offset: number } | { kind: 'index'; index: number; viewPosition?: number } | { kind: 'end' };
 
+export type ScheduleListWindow = (showViewport: () => void, fillBuffer?: () => void) => void;
+
 export interface ComponentRuntime {
   captureNode?(id: string, uri: string, screen: { width: number; height: number }): Promise<{ base64: string; width: number; height: number }>;
   planList(id: string, props: Record<string, unknown>): ComponentListPlan;

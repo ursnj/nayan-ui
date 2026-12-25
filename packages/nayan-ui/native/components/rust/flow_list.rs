@@ -159,6 +159,9 @@ fn config(p: &Value) -> String {
 
 impl FlowListState {
     pub(super) fn update_tree(&mut self, id: &str, previous: &[Node], next: &[Node]) {
+        self.callbacks.invalidate_mounted_window();
+        self.mounted_columns.clear();
+
         fn path<'a>(nodes: &'a [Node], id: &str, parents: &mut Vec<&'a Node>) -> bool {
             for node in nodes {
                 parents.push(node);
@@ -282,18 +285,19 @@ impl FlowListState {
 
     fn paint_offset(&mut self, children: &[Node], desired: f32, height: f32, columns: usize) -> f32 {
         if self.masonry.is_empty() {
-            return list::mounted_window(children, self.item_count).map_or(desired, |(start, end)| {
+            return self.callbacks.mounted_window(children, self.item_count).map_or(desired, |(start, end)| {
                 list::mounted_offset(desired, height, 0., self.header + self.item_top(start, columns),
                     self.header + self.item_top(end, columns), start > 0, end < self.item_count)
             });
         }
-        self.mounted_columns.resize(columns, None);
-        self.mounted_columns.fill(None);
-        for child in children.iter().filter(|node| node.kind == "NListItem") {
-            if let Some(index) = child.props["index"].as_u64().map(|n| n as usize).filter(|n| *n < self.item_count) {
-                let row = index / columns;
-                let span = self.mounted_columns[index % columns].get_or_insert((row, row + 1));
-                span.1 = row + 1;
+        if self.mounted_columns.len() != columns {
+            self.mounted_columns.resize(columns, None);
+            for child in children.iter().filter(|node| node.kind == "NListItem") {
+                if let Some(index) = child.props["index"].as_u64().map(|n| n as usize).filter(|n| *n < self.item_count) {
+                    let row = index / columns;
+                    let span = self.mounted_columns[index % columns].get_or_insert((row, row + 1));
+                    span.1 = row + 1;
+                }
             }
         }
         let mut lower: f32 = 0.;

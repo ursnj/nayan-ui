@@ -37,6 +37,14 @@ beforeEach(() => {
   commands.length = 0;
 });
 
+test('imperative list scrolling requests no accessibility snapshot', () => {
+  const doc = new ComponentDocument();
+  commands.length = 0;
+  doc.scrollList('list', { kind: 'index', index: 30 });
+  expect(commands).toEqual([{ op: 'components', action: 'listScroll', id: 'list', kind: 'index', index: 30, snapshot: false }]);
+  doc.dispose();
+});
+
 test('typing and matching controlled echoes need one compact transaction per change', () => {
   const doc = new ComponentDocument();
   doc.setTree(form(''));

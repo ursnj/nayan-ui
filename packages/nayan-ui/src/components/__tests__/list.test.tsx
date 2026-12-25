@@ -28,6 +28,7 @@ const keyExtractor = (item: (typeof players)[number]) => item.id;
 
 function setup() {
   let nodes: ComponentNode[] = [];
+  let commits = 0;
   const errors: unknown[] = [];
   const document = engine.drawingCreate(1, 1, 1);
   const request = (command: Record<string, unknown>) => {
@@ -44,23 +45,35 @@ function setup() {
   };
   const renderer = createComponentRenderer(
     (next) => {
+      commits++;
       nodes = next;
       request({ action: 'tree', nodes: next });
     },
     (error) => errors.push(error),
     runtime
   );
-  const plan = () => runtime.planList('list', nodes[0]!.props);
-  const target = (offset: number) => {
-    runtime.scrollList('list', { kind: 'offset', offset });
-    return plan();
+  const node = (id = 'list') => nodes.find((node) => node.id === id)!;
+  const plan = (id = 'list') => runtime.planList(id, node(id).props);
+  const target = (offset: number, id = 'list') => {
+    runtime.scrollList(id, { kind: 'offset', offset });
+    return plan(id);
   };
   return {
     renderer,
     errors,
-    node: () => nodes[0]!,
+    node,
+    commits: () => commits,
     plan,
     target,
+    layout(...windows: [string, ComponentListPlan][]) {
+      renderer.batchListWindows((schedule) => {
+        for (const [id, range] of windows) {
+          const { onListLayout } = renderer.handlers.get(id) ?? {};
+          if (typeof onListLayout !== 'function') throw Error('Missing list layout handler');
+          onListLayout(range, schedule);
+        }
+      });
+    },
     async move(offset: number, notification: Partial<ComponentListPlan> = {}) {
       const range = target(offset);
       const { onListLayout, onChange } = renderer.handlers.get('list') ?? {};
@@ -116,7 +129,6 @@ test('Rust requests a small row window for 100000 items without serializing appl
 test('a missing viewport commits immediately for fixed, measured and masonry rows', async () => {
   for (const layout of ['fixed', 'measured', 'masonry']) {
     const ctx = setup();
-    const synchronous = mock(ctx.renderer.flushSync);
     const visible = mock((_range: unknown) => {});
     try {
       ctx.renderer.render(
@@ -144,9 +156,9 @@ test('a missing viewport commits immediately for fixed, measured and masonry row
         presented: { first: 0, last: 4, offset: 0, distanceFromEnd: 3999800 }
       });
       expect(visible).toHaveBeenCalledWith({ first: 0, last: 4 });
-      const layoutChanged = handlers.onListLayout as (p: ComponentListPlan, sync: typeof synchronous) => void;
-      layoutChanged(next, synchronous);
-      expect(synchronous).toHaveBeenCalledTimes(1);
+      const before = ctx.commits();
+      ctx.layout(['list', next]);
+      expect(ctx.commits()).toBe(before + 1);
       const indices = ctx.node().children.map((row) => row.props.index);
       expect(indices).toContain(next.first);
       expect(indices).toContain(next.last);
@@ -165,7 +177,6 @@ test('a missing viewport commits immediately for fixed, measured and masonry row
 
 test('disabling synchronous scrolling leaves a distant viewport update on the ordinary React scheduler', async () => {
   const ctx = setup();
-  const synchronous = mock(ctx.renderer.flushSync);
   try {
     ctx.renderer.render(
       <NList id="list" data={players} itemSize={40} height={200} synchronous={false} renderItem={({ item }) => <NText>{item.name}</NText>} />
@@ -173,11 +184,49 @@ test('disabling synchronous scrolling leaves a distant viewport update on the or
     await flush();
     expect(ctx.node().props.synchronous).toBe(false);
     const next = ctx.target(8000);
-    const onListLayout = ctx.renderer.handlers.get('list')!.onListLayout as (p: ComponentListPlan, sync: typeof synchronous) => void;
-    onListLayout(next, synchronous);
-    expect(synchronous).not.toHaveBeenCalled();
+    const before = ctx.commits();
+    ctx.layout(['list', next]);
+    expect(ctx.commits()).toBe(before);
     await flush();
     expect(ctx.node().children.some((row) => row.props.index === next.first)).toBe(true);
+    expect(ctx.errors).toEqual([]);
+  } finally {
+    await ctx.dispose();
+  }
+});
+
+test('lists on the same frame share one visible commit and one buffer commit', async () => {
+  const ctx = setup();
+  try {
+    ctx.renderer.render(
+      <>
+        {['list', 'other'].map((id) => (
+          <NList key={id} id={id} data={players} itemSize={40} height={200} overscan={4} renderItem={({ item }) => <NText>{item.name}</NText>} />
+        ))}
+      </>
+    );
+    await flush();
+    const first = ctx.target(4000);
+    const second = ctx.target(8000, 'other');
+    const before = ctx.commits();
+    ctx.layout(['list', first], ['other', second]);
+    expect(ctx.commits()).toBe(before + 1);
+    for (const [id, plan] of [
+      ['list', first],
+      ['other', second]
+    ] as const) {
+      expect(ctx.node(id).children.at(0)?.props.index).toBe(plan.first);
+      expect(ctx.node(id).children.at(-1)?.props.index).toBe(plan.last);
+    }
+    await flush();
+    expect(ctx.commits()).toBe(before + 2);
+    for (const [id, plan] of [
+      ['list', first],
+      ['other', second]
+    ] as const) {
+      expect(ctx.node(id).children.at(0)?.props.index).toBe(plan.start);
+      expect(ctx.node(id).children.at(-1)?.props.index).toBe(plan.end - 1);
+    }
     expect(ctx.errors).toEqual([]);
   } finally {
     await ctx.dispose();

@@ -1,4 +1,5 @@
 use super::*;
+use std::cell::OnceCell;
 
 #[derive(Default)]
 pub(super) struct ListState {
@@ -14,6 +15,7 @@ pub(super) struct ListState {
     pull_start: Option<Pos2>,
     pull_progress: f32,
     painted_rows: HashSet<String>,
+    mounted: OnceCell<Option<(usize, usize)>>,
     fast_scroll: bool,
     pub(super) viewport_sync: ViewportSync,
 }
@@ -237,7 +239,7 @@ mod tests {
 
     #[test]
     fn native_lists_draw_committed_rows_until_a_distant_window_arrives() {
-        for variable in [false, true] {
+        for (variable, masonry, columns) in [(false, false, 1), (true, false, 1), (true, true, 2)] {
             let mut doc = ComponentDocument::default();
             doc.command(&json!({"action":"environment","native":true})).unwrap();
             let mount = |doc: &mut ComponentDocument, start: usize| {
@@ -247,7 +249,7 @@ mod tests {
                     ]})
                 }).collect();
                 doc.set_tree(&json!([{"id":"list","kind":"NList","props":{
-                    "itemCount":600,"itemSize":80,"height":240,"variableSize":variable
+                    "itemCount":600,"itemSize":80,"height":240,"variableSize":variable,"masonry":masonry,"numColumns":columns
                 },"children":children}])).unwrap();
             };
             mount(&mut doc, 0);
@@ -256,7 +258,7 @@ mod tests {
             doc.command(&json!({"action":"listScroll","id":"list","kind":"end"})).unwrap();
             for _ in 0..10 {
                 frame(&mut doc);
-                assert_eq!(range(&doc)["first"], 597);
+                assert_eq!(range(&doc)["first"], 600 - 3 * columns);
                 assert_eq!(range(&doc)["presented"]["first"], 0);
                 assert!(doc.semantics.iter().any(|node| node.id == "cell-0"));
                 assert!(doc.semantics.iter().filter(|node| node.kind == "NButton").count() >= 3);
@@ -1011,8 +1013,17 @@ fn range_at(props: &Value, offset: f32, viewport: f32, initial: bool) -> Value {
 }
 
 impl ListState {
-    pub(super) fn retain_painted_rows(&mut self, ids: &HashSet<String>) {
+    pub(super) fn update_tree(&mut self, ids: &HashSet<String>) {
         self.painted_rows.retain(|id| ids.contains(id));
+        self.invalidate_mounted_window();
+    }
+
+    pub(super) fn invalidate_mounted_window(&mut self) {
+        self.mounted.take();
+    }
+
+    pub(super) fn mounted_window(&self, children: &[Node], count: usize) -> Option<(usize, usize)> {
+        *self.mounted.get_or_init(|| mounted_window(children, count))
     }
 
     fn update_scroll_speed(&mut self, velocity: f32) -> bool {
@@ -1201,7 +1212,7 @@ pub(super) fn scroll_velocity(ui: &egui::Ui, output: &egui::scroll_area::ScrollA
     }
 }
 
-pub(super) fn mounted_window(children: &[Node], count: usize) -> Option<(usize, usize)> {
+fn mounted_window(children: &[Node], count: usize) -> Option<(usize, usize)> {
     let mut indices = children.iter().filter_map(|node| {
         (node.kind == "NListItem")
             .then(|| node.props["index"].as_u64())
@@ -1385,7 +1396,7 @@ impl ComponentDocument {
         }
         let mut range = Value::Null;
         let mounted = if synchronous_viewport(props, self.native) {
-            mounted_window(&node.children, count)
+            state.mounted_window(&node.children, count)
         } else {
             None
         };
