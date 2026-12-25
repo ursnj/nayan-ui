@@ -1,7 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { createBrowserEngine, type WasmCore } from '../../../../nayan-ui/src/native/BrowserEngine';
 import { logoModules } from '../examples/logo-animation/logoModules';
-import { LOGOS } from '../examples/logo-animation/logos';
 import { recipes } from '../examples/sculta-penguin/recipes';
 import { playgroundShapeRecipes } from './asset-recipes';
 import { modelingChecks } from './checks';
@@ -34,9 +33,9 @@ test.skipIf(!hasModeling)('the playground Sculta recipes build all three named m
 });
 
 test.skipIf(!hasModeling)('all logo animation recipes produce renderable meshes within their triangle budget', () => {
-  for (const { id } of LOGOS) {
+  for (const [id, logo] of Object.entries(logoModules)) {
     let triangles = 0;
-    const parts = logoModules[id].logoParts();
+    const parts = logo.logoParts();
     expect(parts.length, id).toBeGreaterThan(0);
     for (const [index, { recipe }] of parts.entries()) {
       const mesh = engine.modelingCreate!(JSON.stringify({ code: recipe, scene: true, center: false }));

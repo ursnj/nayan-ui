@@ -69,12 +69,14 @@ export default function LogoAnimationPage() {
           example editor into your React app, then render it in a container with a fixed height.
         </NText>
         <Code code="bun add nayan-ui" language="bash" filename="Terminal" />
-        <NText tag="p" className="text-sm text-muted">
-          If you copy the Playtua example, serve the supplied artwork at <code>/examples/playtua-logo.png</code>.{" "}
-          <Link href="/examples/playtua-logo.png" className="text-indigo-600 dark:text-indigo-400 underline">
-            Download the Playtua artwork
-          </Link>
-        </NText>
+        {LOGOS.some(({ id }) => id === "playtua") && (
+          <NText tag="p" className="text-sm text-muted">
+            If you copy the Playtua example, serve the supplied artwork at <code>/examples/playtua-logo.png</code>.{" "}
+            <Link href="/examples/playtua-logo.png" className="text-indigo-600 dark:text-indigo-400 underline">
+              Download the Playtua artwork
+            </Link>
+          </NText>
+        )}
         <NText tag="p" className="text-sm text-muted">
           Learn more about{" "}
           <Link

@@ -1,4 +1,4 @@
-export const LOGOS = [
+const logoCatalog = [
   {
     id: "microsoft",
     name: "Microsoft",
@@ -122,7 +122,8 @@ export const LOGOS = [
   {
     id: "playtua",
     name: "Playtua",
-    description: "The play badge turns into place, the crown drops, the controller slides in, and the sparkle spins.",
+    description: "The official mark floats into view. Rotate to see the rebuilt glossy play badge, crown, ring, and controller in 3D.",
+    hidden: true,
   },
   {
     id: "nayan-ui",
@@ -131,4 +132,7 @@ export const LOGOS = [
   },
 ] as const;
 
-export type LogoId = (typeof LOGOS)[number]["id"];
+type Logo = (typeof logoCatalog)[number];
+
+export const LOGOS: readonly Logo[] = logoCatalog.filter((logo) => !("hidden" in logo && logo.hidden));
+export type LogoId = Logo["id"];
