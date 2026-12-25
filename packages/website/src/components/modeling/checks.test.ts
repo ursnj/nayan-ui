@@ -51,6 +51,9 @@ test.skipIf(!hasModeling)('a Sculta mesh accepts a runtime skeleton and deforms 
     expect(engine.jointPose!(world, entity, JSON.stringify([{ joint: 0, translation: [1, 2, 3] }]))).toBe(true);
     expect(engine.skinPoints(world, entity, indices.buffer, point.buffer, 0)).toBe(true);
     expect(point).toEqual(rest.map((v, index) => v + index + 1));
+    expect(engine.jointPose!(world, entity, JSON.stringify([{ joint: 0, rotation: [0, 0, 1, 0] }]))).toBe(true);
+    expect(engine.skinPoints(world, entity, indices.buffer, point.buffer, 0)).toBe(true);
+    expect(point).toEqual(rest.map((v, index) => (index < 2 ? -v : v)));
   } finally {
     engine.destroyWorld(world);
   }
