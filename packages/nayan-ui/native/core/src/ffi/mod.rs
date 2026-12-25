@@ -23,6 +23,8 @@ pub mod media;
 pub mod model;
 #[path = "../../../games/rust/ffi/modelling.rs"]
 pub mod modelling;
+#[path = "../../../modeling/rust/ffi.rs"]
+pub mod modeling;
 #[cfg(not(feature = "games"))]
 #[path = "../../../games/rust/ffi/no_games.rs"]
 mod no_games;

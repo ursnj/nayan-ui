@@ -12,6 +12,7 @@ Game engine and components for React and React Native, with playable games and d
 
 - [Nayan Components](https://www.nayanui.com/components) and [Nayan Modules](https://www.nayanui.com/modules) provide cross-platform UI and services.
 - [Nayan Game Engine](https://www.nayanui.com/game-engine) provides 3D rendering and physics. Try it in [Nayan Playground](https://www.nayanui.com/playground).
+- [Procedural 3D modeling](./packages/nayan-ui/README.md#procedural-3d-modeling-with-sculta) generates meshes from Sculta scripts through the CLI, MCP, or JavaScript.
 - [Nayan Games](https://www.nayanui.com/games) offers games you can play in your browser.
 - [Nayan Video Editor](https://www.nayanui.com/video-editor) edits and exports video in the browser.
 

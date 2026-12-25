@@ -235,6 +235,12 @@ int32_t engine_world_stop_clip(World *w, uint32_t entity, int32_t reset);
 /* Model-space vertex samples. out has count*3 floats; after previews the next update. */
 int32_t engine_world_skin_points(World *w, uint32_t entity, const uint32_t *indices, size_t count, float *out, float after);
 int32_t engine_model_load(const uint8_t *data, size_t len, int32_t center, float fit);
+/* Compile a Sculta recipe and register the model. Release the result once the mesh ID or error is read. */
+typedef struct EngineModelingResult EngineModelingResult;
+EngineModelingResult *engine_modeling_create(const uint8_t *recipe, size_t len);
+int32_t engine_modeling_mesh(const EngineModelingResult *result);
+const char *engine_modeling_error(const EngineModelingResult *result);
+void engine_modeling_free(EngineModelingResult *result);
 // Geometry of a registered mesh (model, glyph, or what an alias points to). Valid for the process.
 const float *engine_model_vertices(uint32_t mesh);  // vertex_count * 11 floats: position, normal, color, uv
 uint32_t engine_model_vertex_count(uint32_t mesh);

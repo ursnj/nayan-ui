@@ -29,6 +29,7 @@ video = []
 components = ["dep:egui", "dep:egui-wgpu", "dep:image-webp", "dep:taffy", "dep:unicode-segmentation", "svg", "dep:base64", "dep:earcutr", "dep:i_overlay", "dep:skrifa", "image-codecs", "dep:jni", "dep:ndk-context"]
 charts = ["components", "dep:egui_plot", "dep:crisol-plot"]
 games = ["dep:libm", "dep:rapier3d", "dep:earcutr", "dep:fast-surface-nets", "dep:glamx", "dep:gltf", "dep:i_overlay", "dep:meshopt", "dep:sha2", "dep:ttf-parser", "image-codecs", "dep:base64"]
+modeling = ["games", "dep:sculta-core", "dep:sculta-lang"]
 drawing = ["svg", "dep:base64", "dep:i_overlay", "dep:png"]
 svg = ["dep:raqote", "dep:svgtypes"]
 image-codecs = ["dep:png", "dep:jpeg-decoder"]
@@ -52,6 +53,9 @@ url = { version = "2.5", optional = true }
 earcutr = { version = "0.5.0", optional = true }
 gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extensions"], optional = true }
 serde_json = "1.0"
+# Sculta v0.5.0. The CLI also builds from the revision resolved in Cargo.lock.
+sculta-core = { git = "https://github.com/wrong-nebula/sculta.git", rev = "9e02c2abf1d303bf18645a70657614dcfc574c85", optional = true }
+sculta-lang = { git = "https://github.com/wrong-nebula/sculta.git", rev = "9e02c2abf1d303bf18645a70657614dcfc574c85", optional = true }
 sha2 = { version = "0.10", optional = true }
 uuid = { version = "1.29.3", features = ["v4", "js"], optional = true }
 hound = { version = "3.5.1", optional = true }

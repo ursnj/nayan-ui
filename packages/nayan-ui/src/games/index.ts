@@ -49,7 +49,7 @@ export type { RenderQuality, RenderQualitySetting } from './render/quality';
 
 // Models, custom shapes, textures and fonts.
 export type { AssetSource } from '../assets/source';
-export { loadModel } from './assets/model';
+export { loadModel, loadModelBytes } from './assets/model';
 export { clearAssetCache } from '../assets/AssetCache';
 export { ProceduralCache, type ProceduralStorage } from './assets/ProceduralCache';
 export type { Model, ModelOptions, ModelClip, LoadedModel } from './assets/model';

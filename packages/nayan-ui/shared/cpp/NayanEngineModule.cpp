@@ -844,6 +844,15 @@ double NayanEngineModule::solidPrepare(jsi::Runtime &rt, jsi::String recipe, jsi
   return nativeWork(engine_solid_prepare, reinterpret_cast<const uint8_t *>(r.data()), r.size(), reinterpret_cast<const uint8_t *>(o.data()), o.size());
 }
 
+double NayanEngineModule::modelingCreate(jsi::Runtime &rt, jsi::String recipe) {
+  const auto json = recipe.utf8(rt);
+  std::unique_ptr<EngineModelingResult, decltype(&engine_modeling_free)> result(
+      nativeWork(engine_modeling_create, reinterpret_cast<const uint8_t *>(json.data()), json.size()), engine_modeling_free);
+  const int32_t mesh = engine_modeling_mesh(result.get());
+  if (mesh < 0) throw jsi::JSError(rt, std::string("NayanEngine modeling: ") + engine_modeling_error(result.get()));
+  return mesh;
+}
+
 double NayanEngineModule::modelLoad(jsi::Runtime &rt, jsi::Object data, bool center, double fit) {
   jsi::ArrayBuffer buffer = fileData(rt, data, "modelLoad");
   return nativeWork(engine_model_load, buffer.data(rt), buffer.size(rt), center ? 1 : 0, static_cast<float>(fit)); // copied

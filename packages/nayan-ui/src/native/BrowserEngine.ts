@@ -449,6 +449,17 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [a, b] = inputs([r, o]);
       return fn('solid_prepare', a!, r.length, b!, o.length);
     },
+    modelingCreate(recipe) {
+      if (typeof core.engine_modeling_create !== 'function') throw new Error('Rebuild Nayan Engine with the modeling feature');
+      const handle = fn('modeling_create', ...text(0, recipe));
+      try {
+        const mesh = fn('modeling_mesh', handle);
+        if (mesh < 0) throw new Error(`NayanEngine modeling: ${cString(fn('modeling_error', handle))}`);
+        return mesh;
+      } finally {
+        fn('modeling_free', handle);
+      }
+    },
     modelLoad(value, center, fit) {
       const [p] = data(value);
       return fn('model_load', p!, bytes(value).length, +center, fit);

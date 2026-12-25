@@ -145,6 +145,7 @@ export interface Spec extends TurboModule {
   cacheClear(): boolean;
   shapePrepare(vertices: Object, indices: Object, options: string): number;
   solidPrepare(recipe: string, options: string): number;
+  modelingCreate(recipe: string): number;
   modelLoad(data: Object, center: boolean, fit: number): number;
   /** `modelLoad` on a background native thread (the data is copied first): resolves to the mesh id, or -1. */
   modelLoadAsync(data: Object, center: boolean, fit: number): Promise<number>;

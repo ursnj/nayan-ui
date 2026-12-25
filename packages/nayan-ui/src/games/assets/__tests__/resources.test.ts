@@ -22,7 +22,7 @@ globalThis.fetch = mock(async (input: string | URL | Request) => {
 afterAll(() => {
   globalThis.fetch = previousFetch;
 });
-const { loadModel, registerModelMesh } = await import('../model');
+const { loadModel, loadModelBytes, registerModelMesh } = await import('../model');
 const { loadTexture, texturedMesh, textureImage } = await import('../texture');
 const { loadFont, measureText } = await import('../font');
 const { meshInfo } = await import('../../render/meshes');
@@ -62,6 +62,17 @@ test('model decoding retains rigs, scaling and independent material variants', a
   } finally {
     calls.mockRestore();
   }
+});
+
+test('a model registers from a byte slice without a file', async () => {
+  const glb = payloads.get('model.glb')!;
+  const storage = new Uint8Array(glb.length + 2);
+  storage.set(glb, 1);
+  const pending = loadModelBytes(storage.subarray(1, -1), { fit: 2, shine: 0.3 });
+  storage.fill(0);
+  const model = await pending;
+  expect(Math.max(...model.size)).toBeCloseTo(2, 5);
+  expect(meshInfo(model.id)?.shine).toBe(0.3);
 });
 
 test('rig sampling writes only the requested subarray and invalid samples leave it unchanged', async () => {

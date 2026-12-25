@@ -45,6 +45,7 @@ type BinarySpec = Omit<
   | 'storageWrite'
   | 'geometrySolid'
   | 'geometryOptimize'
+  | 'modelingCreate'
   | 'modelSize'
   | 'modelBake'
   | 'textureSize'
@@ -82,6 +83,7 @@ export type EngineBridge = {
   storageWrite(handle: number, key: string, value: { value: string | number | boolean | ArrayBuffer }): void;
   geometrySolid(recipe: string): NativeGeometry;
   geometryOptimize(vertices: ArrayBufferLike, indices: ArrayBufferLike, ratio: number, error: number, lockBorders: boolean): NativeGeometry;
+  modelingCreate?: Spec['modelingCreate'];
   modelSize(mesh: number): [x: number, y: number, z: number];
   modelBake(mesh: number, spec: string): [] | [texture: number, x: number, y: number, extent: number];
   textureSize(texture: number): [width: number, height: number];
