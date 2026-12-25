@@ -1881,6 +1881,12 @@ const examplesSidebarItems: SidebarItem[] = [
     link: "/examples/penguin-animation",
     icon: Bird,
   },
+  {
+    title: "Sculta Penguin",
+    description: "An animated penguin with editable Rust modeling recipes",
+    link: "/examples/sculta-penguin",
+    icon: Bird,
+  },
 ];
 
 export const engineSidebarItems: SidebarItem[] = [

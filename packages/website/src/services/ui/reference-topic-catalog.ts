@@ -39,6 +39,8 @@ export const engineTopicEntries: CatalogReference[] = [
   { slug: 'examples', path: '/examples', title: 'Live Examples', description: 'Explore the themed dashboard, animated logos, and a procedural penguin.' },
   { slug: 'logo-animation', path: '/examples/logo-animation', title: '3D Logo Animation', description: 'Explore 3D logo models and their animation inside an interactive Nayan Game Engine scene.' },
   { slug: 'penguin-animation', path: '/examples/penguin-animation', title: 'Procedural Penguin Animation', description: 'Play the procedural penguin’s animation clips and inspect how the character moves.' },
+  { slug: 'sculta-penguin', path: '/examples/sculta-penguin', title: 'Sculta Penguin Animation', description: 'Build a penguin from Sculta mesh recipes and play all ten animations in the browser.' },
+  { slug: 'modeling', path: '/game-engine/modeling', title: 'Procedural Modeling Lab', description: 'Build a cutaway pump, edit its Sculta recipe, and run modeling checks against the browser Rust engine.' },
   { slug: 'playground', path: '/playground', title: 'Nayan Playground', description: 'Edit TypeScript and run a Nayan Game Engine scene in a live browser preview.' }
 ];
 
@@ -198,15 +200,15 @@ export const catalogTopics: readonly CatalogTopic[] = [
   topic('engine', 'game-animation-and-effects', 'Game Animation and Effects',
     'Animate transforms and skeletal clips, add particles, and inspect working examples.',
     'Choose transform animation for a moving object and skeletal animation for a rigged character. Add particles and sound after the motion communicates the event clearly.',
-    [...engine('animation', 'skeletal-animation', 'particles', 'audio-haptics'), '/examples', '/examples/logo-animation', '/examples/penguin-animation', ...modulePages('animations'), ...component('animation-view', 'confetti')]),
+    [...engine('animation', 'skeletal-animation', 'particles', 'audio-haptics'), '/examples', '/examples/logo-animation', '/examples/penguin-animation', '/examples/sculta-penguin', ...modulePages('animations'), ...component('animation-view', 'confetti')]),
   topic('engine', 'procedural-game-content', 'Procedural Geometry and Worlds',
     'Build meshes, terrain, surfaces, and procedural scenes on the Nayan Game Engine.',
     'Start with small reproducible recipes and inspect the result before generating a larger world. Cache reusable shapes and choose the level of detail the camera needs.',
-    [...engine('procedural-geometry', 'procedural-worlds', 'surfaces-lofts', 'solid-modelling', 'models-textures', 'cache-performance', 'render-source'), '/examples/penguin-animation']),
+    [...engine('modeling', 'procedural-geometry', 'procedural-worlds', 'surfaces-lofts', 'solid-modelling', 'models-textures', 'cache-performance', 'render-source'), ...modulePages('modeling'), '/examples/penguin-animation', '/examples/sculta-penguin']),
   topic('engine', 'game-code-examples', 'Game Code Examples and APIs',
     'Find runnable engine examples, drawing, fonts, game recipes, and documented exports.',
     'Try a runnable scene before extending it. Read the public API alongside the host lifecycle and verify changes on the same platform as your game.',
-    ['/playground', '/examples', '/examples/logo-animation', '/examples/penguin-animation', ...engine('first-game', 'recipes', 'api-reference', 'drawing', 'text-fonts'), ...gamePages('api-reference', 'build-a-game')]),
+    ['/playground', '/examples', '/examples/logo-animation', '/examples/penguin-animation', ...engine('modeling', 'first-game', 'recipes', 'api-reference', 'drawing', 'text-fonts'), ...gamePages('api-reference', 'build-a-game')]),
   topic('game', 'browser-games', 'Browser Games',
     'Play Nayan puzzle, strategy, action, and arcade games in a web browser.',
     'Use the game’s controls for a quick session, then open its guide to check the rules and scoring. The game library offers more titles by genre.',

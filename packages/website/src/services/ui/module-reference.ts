@@ -271,6 +271,26 @@ export function Scene() {
     guide: '/game-engine/world-entities'
   },
   {
+    slug: 'modeling',
+    title: 'Procedural Modeling',
+    entry: './modeling',
+    description: 'Generate renderable 3D meshes from Sculta scripts inside the Rust engine.',
+    code: `import { createModel } from 'nayan-ui/modeling';
+import type { World } from 'nayan-ui/games';
+
+export async function spawnPlate(world: World) {
+  const mesh = await createModel('plate = box(4, 2, 0.35) | cut(cyl(0.4, 1))', { part: 'plate' });
+  return world.spawn({ mesh, physics: 'fixed' });
+}`,
+    note: 'Build the Rust engine with the modeling feature. The returned model can be reused across entities.',
+    details: [
+      'Pass a named part or enable scene to merge the full assembly into one renderable model. The default selects the last part.',
+      'Use unit to set the initial recipe units, center to control the model origin, and fit to resize the longest dimension.'
+    ],
+    guide: '/game-engine/modeling',
+    related: [{ label: 'Try the cutaway pump and run engine checks', href: '/game-engine/modeling' }]
+  },
+  {
     slug: 'haptics',
     title: 'Haptics',
     entry: './haptics',

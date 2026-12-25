@@ -7,6 +7,13 @@ pub struct EngineModelingResult {
     error: CString,
 }
 
+/// Identifies a browser build with the modeling kernel compiled in.
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
+pub extern "C" fn engine_web_modeling_available() -> u32 {
+    1
+}
+
 /// # Safety
 /// `recipe` must be readable for `len` bytes for the duration of the call.
 #[unsafe(no_mangle)]

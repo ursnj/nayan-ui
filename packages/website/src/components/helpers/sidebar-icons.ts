@@ -74,6 +74,7 @@ const moduleIcons: Record<ModuleSlug, Icons.SiteIcon> = {
   'keep-awake': Icons.Sun,
   location: Icons.Map,
   microphone: Icons.Mic,
+  modeling: Icons.Boxes,
   network: Icons.Globe,
   permissions: Icons.ShieldCheck,
   review: Icons.Award,

@@ -8,7 +8,7 @@ import LiveExample from "@/components/helpers/LiveExample";
 import SubHeader from "@/components/helpers/SubHeader";
 import { BUTTON_SMALL } from "@/design/system";
 import { useTheme } from "@/components/helpers/ThemeProvider";
-import type { PenguinAnim } from "./PenguinScene";
+import type { AttachPenguinFace, PenguinAnim, PenguinFaceAction, PenguinMeshes } from "./PenguinScene";
 const PenguinScene = dynamic(() => import("./PenguinScene"), {
   ssr: false,
   loading: () => (
@@ -67,13 +67,18 @@ const ACTIONS: { id: PenguinAnim; label: string; description: string }[] = [
   },
 ];
 
-function PenguinPreview() {
+export function PenguinPreview({ meshes, attachFace, stageClassName = "h-[260px] sm:h-[300px]" }: {
+  meshes?: PenguinMeshes;
+  attachFace?: AttachPenguinFace;
+  stageClassName?: string;
+} = {}) {
   const [action, setAction] = useState<PenguinAnim>("idle");
   const [playing, setPlaying] = useState(false),
     [speed, setSpeed] = useState(1);
   const [replay, setReplay] = useState(0),
     [viewReset, setViewReset] = useState(0);
   const [active, setActive] = useState(true);
+  const [faceCue, setFaceCue] = useState<{ action: PenguinFaceAction }>();
   const stage = useRef<HTMLDivElement>(null);
   const { theme } = useTheme();
   const dark = theme === "dark";
@@ -114,8 +119,11 @@ function PenguinPreview() {
         <NText tag="p" className="font-semibold text-foreground">{selected.label}</NText>
         <NText tag="p" className="mt-1 text-sm text-muted">{selected.description}</NText>
       </NView>
-      <NView tag="div" id="penguin-preview" ref={stage} className="h-[260px] sm:h-[300px]">
+      <NView tag="div" id="penguin-preview" ref={stage} className={stageClassName}>
         <PenguinScene
+          meshes={meshes}
+          attachFace={attachFace}
+          faceCue={faceCue}
           action={action}
           playing={playing}
           rendering={active}
@@ -173,6 +181,16 @@ function PenguinPreview() {
           </NView>
         </NView>
       </NView>
+      {attachFace && (
+        <NView tag="div" role="group" aria-label="Facial expressions" className="flex flex-wrap gap-2">
+          <NView tag="button" type="button" aria-controls="penguin-preview" className={BUTTON_SMALL} onClick={() => setFaceCue({ action: "blink" })}>
+            Blink
+          </NView>
+          <NView tag="button" type="button" aria-controls="penguin-preview" className={BUTTON_SMALL} onClick={() => setFaceCue({ action: "beak" })}>
+            Open beak
+          </NView>
+        </NView>
+      )}
       <NText tag="p" className="text-xs leading-relaxed text-muted">
         Idle, walking, running, and dancing loop continuously. The other actions play once and hold
         their final pose.

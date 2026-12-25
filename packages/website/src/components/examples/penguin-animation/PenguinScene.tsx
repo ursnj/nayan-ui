@@ -423,6 +423,21 @@ export type Penguin = {
   anim: PenguinAnim | null;
 };
 
+export type PenguinMeshes = {
+  body: Model;
+  flipperL: Model;
+  flipperR: Model;
+  foot: Model;
+  leg: Model;
+  heelHeight?: number;
+};
+
+export type PenguinFaceAction = "blink" | "beak";
+export type AttachPenguinFace = (world: World, body: Entity) => {
+  cue: (action: PenguinFaceAction) => void;
+  step: (action: PenguinAnim, seconds: number, cueSeconds: number, restarted: boolean) => void;
+};
+
 // ── Rest pose (model units: the bird is about 1 tall) ────────────────
 
 const PELVIS_Y = 0.39;
@@ -459,11 +474,12 @@ export function spawnPenguin(
   position: Vec3,
   size = 1,
   tint: Color = [1, 1, 1, 1],
+  meshes?: PenguinMeshes,
 ): Penguin {
   const root = world.spawn({ mesh: "none", position, scale: size, pickable: false });
   const pelvis = world.spawn({ mesh: "none", parent: root, position: pelvisAt(), pickable: false });
   const body = world.spawn({
-    mesh: bodyMesh(),
+    mesh: meshes?.body ?? bodyMesh(),
     parent: pelvis,
     position: [0, 0, 0],
     scale: BODY_SCALE,
@@ -471,7 +487,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const flipperL = world.spawn({
-    mesh: flipperMesh(-1),
+    mesh: meshes?.flipperL ?? flipperMesh(-1),
     parent: pelvis,
     position: [-SHOULDER[0], SHOULDER[1], SHOULDER[2]],
     rotation: REST_L,
@@ -479,7 +495,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const flipperR = world.spawn({
-    mesh: flipperMesh(1),
+    mesh: meshes?.flipperR ?? flipperMesh(1),
     parent: pelvis,
     position: [SHOULDER[0], SHOULDER[1], SHOULDER[2]],
     rotation: REST_R,
@@ -487,7 +503,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const footL = world.spawn({
-    mesh: footMesh(),
+    mesh: meshes?.foot ?? footMesh(),
     parent: root,
     position: footLAt(),
     rotation: FOOT_L_REST,
@@ -495,7 +511,7 @@ export function spawnPenguin(
     pickable: false,
   });
   const footR = world.spawn({
-    mesh: footMesh(),
+    mesh: meshes?.foot ?? footMesh(),
     parent: root,
     position: footRAt(),
     rotation: FOOT_R_REST,
@@ -514,12 +530,12 @@ export function spawnPenguin(
     world.spawn({
       mesh: "none",
       parent: foot,
-      position: [0, 0.04, 0.018],
+      position: [0, meshes?.heelHeight ?? 0.04, 0.018],
       pickable: false,
     }),
   ) as [Entity, Entity];
   const legs = [-1, 1].map(() =>
-    world.spawn({ mesh: legMesh(), color: tint, scale: 0, pickable: false }),
+    world.spawn({ mesh: meshes?.leg ?? legMesh(), color: tint, scale: 0, pickable: false }),
   ) as [Entity, Entity];
   return {
     root,
@@ -1315,6 +1331,9 @@ export function strikePoint(p: Penguin, size: number): Vec3 {
 
 // Standalone React preview. useWorld handles startup and cleanup; the native core runs every clip.
 type PenguinSceneProps = {
+  meshes?: PenguinMeshes;
+  attachFace?: AttachPenguinFace;
+  faceCue?: { action: PenguinFaceAction };
   action?: PenguinAnim;
   playing?: boolean;
   rendering?: boolean;
@@ -1328,6 +1347,9 @@ type PenguinSceneProps = {
   onReady?: () => void;
 };
 export default function PenguinScene({
+  meshes,
+  attachFace,
+  faceCue,
   action = "idle",
   playing = true,
   rendering = true,
@@ -1345,17 +1367,20 @@ export default function PenguinScene({
   const [aspect, setAspect] = useState(1.7);
   const bird = useRef<Penguin | null>(null),
     floor = useRef<Entity | null>(null);
+  const face = useRef<ReturnType<AttachPenguinFace>>(undefined);
+  const lastFaceCue = useRef(faceCue);
   const surface = useRef<HTMLDivElement>(null);
-  const orbit = useRef({ yaw: 0, pitch: 0.08 });
-  const drag = useRef({ yaw: 0, pitch: 0.08 });
+  const restYaw = meshes ? 0.24 : 0;
+  const orbit = useRef({ yaw: restYaw, pitch: 0.08 });
+  const drag = useRef({ yaw: restYaw, pitch: 0.08 });
   const camera = useRef<Camera>({ eye: [0, 0.95, 2.7], target: [0, 0.75, 0], fov: 0.9 }).current;
   const command = useRef({ action, replay });
   const presented = useRef(false);
   const captured = useRef({ key: "", frames: 0 });
   const world = useWorld(
-    16,
+    attachFace ? 24 : 16,
     (w) => {
-      preparePenguin();
+      if (!meshes) preparePenguin();
       floor.current = w.spawn({
         mesh: "plane",
         scale: [200, 1, 200],
@@ -1363,11 +1388,12 @@ export default function PenguinScene({
         color: groundColor,
         pickable: false,
       });
-      bird.current = spawnPenguin(w, [0, 0, 0], 1.2);
+      bird.current = spawnPenguin(w, [0, 0, 0], 1.2, undefined, meshes);
+      face.current = attachFace?.(w, bird.current.body);
       void playPenguin(w, bird.current, action);
       command.current = { action, replay };
     },
-    [],
+    [meshes, attachFace],
     () => setError("The penguin preview could not start. Please reload the page."),
   );
 
@@ -1375,8 +1401,8 @@ export default function PenguinScene({
     if (world && floor.current !== null) world.set(floor.current, { color: groundColor });
   }, [world, groundColor]);
   useEffect(() => {
-    orbit.current = { yaw: 0, pitch: 0.08 };
-  }, [viewReset]);
+    orbit.current = { yaw: restYaw, pitch: 0.08 };
+  }, [viewReset, restYaw]);
   useEffect(() => {
     if (!surface.current) return;
     const observer = new ResizeObserver(([entry]) => {
@@ -1407,7 +1433,7 @@ export default function PenguinScene({
           orbit.current.pitch = Math.min(0.9, orbit.current.pitch + 0.08);
         else if (event.key === "ArrowDown")
           orbit.current.pitch = Math.max(0.02, orbit.current.pitch - 0.08);
-        else if (event.key === "Home") orbit.current = { yaw: 0, pitch: 0.08 };
+        else if (event.key === "Home") orbit.current = { yaw: restYaw, pitch: 0.08 };
         else return;
         event.preventDefault();
       }}
@@ -1464,7 +1490,11 @@ export default function PenguinScene({
               }
               // Scaling the world's clock changes pace without restarting the current clip.
               // Calling update here also lets orbit controls work while animation is paused.
-              world.update(playing ? dt * speed : 0);
+              const seconds = playing ? dt * speed : 0;
+              world.update(seconds);
+              if (faceCue && faceCue !== lastFaceCue.current) face.current?.cue(faceCue.action);
+              lastFaceCue.current = faceCue;
+              face.current?.step(action, seconds, dt * speed, changed);
             }
             alignPenguinLegs(world, p);
             world.update(0);

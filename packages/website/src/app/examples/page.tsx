@@ -39,6 +39,14 @@ const examples = [
     description: 'Explore all ten actions of Playtura’s procedural penguin, from walking and sliding to a victory dance.',
     width: 1120,
     height: 630
+  },
+  {
+    title: 'Sculta Penguin Animation',
+    slug: 'sculta-penguin',
+    library: 'Nayan Game Engine',
+    description: 'Animate a penguin with blinking eyes and a moving beak, then rebuild its meshes from editable Sculta recipes.',
+    width: 1120,
+    height: 630
   }
 ];
 

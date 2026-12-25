@@ -371,6 +371,9 @@
     <loc>https://www.nayanui.com/examples/penguin-animation</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/examples/sculta-penguin</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/game-engine</loc>
   </url>
   <url>
@@ -405,6 +408,9 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/installation</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/game-engine/modeling</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/models-textures</loc>
@@ -714,6 +720,9 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/modules/microphone</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/modules/modeling</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/modules/named-icons</loc>

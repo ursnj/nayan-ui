@@ -23,6 +23,7 @@ pub mod media;
 pub mod model;
 #[path = "../../../games/rust/ffi/modelling.rs"]
 pub mod modelling;
+#[cfg(any(feature = "modeling", not(target_arch = "wasm32")))]
 #[path = "../../../modeling/rust/ffi.rs"]
 pub mod modeling;
 #[cfg(not(feature = "games"))]
