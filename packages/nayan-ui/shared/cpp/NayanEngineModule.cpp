@@ -953,14 +953,6 @@ jsi::Object NayanEngineModule::geometryOptimize(jsi::Runtime &rt, jsi::Object ve
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t), static_cast<float>(ratio), static_cast<float>(error), lockBorders ? 1 : 0));
 }
 
-void NayanEngineModule::geometryFaceOutward(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices) {
-  jsi::ArrayBuffer v = fileData(rt, vertices, "geometryFaceOutward");
-  jsi::ArrayBuffer i = fileData(rt, indices, "geometryFaceOutward");
-  nativeWork(engine_geometry_face_outward,
-      reinterpret_cast<const float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)),
-      reinterpret_cast<uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t));
-}
-
 void NayanEngineModule::geometryPlace(
     jsi::Runtime &rt,
     jsi::Object vertices,

@@ -103,7 +103,6 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   jsi::Object pathExtrude(jsi::Runtime &rt, jsi::Object points, jsi::Array counts, double depth, bool evenOdd);
   void geometrySmoothNormals(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
   jsi::Object geometryOptimize(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, double ratio, double error, bool lockBorders);
-  void geometryFaceOutward(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
   void geometryPlace(
       jsi::Runtime &rt,
       jsi::Object vertices,

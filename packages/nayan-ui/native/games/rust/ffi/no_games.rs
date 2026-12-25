@@ -113,7 +113,6 @@ disabled! {
     engine_path_extrude(*const f32, *const u32, usize, f32, i32) -> usize => 0;
     engine_path_extrude_copy(*mut f32, usize) -> usize => 0;
     engine_geometry_smooth_normals(*mut f32, usize, *const u32, usize) => ();
-    engine_geometry_face_outward(*const f32, usize, *mut u32, usize) => ();
     engine_geometry_place(*const f32, usize, *const u32, usize, *const f32, u32, *mut f32, *mut u32) => ();
     engine_font_load(*const u8, usize, f32, *const u8, usize, f32) -> i32 => disabled_asset();
     engine_font_glyphs(u32) -> *const f32 => null();

@@ -216,19 +216,6 @@ pub unsafe extern "C" fn engine_geometry_smooth_normals(vertices: *mut f32, vert
     geometry::smooth_normals(v, i);
 }
 
-/// Flips triangles (in place) whose winding disagrees with their vertex normals.
-#[cfg(feature = "games")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_geometry_face_outward(vertices: *const f32, vertex_count: usize, indices: *mut u32, index_count: usize) {
-    if vertices.is_null() || indices.is_null() {
-        return;
-    }
-    // SAFETY: as above.
-    let v = unsafe { std::slice::from_raw_parts(vertices, vertex_count * geometry::VERTEX_FLOATS) };
-    let i = unsafe { std::slice::from_raw_parts_mut(indices, index_count) };
-    geometry::face_outward(v, i);
-}
-
 /// Bakes a part into merged buffers. `placement` = [position xyz, rotation quat xyzw, scale xyz,
 /// color rgb] (13 floats). Writes vertex_count vertices to `out_vertices` and index_count indices
 /// (offset by `first`) to `out_indices`.

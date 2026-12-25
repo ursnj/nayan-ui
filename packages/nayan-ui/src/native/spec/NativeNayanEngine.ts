@@ -179,7 +179,6 @@ export interface Spec extends TurboModule {
   /** Cleans, simplifies and optimizes a mesh, preserving normal/color/UV attributes. */
   geometryOptimize(vertices: Object, indices: Object, ratio: number, error: number, lockBorders: boolean): Object;
   /** Flips triangles in place whose winding disagrees with their vertex normals. */
-  geometryFaceOutward(vertices: Object, indices: Object): void;
   /**
    * Bakes a part into merged buffers: `placement` = position xyz, rotation quat xyzw, scale xyz, color
    * rgb. Writes at `vertexOffset` floats / `indexOffset` indices, indices offset by `first`.

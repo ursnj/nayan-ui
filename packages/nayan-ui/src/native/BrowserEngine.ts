@@ -520,11 +520,6 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [v, i] = data(vertices, indices);
       return geometry(fn('geometry_optimize', v!, bytes(vertices).length / 4, i!, bytes(indices).length / 4, ratio, error, +lock));
     },
-    geometryFaceOutward(vertices, indices) {
-      const [v, i] = data(vertices, indices);
-      fn('geometry_face_outward', v!, bytes(vertices).length / 44, i!, bytes(indices).length / 4);
-      bytes(indices).set(u8().subarray(i!, i! + indices.byteLength));
-    },
     geometryPlace(vertices, indices, placement, first, outVertices, vertexOffset, outIndices, indexOffset) {
       const vbytes = bytes(vertices),
         ibytes = bytes(indices);

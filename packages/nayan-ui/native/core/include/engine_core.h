@@ -286,7 +286,6 @@ const uint32_t *engine_geometry_data(const EngineGeometry *result);
 size_t engine_geometry_size(const EngineGeometry *result);
 const char *engine_geometry_error(const EngineGeometry *result);
 void engine_geometry_free(EngineGeometry *result);
-void engine_geometry_face_outward(const float *vertices, size_t vertex_count, uint32_t *indices, size_t index_count);
 // Bakes a part into merged buffers: placement = position xyz, rotation quat xyzw, scale xyz, color
 // rgb (13 floats). Writes vertex_count vertices and index_count indices (plus first).
 void engine_geometry_place(const float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count, const float *placement,
