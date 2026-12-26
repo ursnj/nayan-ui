@@ -1,5 +1,7 @@
 //! Procedural recipe evaluation and mesh persistence in the Nayan Rust engine.
 
+mod mesh;
+
 use crate::assets::{
     cache,
     model::{self, LoadOptions, Model},
@@ -90,13 +92,7 @@ pub fn create_model(recipe: &ModelRecipe) -> Result<crate::MeshId, String> {
                     scene
                 }
             };
-            let bytes = if recipe.scene {
-                scene.export_scene_glb_bytes(true)
-            } else {
-                scene.export_part_glb_bytes(recipe.part.as_deref())
-            }
-            .map_err(|err| err.to_string())?;
-            (model::parse(&bytes, options)?, true)
+            (load_scene_model(&scene, recipe, options)?, true)
         }
     };
 
@@ -120,6 +116,23 @@ pub fn create_model(recipe: &ModelRecipe) -> Result<crate::MeshId, String> {
         let _ = cache::write(&storage_key, &bytes);
     }
     Ok(id)
+}
+
+fn load_scene_model(scene: &Scene, recipe: &ModelRecipe, options: LoadOptions) -> Result<Model, String> {
+    if let Some(model) = mesh::transfer(scene, recipe.part.as_deref(), recipe.scene, options) {
+        return Ok(model);
+    }
+    load_scene_glb(scene, recipe, options)
+}
+
+fn load_scene_glb(scene: &Scene, recipe: &ModelRecipe, options: LoadOptions) -> Result<Model, String> {
+    let bytes = if recipe.scene {
+        scene.export_scene_glb_bytes(true)
+    } else {
+        scene.export_part_glb_bytes(recipe.part.as_deref())
+    }
+    .map_err(|err| err.to_string())?;
+    model::parse(&bytes, options)
 }
 
 fn lock_recipes() -> Result<std::sync::MutexGuard<'static, RecipeCache>, String> {
@@ -171,6 +184,144 @@ fn evaluate(code: &str, dialect: Dialect, unit: Option<Unit>) -> Result<Scene, S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn assert_same_geometry(actual: &Model, expected: &Model) {
+        assert_eq!(actual.indices, expected.indices);
+        assert_eq!(actual.vertices.len(), expected.vertices.len());
+        assert!(actual.half_extents.abs_diff_eq(expected.half_extents, 1e-5));
+        for (index, (&actual, &expected)) in actual.vertices.iter().zip(&expected.vertices).enumerate() {
+            assert!((actual - expected).abs() <= 1e-5, "attribute {index}: {actual} != {expected}");
+        }
+    }
+
+    #[test]
+    fn direct_mesh_handoff_preserves_triangle_and_vertex_attributes() {
+        for (code, whole_scene, part) in [
+            (
+                "body = sphere(1,segs=24,rings=12) | vcolor(axis=z,ramp=[(-1,(0.2,0.4,0.6)),(1,(1,0.8,0.2))]) | unwrap()",
+                false,
+                Some("body"),
+            ),
+            (
+                "smooth(60)\nbase = box(2,1,1) | color(0.15,0.4,0.75)\ncover = box(2,1,1) | color(0.15,0.4,0.75) | move(3,0,0)",
+                true,
+                None,
+            ),
+            ("base = box(2,1,1) | move(4,0,0)\ncover = sphere(0.4,segs=16,rings=10)", false, None),
+        ] {
+            let recipe = ModelRecipe {
+                code: code.into(),
+                dialect: None,
+                unit: Some("cm".into()),
+                part: part.map(str::to_string),
+                scene: whole_scene,
+                center: None,
+                fit: None,
+            };
+            let scene = evaluate(code, Dialect::Pipe, Some(Unit::parse("cm").unwrap())).unwrap();
+            for options in [LoadOptions::default(), LoadOptions { center: false, fit: 2.0 }] {
+                let direct = mesh::transfer(&scene, part, whole_scene, options).expect(code);
+                assert_same_geometry(&direct, &load_scene_glb(&scene, &recipe, options).unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn the_exporter_handles_custom_pivots() {
+        let code = r#"main = box(2,1,1) | pivot("base")"#;
+        let scene = evaluate(code, Dialect::Pipe, None).unwrap();
+        let options = LoadOptions::default();
+        let recipe = ModelRecipe {
+            code: code.into(),
+            dialect: None,
+            unit: None,
+            part: None,
+            scene: true,
+            center: None,
+            fit: None,
+        };
+        assert!(mesh::transfer(&scene, None, true, options).is_none());
+        assert_same_geometry(
+            &load_scene_model(&scene, &recipe, options).unwrap(),
+            &load_scene_glb(&scene, &recipe, options).unwrap(),
+        );
+    }
+
+    #[test]
+    #[ignore = "manual cold modeling benchmark"]
+    fn benchmark_cold_modeling() {
+        use std::{hint::black_box, time::Instant};
+
+        #[derive(Deserialize)]
+        struct Case {
+            name: String,
+            #[serde(flatten)]
+            recipe: ModelRecipe,
+        }
+
+        const SAMPLES: usize = 21;
+        let path = std::env::var("NAYAN_MODELING_BENCHMARK_RECIPES").expect("path to a JSON array of named modeling recipes");
+        let cases: Vec<Case> = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let mut totals = [[0.0; SAMPLES]; 2];
+        let median = |mut values: [f64; SAMPLES]| {
+            values.sort_by(f64::total_cmp);
+            values[SAMPLES / 2]
+        };
+        for Case { name, recipe } in cases {
+            let dialect = recipe
+                .dialect
+                .as_deref()
+                .map(Dialect::parse_name)
+                .transpose()
+                .unwrap()
+                .unwrap_or(Dialect::Pipe);
+            let unit = recipe.unit.as_deref().map(Unit::parse).transpose().unwrap();
+            let options = LoadOptions {
+                center: recipe.center.unwrap_or(true),
+                fit: recipe.fit.unwrap_or_default(),
+            };
+            let fresh_scene = || {
+                // Independent scenes exclude the op cache, model registry and persistent cache.
+                let mut scene = Scene::new();
+                scene.strict_manifold = true;
+                scene.allow_fs_import = false;
+                let observation = eval_script_with_unit(&mut scene, dialect, &recipe.code, unit).unwrap();
+                assert!(observation.ok, "{}", observation.text);
+                scene
+            };
+            let scene = fresh_scene();
+            let direct = mesh::transfer(&scene, recipe.part.as_deref(), recipe.scene, options);
+            if let Some(direct) = &direct {
+                assert_same_geometry(direct, &load_scene_glb(&scene, &recipe, options).unwrap());
+            }
+            let builders = [load_scene_glb, load_scene_model];
+            let mut cold = [[0.0; SAMPLES]; 2];
+            let mut handoff = [[0.0; SAMPLES]; 2];
+            for sample in 0..SAMPLES {
+                // Alternate order so one implementation does not always get warmer CPU caches.
+                for version in [sample % 2, 1 - sample % 2] {
+                    let start = Instant::now();
+                    let scene = fresh_scene();
+                    let transfer = Instant::now();
+                    let model = builders[version](&scene, &recipe, options).unwrap();
+                    let done = Instant::now();
+                    black_box(model);
+                    handoff[version][sample] = (done - transfer).as_secs_f64() * 1000.0;
+                    cold[version][sample] = (done - start).as_secs_f64() * 1000.0;
+                    totals[version][sample] += cold[version][sample];
+                }
+            }
+            println!(
+                "{name:<14} {:>8.3} → {:>8.3} cold ms, {:>8.3} → {:>8.3} handoff ms ({})",
+                median(cold[0]),
+                median(cold[1]),
+                median(handoff[0]),
+                median(handoff[1]),
+                if direct.is_some() { "direct" } else { "fallback" }
+            );
+        }
+        println!("Total cold: {:.3} → {:.3} ms", median(totals[0]), median(totals[1]));
+    }
 
     #[test]
     fn evaluates_a_cut_and_registers_the_named_part() {

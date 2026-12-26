@@ -274,18 +274,7 @@ impl<'a> Builder<'a> {
     }
 
     fn finish(mut self, options: LoadOptions) -> Model {
-        let (min, max) = self
-            .positions
-            .iter()
-            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), &p| (lo.min(p), hi.max(p)));
-        let center = if options.center { (min + max) / 2.0 } else { Vec3::ZERO };
-        let size = max - min;
-        let scale = if options.fit > 0.0 && size.max_element() > 0.0 {
-            options.fit / size.max_element()
-        } else {
-            1.0
-        };
-
+        let (center, scale, half_extents) = normalization(self.positions.iter().copied(), options);
         let mut vertices = Vec::with_capacity(self.positions.len() * VERTEX_FLOATS);
         for (((p, n), c), uv) in self.positions.iter().zip(&self.normals).zip(&self.colors).zip(&self.uvs) {
             let p = (*p - center) * scale;
@@ -297,12 +286,24 @@ impl<'a> Builder<'a> {
         Model {
             vertices,
             indices: self.indices,
-            half_extents: size * scale / 2.0,
+            half_extents,
             texture: None,
             skin: self.skin,
             skeleton: self.skeleton.map(Arc::new),
         }
     }
+}
+
+pub(crate) fn normalization(positions: impl Iterator<Item = Vec3>, options: LoadOptions) -> (Vec3, f32, Vec3) {
+    let (min, max) = positions.fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), p| (lo.min(p), hi.max(p)));
+    let center = if options.center { (min + max) / 2.0 } else { Vec3::ZERO };
+    let size = max - min;
+    let scale = if options.fit > 0.0 && size.max_element() > 0.0 {
+        options.fit / size.max_element()
+    } else {
+        1.0
+    };
+    (center, scale, size * scale / 2.0)
 }
 
 /// Whether the gltf reader can read the attributes `add_primitive` uses without panicking: it trusts
