@@ -49,19 +49,19 @@ struct Registered {
 }
 static REGISTERED: Mutex<Option<Registered>> = Mutex::new(None);
 
-fn pack(g: &Geometry) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(8 + (g.vertices.len() + g.indices.len()) * 4);
-    bytes.extend_from_slice(&(g.vertices.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(&(g.indices.len() as u32).to_le_bytes());
-    for value in &g.vertices {
+pub(crate) fn pack_geometry(vertices: &[f32], indices: &[u32]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(8 + (vertices.len() + indices.len()) * 4);
+    bytes.extend_from_slice(&(vertices.len() as u32).to_le_bytes());
+    bytes.extend_from_slice(&(indices.len() as u32).to_le_bytes());
+    for value in vertices {
         bytes.extend_from_slice(&value.to_le_bytes());
     }
-    for value in &g.indices {
+    for value in indices {
         bytes.extend_from_slice(&value.to_le_bytes());
     }
     bytes
 }
-fn unpack(bytes: &[u8]) -> Option<Geometry> {
+pub(crate) fn unpack_geometry(bytes: &[u8]) -> Option<Geometry> {
     if bytes.len() < 8 {
         return None;
     }
@@ -121,7 +121,7 @@ fn get(key: String, options: &Options, build: impl FnOnce() -> Result<Geometry, 
     if let Some(&id) = registered.models.get(&key) {
         return Ok(id);
     }
-    let restored = cache::read(&key).and_then(|bytes| unpack(&bytes));
+    let restored = cache::read(&key).and_then(|bytes| unpack_geometry(&bytes));
     let (g, built) = match restored {
         Some(g) => (g, false),
         None => (prepare(build()?, options)?, true),
@@ -144,7 +144,7 @@ fn get(key: String, options: &Options, build: impl FnOnce() -> Result<Geometry, 
     // The renderer already lives in this core. Never round-trip generated vertices through JS.
     crate::render::register_mesh(id, &g.vertices, &g.indices, None, options.shine);
     if built {
-        let _ = cache::write(&key, &pack(&g));
+        let _ = cache::write(&key, &pack_geometry(&g.vertices, &g.indices));
     } // Storage failure never prevents rendering.
     registered.models.insert(key, id);
     Ok(id)

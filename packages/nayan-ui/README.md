@@ -131,6 +131,10 @@ NAYAN_ENGINE_FEATURES=games,modeling bun run engine:build:web
 mesh. The recipe can select a named part or the entire scene. Keep the returned
 model to reuse it across entities. The engine generates the mesh in memory, so
 the app can ship a script and parameters without bundling model files.
+The engine also saves render-ready static meshes in its asset cache. Native
+builds use app-private storage, and the browser uses IndexedDB when available.
+The recipe, its options and the engine revision determine the cache key. A
+missing or invalid record is rebuilt on demand.
 
 Build models during asset loading, then hand the registered models to scene
 setup. Sculta scripts use Z up. The resulting Nayan model uses Y up.

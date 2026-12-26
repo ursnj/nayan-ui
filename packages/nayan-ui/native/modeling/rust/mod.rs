@@ -1,7 +1,12 @@
-//! Procedural models compiled from Sculta scripts inside the Nayan Rust engine.
+//! Procedural recipe evaluation and mesh persistence in the Nayan Rust engine.
 
-use crate::assets::model::{self, LoadOptions};
+use crate::assets::{
+    cache,
+    model::{self, LoadOptions, Model},
+    prepared::{pack_geometry, unpack_geometry},
+};
 use crate::fingerprint::fingerprint;
+use glamx::Vec3;
 use sculta_core::{Scene, Unit};
 use sculta_lang::{Dialect, eval_script_with_unit};
 use serde::Deserialize;
@@ -30,6 +35,9 @@ struct RecipeCache {
 
 static RECIPES: LazyLock<Mutex<RecipeCache>> = LazyLock::new(|| Mutex::new(RecipeCache::default()));
 const OPERATION_CACHE_BYTES: usize = 8 * 1024 * 1024;
+// The resolved dependencies also affect recipe evaluation. Bump the prefix when the mesh record or
+// the engine's import semantics change.
+static CACHE_REVISION: LazyLock<String> = LazyLock::new(|| fingerprint(&[include_bytes!("../../core/Cargo.lock")]));
 
 static OPERATION_CACHE: LazyLock<Scene> = LazyLock::new(|| {
     let mut scene = Scene::new();
@@ -57,7 +65,7 @@ pub fn create_model(recipe: &ModelRecipe) -> Result<crate::MeshId, String> {
     ]);
 
     let cached_scene = {
-        let cache = RECIPES.lock().map_err(|_| "modeling cache unavailable")?;
+        let cache = lock_recipes()?;
         if let Some(&id) = cache.models.get(&model_key) {
             return Ok(id);
         }
@@ -67,34 +75,86 @@ pub fn create_model(recipe: &ModelRecipe) -> Result<crate::MeshId, String> {
             .filter(|(key, _)| key == &source_key)
             .map(|(_, scene)| Arc::clone(scene))
     };
-    let scene = match cached_scene {
-        Some(scene) => scene,
+    let storage_key = format!("prepared-modeling-v1:{}:{model_key}", *CACHE_REVISION);
+    let restored = cache::read(&storage_key).and_then(|bytes| unpack_model(&bytes));
+    let (model, built) = match restored {
+        Some(model) => (model, false),
         None => {
-            let scene = Arc::new(evaluate(&recipe.code, dialect, unit)?);
-            if scene.placed_nodes().nth(1).is_some() {
-                RECIPES.lock().map_err(|_| "modeling cache unavailable")?.assembly = Some((source_key, Arc::clone(&scene)));
+            let scene = match cached_scene {
+                Some(scene) => scene,
+                None => {
+                    let scene = Arc::new(evaluate(&recipe.code, dialect, unit)?);
+                    if scene.placed_nodes().nth(1).is_some() {
+                        lock_recipes()?.assembly = Some((source_key, Arc::clone(&scene)));
+                    }
+                    scene
+                }
+            };
+            let bytes = if recipe.scene {
+                scene.export_scene_glb_bytes(true)
+            } else {
+                scene.export_part_glb_bytes(recipe.part.as_deref())
             }
-            scene
+            .map_err(|err| err.to_string())?;
+            (model::parse(&bytes, options)?, true)
         }
     };
-    let glb = if recipe.scene {
-        scene.export_scene_glb_bytes(true)
-    } else {
-        scene.export_part_glb_bytes(recipe.part.as_deref())
-    }
-    .map_err(|err| err.to_string())?;
-    let model = model::parse(&glb, options)?;
 
-    // A parallel build may have registered the same recipe while we were exporting it.
-    let mut cache = RECIPES.lock().map_err(|_| "modeling cache unavailable")?;
-    if let Some(&id) = cache.models.get(&model_key) {
-        return Ok(id);
-    }
-    let id = model::register(model)?;
-    if cache.models.len() < crate::MAX_MESHES {
-        cache.models.insert(model_key, id);
+    // Concurrent callers share one registered handle. Disk I/O stays outside the recipe lock.
+    let id = {
+        let mut cache = lock_recipes()?;
+        if let Some(&id) = cache.models.get(&model_key) {
+            return Ok(id);
+        }
+        let id = model::register(model)?;
+        if cache.models.len() < crate::MAX_MESHES {
+            cache.models.insert(model_key, id);
+        }
+        id
+    };
+    if built
+        && let Some(model) = model::get(id)
+        && let Some(bytes) = pack_model(&model)
+    {
+        // Storage is best-effort. A missing or corrupt record can always be rebuilt from its recipe.
+        let _ = cache::write(&storage_key, &bytes);
     }
     Ok(id)
+}
+
+fn lock_recipes() -> Result<std::sync::MutexGuard<'static, RecipeCache>, String> {
+    RECIPES.lock().map_err(|_| "modeling cache unavailable".into())
+}
+
+fn pack_model(model: &Model) -> Option<Vec<u8>> {
+    // Textured or animated models need their own resource and skeleton serialization.
+    if model.texture.is_some() || model.skeleton.is_some() || !model.skin.is_empty() {
+        return None;
+    }
+    let mut bytes = pack_geometry(&model.vertices, &model.indices);
+    for value in model.half_extents.to_array() {
+        bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    Some(bytes)
+}
+
+fn unpack_model(bytes: &[u8]) -> Option<Model> {
+    let (geometry, bounds) = bytes.split_at_checked(bytes.len().checked_sub(12)?)?;
+    let (bounds, _) = bounds.as_chunks::<4>();
+    let [x, y, z] = bounds else { return None };
+    let half_extents = Vec3::new(f32::from_le_bytes(*x), f32::from_le_bytes(*y), f32::from_le_bytes(*z));
+    if !half_extents.is_finite() || half_extents.min_element() < 0.0 {
+        return None;
+    }
+    let geometry = unpack_geometry(geometry)?;
+    Some(Model {
+        vertices: geometry.vertices,
+        indices: geometry.indices,
+        half_extents,
+        texture: None,
+        skin: Vec::new(),
+        skeleton: None,
+    })
 }
 
 fn evaluate(code: &str, dialect: Dialect, unit: Option<Unit>) -> Result<Scene, String> {
