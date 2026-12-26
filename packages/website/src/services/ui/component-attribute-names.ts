@@ -69,7 +69,7 @@ export const componentAttributeNames: Partial<Record<ComponentSymbol, readonly s
   NLinkify: ['children', 'className', 'linkStyle', 'onPress', 'text'],
   NList: [
     'data', 'renderItem', 'keyExtractor', 'width', 'height', 'itemSize', 'estimatedItemSize',
-    'numColumns', 'onEndReached', 'onEndReachedThreshold', 'ListEmptyComponent', 'onRefresh', 'refreshing',
+    'numColumns', 'synchronous', 'onEndReached', 'onEndReachedThreshold', 'ListEmptyComponent', 'onRefresh', 'refreshing',
     'className'
   ],
   NLoading: ['className', 'accessibilityLabel', 'fill', 'width', 'height', 'size', 'color', 'label', 'animating'],

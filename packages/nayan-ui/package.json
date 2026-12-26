@@ -1,6 +1,6 @@
 {
   "name": "nayan-ui",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Nayan Components, Nayan Modules and Nayan Game Engine for React and React Native. Cross-platform UI, Rust and wgpu rendering, Rapier physics, animation, media and application services.",
   "keywords": [
     "3d",
@@ -41,6 +41,7 @@
   },
   "files": [
     "cli/index.mjs",
+    "cli/modeling.mjs",
     "cli/template.json",
     "cli/mcp-server.mjs",
     "cli/mcp.d.mts",
@@ -773,6 +774,24 @@
     "./mcp": {
       "types": "./cli/mcp.d.mts",
       "node": "./cli/mcp-server.mjs"
+    },
+    "./modeling": {
+      "react-native": {
+        "source": "./src/modeling/index.ts",
+        "types": "./lib/typescript/src/modeling/index.d.ts",
+        "default": "./lib/module/modeling/index.js"
+      },
+      "react-native-strict-api": {
+        "source": "./src/modeling/index.ts",
+        "types": "./lib/typescript/src/modeling/index.d.ts",
+        "default": "./lib/module/modeling/index.js"
+      },
+      "browser": {
+        "types": "./lib/web/types/src/modeling/index.d.ts",
+        "default": "./lib/web/modeling/index.js"
+      },
+      "types": "./lib/web/types/src/modeling/index.d.ts",
+      "default": "./lib/web/modeling/index.js"
     }
   },
   "publishConfig": {

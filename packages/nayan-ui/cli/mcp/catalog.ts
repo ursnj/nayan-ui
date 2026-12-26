@@ -91,6 +91,7 @@ const moduleAliases: Record<string, readonly string[]> = {
   'keep-awake': ['prevent screen sleep', 'keep display awake', 'screen dimming'],
   location: ['watch location changes', 'stop watching position with AbortSignal', 'subscribe to GPS updates'],
   microphone: ['record audio clip', 'phone microphone recording', 'capture sound WAV'],
+  modeling: ['Sculta', 'procedural 3D assets', 'generate a mesh from a recipe'],
   network: [
     'device goes offline',
     'online offline status',
@@ -137,9 +138,9 @@ const sectionAliases: Record<string, readonly string[]> = {
   'physics-collisions--move-bodies': ['rigid body impulse', 'push a dynamic body without setting its speed', 'knockback or jump'],
   'physics-collisions--raycast': ['downward ray', 'find ground beneath a character', 'probe ground height'],
   'physics-collisions--sensors-layers': ['trigger zone without pushing', 'detect overlap without a physical collision', 'sensor collider'],
-  'procedural-geometry--paths-and-extrusion': ['give a flat shape depth', 'extrude 2D geometry into a 3D solid'],
+  'procedural-geometry--geometry-and-create-shape': ['register terrain geometry', 'create a mesh from vertex and index buffers'],
   'skeletal-animation--load-a-rig': ['load a rigged glTF character', 'list skeletal animation clips', 'read animations from a model'],
-  'solid-modelling--optimize-and-lod': ['simpler mesh for faraway scenery', 'level of detail by distance', 'reduce polygon count'],
+  'mesh-optimization--optimize-and-lod': ['simpler mesh for faraway scenery', 'level of detail by distance', 'reduce polygon count'],
   'world-entities--parenting': ['attach an entity to a parent', 'move an entity with its parent', 'inherit transforms from another entity'],
   'world-entities--reset-and-dispose': ['dispose a world when leaving a scene', 'clean up entities on unmount', 'reset or dispose a world']
 };

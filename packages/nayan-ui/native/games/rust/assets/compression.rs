@@ -24,8 +24,7 @@ fn no_filter() -> String {
     "NONE".into()
 }
 
-pub(super) fn buffers(gltf: &gltf::Gltf) -> Result<Vec<Vec<u8>>, String> {
-    let document = &gltf.document;
+pub(super) fn buffers(document: &gltf::Document, mut blob: Option<Vec<u8>>) -> Result<Vec<Vec<u8>>, String> {
     let mut allocated = 0usize;
     let mut buffers = Vec::new();
     let mut placeholders = Vec::new();
@@ -57,7 +56,7 @@ pub(super) fn buffers(gltf: &gltf::Gltf) -> Result<Vec<Vec<u8>>, String> {
                 }
                 vec![0; buffer.length()]
             }
-            Source::Bin if buffer.index() == 0 => gltf.blob.clone().ok_or("the GLB has no binary chunk")?,
+            Source::Bin if buffer.index() == 0 => blob.take().ok_or("the GLB has no binary chunk")?,
             Source::Bin => return Err("a GLB may only have one stored binary buffer".into()),
             Source::Uri(uri) => super::model::decode_data_uri(uri)
                 .ok_or_else(|| format!("external buffer \"{uri}\" isn't supported: export as .glb or embed the data"))?,
@@ -209,7 +208,7 @@ mod tests {
     fn fixture() -> Value {
         let input = super::super::skeleton::tests::fixture();
         let gltf = gltf::Gltf::from_slice(&input).unwrap();
-        let original = buffers(&gltf).unwrap();
+        let original = buffers(&gltf.document, gltf.blob).unwrap();
         let mut doc: Value = serde_json::from_slice(&input).unwrap();
         let mut encoded = Vec::new();
         for view in doc["bufferViews"].as_array_mut().unwrap() {

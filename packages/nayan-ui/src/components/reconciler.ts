@@ -1,7 +1,7 @@
-import { createContext, createElement, type ReactNode } from 'react';
+import { createContext, createElement, type ReactNode, startTransition } from 'react';
 import Reconciler, { type HostConfig } from 'react-reconciler';
 import { ConcurrentRoot, DefaultEventPriority, NoEventPriority } from 'react-reconciler/constants';
-import { type ComponentRuntime, ComponentRuntimeContext } from './runtime';
+import { type ComponentRuntime, ComponentRuntimeContext, type ScheduleListWindow } from './runtime';
 import { ComponentRenderContext } from './ThemeContext';
 import type { ComponentNode } from './types';
 
@@ -198,8 +198,17 @@ export function createComponentRenderer(commit: (nodes: ComponentNode[]) => void
   const root = renderer.createContainer(container, ConcurrentRoot, null, false, null, 'nayan-ui', onError, onError, onError, noop, null);
   return {
     handlers,
-    flushSync(update: () => void) {
-      renderer.flushSyncFromReconciler(update);
+    batchListWindows(collect: (schedule: ScheduleListWindow) => void) {
+      let visible: (() => void)[] | undefined;
+      let buffers: (() => void)[] | undefined;
+      collect((showViewport, fillBuffer) => {
+        (visible ??= []).push(showViewport);
+        if (fillBuffer) (buffers ??= []).push(fillBuffer);
+      });
+      // Every commit serializes the surface tree. Commit all missing viewports together
+      // before scheduling their overscan so the transition cannot replace the urgent rows.
+      if (visible) renderer.flushSyncFromReconciler(() => visible?.forEach((update) => update()));
+      if (buffers) startTransition(() => buffers?.forEach((update) => update()));
     },
     render(children: ReactNode) {
       const previous = container.commits;

@@ -114,15 +114,21 @@ export const engineNavigation = [
     link: "/game-engine/text-fonts",
   },
   {
+    slug: "modeling",
+    title: "Procedural Modeling Lab",
+    description: "Author 3D assets in Sculta, preview generated meshes and inspect the parts of an assembly.",
+    link: "/game-engine/modeling",
+  },
+  {
     slug: "procedural-geometry",
-    title: "Paths, extrusion, lathe and tube geometry",
-    description: "Create meshes from paths, profiles, tubes and combined parts.",
+    title: "Procedural models and mesh registration",
+    description: "Author models with recipes and register runtime mesh geometry.",
     link: "/game-engine/procedural-geometry",
   },
   {
     slug: "surfaces-lofts",
-    title: "Parametric surfaces, lofts and deformation",
-    description: "Build curved surfaces, lofts, terrain and deformed geometry.",
+    title: "Modeling profiles and surfaces",
+    description: "Author model profiles with modeling recipes and generate field-driven surfaces.",
     link: "/game-engine/surfaces-lofts",
   },
   {
@@ -132,10 +138,10 @@ export const engineNavigation = [
     link: "/game-engine/procedural-worlds",
   },
   {
-    slug: "solid-modelling",
-    title: "Solid modelling, optimization and LOD",
-    description: "Build solids, combine shapes and prepare optimized geometry.",
-    link: "/game-engine/solid-modelling",
+    slug: "mesh-optimization",
+    title: "Mesh optimization and LOD",
+    description: "Inspect and optimize geometry, then prepare levels of detail for static meshes.",
+    link: "/game-engine/mesh-optimization",
   },
   {
     slug: "scoreboard-timers",

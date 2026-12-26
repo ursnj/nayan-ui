@@ -80,7 +80,9 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   double eventLength(jsi::Runtime &rt, double world);
   jsi::Object getScratch(jsi::Runtime &rt, double world);
   jsi::String modelRig(jsi::Runtime &rt, double mesh);
+  double modelAttachRig(jsi::Runtime &rt, double mesh, jsi::String definition);
   bool playClip(jsi::Runtime &rt, double world, double entity, jsi::String clip, bool loop, double speed, double fade, double time);
+  bool jointPose(jsi::Runtime &rt, double world, double entity, jsi::String pose);
   bool stopClip(jsi::Runtime &rt, double world, double entity, bool reset);
   bool skinPoints(jsi::Runtime &rt, double world, double entity, jsi::Object vertices, jsi::Object output, double after);
   jsi::Object cacheRead(jsi::Runtime &rt, jsi::String key);
@@ -88,7 +90,7 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   bool cacheRemove(jsi::Runtime &rt, jsi::String key);
   bool cacheClear(jsi::Runtime &rt);
   double shapePrepare(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, jsi::String options);
-  double solidPrepare(jsi::Runtime &rt, jsi::String recipe, jsi::String options);
+  double modelingCreate(jsi::Runtime &rt, jsi::String recipe);
   double modelLoad(jsi::Runtime &rt, jsi::Object data, bool center, double fit);
   jsi::Value modelLoadAsync(jsi::Runtime &rt, jsi::Object data, bool center, double fit);
   jsi::Object modelVertices(jsi::Runtime &rt, double mesh);
@@ -100,21 +102,7 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   double meshAlias(jsi::Runtime &rt, double base);
   double meshCreate(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
   bool renderModel(jsi::Runtime &rt, double mesh, double texture, double shine);
-  jsi::Object pathExtrude(jsi::Runtime &rt, jsi::Object points, jsi::Array counts, double depth, bool evenOdd);
-  void geometrySmoothNormals(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
-  jsi::Object geometrySolid(jsi::Runtime &rt, jsi::String recipe);
   jsi::Object geometryOptimize(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, double ratio, double error, bool lockBorders);
-  void geometryFaceOutward(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
-  void geometryPlace(
-      jsi::Runtime &rt,
-      jsi::Object vertices,
-      jsi::Object indices,
-      jsi::Array placement,
-      double first,
-      jsi::Object outVertices,
-      double vertexOffset,
-      jsi::Object outIndices,
-      double indexOffset);
   double textureLoad(jsi::Runtime &rt, jsi::Object data);
   jsi::Value textureLoadAsync(jsi::Runtime &rt, jsi::Object data);
   jsi::Value textureLoadSizedAsync(jsi::Runtime &rt, jsi::Object data, double width, double height, double fit);
@@ -211,7 +199,6 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   bool worldgenPick(jsi::Runtime &rt, double world, double run);
   jsi::Object worldgenTerrain(jsi::Runtime &rt, double world, double material);
   jsi::Object worldgenMesh(jsi::Runtime &rt, jsi::String recipe);
-  bool worldgenPaint(jsi::Runtime &rt, jsi::Object vertices, jsi::String recipe);
   double worldgenGround(jsi::Runtime &rt, double world, double x, double z);
   double worldgenSurface(jsi::Runtime &rt, double world, double x, double z);
   double worldgenPlatform(jsi::Runtime &rt, double world, double x, double z);

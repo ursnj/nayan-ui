@@ -30,6 +30,7 @@ export type {
   Entity,
   EntityOptions,
   ImpactFeedback,
+  JointPose,
   Keyframe,
   PhysicsOptions,
   PickHit,
@@ -49,30 +50,15 @@ export type { RenderQuality, RenderQualitySetting } from './render/quality';
 
 // Models, custom shapes, textures and fonts.
 export type { AssetSource } from '../assets/source';
-export { loadModel } from './assets/model';
+export { loadModel, loadModelBytes } from './assets/model';
+export { getModelGeometry, rigModel, type ModelRig, type RigClip, type RigJoint, type RigTrack } from './assets/rig';
 export { clearAssetCache } from '../assets/AssetCache';
 export { ProceduralCache, type ProceduralStorage } from './assets/ProceduralCache';
 export type { Model, ModelOptions, ModelClip, LoadedModel } from './assets/model';
 export { bakeModel, isBakeKept, loadTexture } from './assets/texture';
-export { Solid, solidGeometry, createSolid, optimizeGeometry, createGeometryLods, getGeometryStats, deformGeometry } from './assets/modelling';
-export type { DisplacementOptions, SolidOptions, OptimizeOptions, GeometryStats } from './assets/modelling';
-export { loft, block, ellipsoid, smoothCurve } from './assets/loft';
-export type { LoftSection, LoftOptions } from './assets/loft';
-export { parametricSurface } from './assets/surface';
-export {
-  faceColor,
-  FieldFunction,
-  FieldGraph,
-  FieldRef,
-  generateMesh,
-  generateWorld,
-  generateWorldAsync,
-  isWorldKept,
-  ProceduralWorld,
-  sectionColor,
-  surfaceColor,
-  surfaceDisplacement
-} from './assets/procedural';
+export { optimizeGeometry, createGeometryLods, getGeometryStats } from './assets/geometry';
+export type { OptimizeOptions, GeometryStats } from './assets/geometry';
+export { FieldGraph, FieldRef, generateMesh, generateWorld, generateWorldAsync, isWorldKept, ProceduralWorld } from './assets/procedural';
 export type {
   FieldInput,
   FieldShape,
@@ -88,20 +74,9 @@ export type {
   WorldRecipe,
   WorldStep
 } from './assets/procedural';
-export type { ParametricSurfaceOptions } from './assets/surface';
 export type { BakedModel, BakeOptions, BakePart, Texture } from './assets/texture';
-export { createShape, extrude, lathe, merge, Path, recolor, shapeGeometry, smoothNormals, tube } from './assets/shape';
-export type {
-  ExtrudeOptions,
-  FaceColor,
-  Geometry,
-  LatheOptions,
-  GeometryPart,
-  ShapeOptions,
-  SurfaceColor,
-  SurfacePoint,
-  TubeOptions
-} from './assets/shape';
+export { createShape } from './assets/shape';
+export type { Geometry, ShapeOptions } from './assets/shape';
 export { loadFont, measureText } from './assets/font';
 export type { Font, FontOptions, TextAlign, TextLayout } from './assets/font';
 

@@ -331,11 +331,13 @@ function ComponentSurface({
       if (!next.partial && next.revision > listLayoutRevision.current) {
         listLayoutRevision.current = next.revision;
         const owner = renderer.current;
-        for (const node of next.nodes) {
-          if (node.kind !== 'NList') continue;
-          const onListLayout = owner?.handlers.get(node.id)?.onListLayout;
-          if (typeof onListLayout === 'function') onListLayout(node.value as ComponentListPlan, owner?.flushSync);
-        }
+        owner?.batchListWindows((schedule) => {
+          for (const node of next.nodes) {
+            if (node.kind !== 'NList') continue;
+            const onListLayout = owner.handlers.get(node.id)?.onListLayout;
+            if (typeof onListLayout === 'function') onListLayout(node.value as ComponentListPlan, schedule);
+          }
+        });
       }
     },
     [document, initialImageWaitMs, markReady, onNavigate]

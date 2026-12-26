@@ -5,6 +5,7 @@ pub(super) struct ScrollTarget {
     pub drag_id: egui::Id,
     pub scroll_id: egui::Id,
     pub horizontal: bool,
+    pub presented_offset: Option<f32>,
 }
 
 impl ComponentDocument {
@@ -26,12 +27,23 @@ impl ComponentDocument {
             .filter(|target| !target.horizontal && target.rect.contains(pos))
             .all(|target| {
                 // egui keeps the scroll offset under the area id, not its drag interaction id.
-                egui::scroll_area::State::load(&self.context, target.scroll_id).is_none_or(|state| state.clamped_offset().y <= 0.5)
+                target.presented_offset.map_or_else(
+                    || egui::scroll_area::State::load(&self.context, target.scroll_id).is_none_or(|state| state.clamped_offset().y <= 0.5),
+                    |offset| offset <= 0.5,
+                )
             })
     }
 
     /// Children register before parents, so a gesture follows the innermost matching axis.
     pub(super) fn register_scroll_target(&mut self, ui: &egui::Ui, id: egui::Id, rect: Rect, horizontal: bool) {
+        self.register_scroll_viewport(ui, id, rect, horizontal, None);
+    }
+
+    pub(super) fn register_list_viewport(&mut self, ui: &egui::Ui, id: egui::Id, rect: Rect, offset: f32) {
+        self.register_scroll_viewport(ui, id, rect, false, Some(offset));
+    }
+
+    fn register_scroll_viewport(&mut self, ui: &egui::Ui, id: egui::Id, rect: Rect, horizontal: bool, presented_offset: Option<f32>) {
         let rect = rect.intersect(ui.clip_rect());
         if ui.is_enabled() && rect.is_positive() {
             self.scroll_targets.push(ScrollTarget {
@@ -39,6 +51,7 @@ impl ComponentDocument {
                 drag_id: id.with("area"),
                 scroll_id: id,
                 horizontal,
+                presented_offset,
             });
         }
     }

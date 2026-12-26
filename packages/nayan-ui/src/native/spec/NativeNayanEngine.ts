@@ -135,7 +135,9 @@ export interface Spec extends TurboModule {
   /** Parses a glTF/GLB ArrayBuffer. Returns its mesh id, or -1 (see `loadError`). */
   /** Joint count and animation clips as JSON, loaded once with the model. */
   modelRig(mesh: number): string;
+  modelAttachRig(mesh: number, definition: string): number;
   playClip(world: number, entity: number, clip: string, loop: boolean, speed: number, fade: number, time: number): boolean;
+  jointPose(world: number, entity: number, pose: string): boolean;
   stopClip(world: number, entity: number, reset: boolean): boolean;
   skinPoints(world: number, entity: number, vertices: Object, output: Object, after: number): boolean;
   /** Rust owns cache hashing, persistence, validation and mesh preparation. */
@@ -144,7 +146,7 @@ export interface Spec extends TurboModule {
   cacheRemove(key: string): boolean;
   cacheClear(): boolean;
   shapePrepare(vertices: Object, indices: Object, options: string): number;
-  solidPrepare(recipe: string, options: string): number;
+  modelingCreate(recipe: string): number;
   modelLoad(data: Object, center: boolean, fit: number): number;
   /** `modelLoad` on a background native thread (the data is copied first): resolves to the mesh id, or -1. */
   modelLoadAsync(data: Object, center: boolean, fit: number): Promise<number>;
@@ -169,33 +171,8 @@ export interface Spec extends TurboModule {
    * Rust: nothing is copied through JS. `texture` -1 for none. False if the mesh is unknown.
    */
   renderModel(mesh: number, texture: number, shine: number): boolean;
-  /**
-   * Fills 2D contours ([x, y] f32 pairs, `counts[k]` points per contour) by the non-zero or even-odd
-   * rule and extrudes them `depth` deep. Returns an ArrayBuffer of 11 floats per vertex (unindexed).
-   */
-  pathExtrude(points: Object, counts: Array<number>, depth: number, evenOdd: boolean): Object;
-  /** Recomputes normals in place (vertex / u32 index ArrayBuffers), averaged across vertices at the same place. */
-  geometrySmoothNormals(vertices: Object, indices: Object): void;
-  /** Tessellates a solid recipe; returns independent vertex/index ArrayBuffers, with no mesh registration. */
-  geometrySolid(recipe: string): Object;
   /** Cleans, simplifies and optimizes a mesh, preserving normal/color/UV attributes. */
   geometryOptimize(vertices: Object, indices: Object, ratio: number, error: number, lockBorders: boolean): Object;
-  /** Flips triangles in place whose winding disagrees with their vertex normals. */
-  geometryFaceOutward(vertices: Object, indices: Object): void;
-  /**
-   * Bakes a part into merged buffers: `placement` = position xyz, rotation quat xyzw, scale xyz, color
-   * rgb. Writes at `vertexOffset` floats / `indexOffset` indices, indices offset by `first`.
-   */
-  geometryPlace(
-    vertices: Object,
-    indices: Object,
-    placement: Array<number>,
-    first: number,
-    outVertices: Object,
-    vertexOffset: number,
-    outIndices: Object,
-    indexOffset: number
-  ): void;
   /** Decodes a PNG/JPEG ArrayBuffer. Returns the texture id, or -1. */
   textureLoad(data: Object): number;
   /** `textureLoad` on a background native thread: resolves to the texture id, or -1. */
@@ -373,8 +350,6 @@ export interface Spec extends TurboModule {
   worldgenTerrain(world: number, material: number): Object;
   /** Builds a procedural mesh recipe: { vertices, indices }. */
   worldgenMesh(recipe: string): Object;
-  /** Recolors 11-float vertices in place by a field function (`{ fields, out }`) of each surface point. */
-  worldgenPaint(vertices: Object, recipe: string): boolean;
   worldgenGround(world: number, x: number, z: number): number;
   worldgenSurface(world: number, x: number, z: number): number;
   /** The platform under a point, or -1. */

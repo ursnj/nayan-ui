@@ -30,6 +30,7 @@ impl Transform {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Node {
+    pub name: Option<String>,
     pub parent: Option<usize>,
     pub rest: Transform,
 }
@@ -138,6 +139,7 @@ impl Skeleton {
                 return Err("a skeleton has an invalid node transform".into());
             }
             nodes.push(Node {
+                name: node.name().map(str::to_owned),
                 parent: None,
                 rest: Transform {
                     rotation: rest.rotation.normalize(),
@@ -152,26 +154,7 @@ impl Skeleton {
                 }
             }
         }
-        let mut order = Vec::with_capacity(nodes.len());
-        let mut seen = vec![0u8; nodes.len()];
-        fn visit(i: usize, depth: usize, nodes: &[Node], seen: &mut [u8], order: &mut Vec<usize>) -> Result<(), String> {
-            if seen[i] == 2 {
-                return Ok(());
-            }
-            if seen[i] == 1 || depth > 256 {
-                return Err("cyclic or excessively deep skeleton".into());
-            }
-            seen[i] = 1;
-            if let Some(parent) = nodes[i].parent {
-                visit(parent, depth + 1, nodes, seen, order)?;
-            }
-            seen[i] = 2;
-            order.push(i);
-            Ok(())
-        }
-        for i in 0..nodes.len() {
-            visit(i, 0, &nodes, &mut seen, &mut order)?;
-        }
+        let order = node_order(&nodes)?;
         let mut clips = Vec::new();
         for animation in document.animations() {
             let name = animation
@@ -308,14 +291,54 @@ impl Skeleton {
     }
 
     pub fn palette(&self, pose: &[Transform], globals: &mut Vec<Mat4>, out: &mut [f32; PALETTE_FLOATS]) {
+        self.palette_with_pose(pose, &[], globals, out);
+    }
+
+    pub(crate) fn palette_with_pose(
+        &self,
+        pose: &[Transform],
+        offsets: &[Option<Transform>],
+        globals: &mut Vec<Mat4>,
+        out: &mut [f32; PALETTE_FLOATS],
+    ) {
         globals.resize(self.nodes.len(), Mat4::IDENTITY);
         for &i in &self.order {
-            globals[i] = self.nodes[i].parent.map_or(Mat4::IDENTITY, |p| globals[p]) * pose[i].matrix();
+            let mut local = pose[i];
+            if let Some(Some(offset)) = offsets.get(i) {
+                local.translation += offset.translation;
+                local.rotation *= offset.rotation;
+                local.scale *= offset.scale;
+            }
+            globals[i] = self.nodes[i].parent.map_or(Mat4::IDENTITY, |p| globals[p]) * local.matrix();
         }
         for (i, joint) in self.joints.iter().enumerate() {
             out[i * 16..i * 16 + 16].copy_from_slice(&(self.normalization * globals[joint.node] * joint.inverse).to_cols_array());
         }
     }
+}
+
+pub(super) fn node_order(nodes: &[Node]) -> Result<Vec<usize>, String> {
+    fn visit(i: usize, depth: usize, nodes: &[Node], seen: &mut [u8], order: &mut Vec<usize>) -> Result<(), String> {
+        if seen[i] == 2 {
+            return Ok(());
+        }
+        if seen[i] == 1 || depth > 256 {
+            return Err("cyclic or excessively deep skeleton".into());
+        }
+        seen[i] = 1;
+        if let Some(parent) = nodes[i].parent {
+            visit(parent, depth + 1, nodes, seen, order)?;
+        }
+        seen[i] = 2;
+        order.push(i);
+        Ok(())
+    }
+    let mut order = Vec::with_capacity(nodes.len());
+    let mut seen = vec![0u8; nodes.len()];
+    for i in 0..nodes.len() {
+        visit(i, 0, nodes, &mut seen, &mut order)?;
+    }
+    Ok(order)
 }
 
 /// One active character's bone matrices, indexed in the world's instance-buffer order.

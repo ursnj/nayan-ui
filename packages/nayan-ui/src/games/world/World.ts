@@ -13,6 +13,7 @@ import type {
   Bounds,
   BurstOptions,
   ClipOptions,
+  JointPose,
   CollisionInfo,
   Color,
   Entity,
@@ -357,7 +358,7 @@ export class World implements RenderSource {
     return this.id;
   }
 
-  /** Play a named GLB clip. Re-selecting it changes speed without restarting; `time` explicitly seeks.
+  /** Play a named clip. Re-selecting it changes speed without restarting; `time` explicitly seeks.
    * `fade` crossfades from the current pose (seconds). A speed of zero holds a pose for a ready screen.
    */
   playClip(entity: Entity, clip: string, options: ClipOptions = {}): boolean {
@@ -365,16 +366,23 @@ export class World implements RenderSource {
     return this.native.playClip(this.id, entity, clip, options.loop ?? true, options.speed ?? 1, options.fade ?? 0.15, options.time ?? -1);
   }
 
-  /** Hold the current GLB pose, or return to its bind pose with `reset`. */
+  /** Hold the current clip pose, or return to the rest pose with `reset`. Joint offsets still apply. */
   stopClip(entity: Entity, reset = false): boolean {
     if (this.disposed) return false;
     return this.native.stopClip(this.id, entity, reset);
+  }
+
+  /** Replace an entity's joint offsets in one update. Pass an empty array to clear them. */
+  setJointPose(entity: Entity, pose: readonly JointPose[]): boolean {
+    if (this.disposed || !this.native.jointPose) return false;
+    return this.native.jointPose(this.id, entity, JSON.stringify(pose));
   }
 
   /** Sample selected animated vertices in model space for foot contact and attachments.
    * Reuse both arrays. `after` previews the interpolated pose following the next update.
    */
   sampleSkinnedVertices(entity: Entity, vertices: Uint32Array, output: Float32Array, after = 0): boolean {
+    if (this.disposed) return false;
     const indices = vertices.byteOffset === 0 && vertices.byteLength === vertices.buffer.byteLength ? vertices : vertices.slice();
     const points = output.byteOffset === 0 && output.byteLength === output.buffer.byteLength ? output : new Float32Array(output.length);
     const ok = this.native.skinPoints(this.id, entity, indices.buffer, points.buffer, after);

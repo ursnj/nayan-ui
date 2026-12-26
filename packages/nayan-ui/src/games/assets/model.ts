@@ -1,5 +1,6 @@
 import type { EngineBridge } from '../../native/EngineBridge';
 import NativeEngine from '../../native/NativeNayanEngine';
+import { prepareEngine } from '../../native/prepare';
 import { type MeshGeometry, meshInfo, registerMesh } from '../render/meshes';
 import type { Vec3 } from '../types';
 import { AssetLoader } from '../../assets/AssetLoader';
@@ -31,6 +32,8 @@ export type ModelClip = { readonly name: string; readonly duration: number };
 export type LoadedModel = Model & {
   readonly animations: readonly ModelClip[];
   readonly jointCount: number;
+  /** Names in joint index order. Entries can be null when the asset leaves a joint unnamed. */
+  readonly jointNames?: readonly (string | null)[];
 };
 
 const loader = /* @__PURE__ */ new AssetLoader<LoadedModel>('loadModel');
@@ -96,35 +99,49 @@ export function registerModelMesh(mesh: number, shine: number): number {
  * ```
  */
 export function loadModel(source: AssetSource, options: ModelOptions = {}): Promise<LoadedModel> {
-  const center = options.center ?? true;
-  const fit = options.fit ?? 0;
-  const shine = Math.max(0, Math.min(1, options.shine ?? 0));
-  return loader.load(
-    source,
-    (native, bytes) => {
-      // Parsed on a background native thread where the app's build supports it.
-      if (typeof native.modelLoadAsync === 'function')
-        return native.modelLoadAsync(bytes, center, fit).then((mesh) => finishModel(native, mesh, shine));
-      return finishModel(native, native.modelLoad(bytes, center, fit), shine);
-    },
-    [center, fit, shine]
-  );
+  const parameters = modelParameters(options);
+  return loader.load(source, (native, bytes) => decodeModel(native, bytes, ...parameters), parameters);
+}
+
+/** Registers an in-memory GLB or a glTF with embedded buffers. Keep the returned model to reuse it. */
+export async function loadModelBytes(data: ArrayBuffer | Uint8Array, options: ModelOptions = {}): Promise<LoadedModel> {
+  // Copy the supplied slice before awaiting initialization so callers can reuse their buffer.
+  const bytes = Uint8Array.from(ArrayBuffer.isView(data) ? data : new Uint8Array(data)).buffer;
+  await prepareEngine();
+  if (!NativeEngine) throw new Error('loadModelBytes: the engine core is not linked into this build');
+  return decodeModel(NativeEngine, bytes, ...modelParameters(options));
+}
+
+function modelParameters(options: ModelOptions) {
+  return [options.center ?? true, options.fit ?? 0, Math.max(0, Math.min(1, options.shine ?? 0))] as const;
+}
+
+function decodeModel(native: EngineBridge, bytes: ArrayBuffer, center: boolean, fit: number, shine: number) {
+  // Parsed on a background native thread where the app's build supports it.
+  if (typeof native.modelLoadAsync === 'function') return native.modelLoadAsync(bytes, center, fit).then((mesh) => finishModel(native, mesh, shine));
+  return finishModel(native, native.modelLoad(bytes, center, fit), shine);
 }
 
 /** A parsed glTF's handle: registered for drawing (in Rust) with its rig's clips. */
-function finishModel(native: EngineBridge, mesh: number, shine: number): LoadedModel {
+export function finishModel(native: EngineBridge, mesh: number, shine: number): LoadedModel {
   if (mesh < 0) throw new Error(native.loadError() || 'not a glTF model');
-  const texture = native.modelTexture(mesh);
-  registerCoreMesh(mesh, { texture: texture >= 0 ? texture : undefined, shine });
+  const existing = meshInfo(mesh);
+  const id = existing ? registerModelMesh(mesh, shine) : mesh;
+  if (!existing) {
+    const texture = native.modelTexture(mesh);
+    registerCoreMesh(mesh, { texture: texture >= 0 ? texture : undefined, shine });
+  }
   const [x, y, z] = native.modelSize(mesh);
   const rig = JSON.parse(native.modelRig(mesh)) as {
     joints: number;
+    jointNames?: (string | null)[];
     clips: ModelClip[];
   };
   return {
     animations: rig.clips,
     jointCount: rig.joints,
-    id: mesh,
+    jointNames: rig.jointNames,
+    id,
     size: [x, y, z]
   };
 }

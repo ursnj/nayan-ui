@@ -111,8 +111,8 @@ const HELPER_ROWS: Row[] = [
     "spawnRaisedBlock and raisedBlockScale(size) for glossy board pieces; light with frontLight.",
   ],
   [
-    "shared/EngineMeshes",
-    "createGameMesh, meshCache('<folder>/<File>:'), cacheGameAsset; keys need the folder prefix.",
+    "nayan-ui/modeling",
+    "Use createModel during asset loading and pass the loaded model to scene setup.",
   ],
   ["shared/EngineBackdrop, EngineTilt", "Themed backdrop; tilted 2.5D view (aimTilted, project)."],
   ["shared/EngineUtils", "toColor and frontLight (from the engine), gameWidthFor."],
@@ -191,8 +191,8 @@ const BuildAGame = ({ topics }: { topics: ReactNode }) => {
       <NView tag="div" className="mb-8">
         <NText tag="h2" className={H2_DOC}>4. The scene and helpers</NText>
         <NText tag="p" className={P}>
-          Build models in code (lathe, tube, extrude, merge, loft, block, ellipsoid) once per app;
-          mesh ids are never freed. Tint a white body per entity and keep coloured parts separate.
+          Build custom models from Sculta recipes during asset loading. Pass the same model to each
+          entity and tint its white surfaces per instance. Enable the modeling feature in the engine build.
         </NText>
         <Table head={["Helper", "Use"]} rows={HELPER_ROWS} />
         <Code code={sceneCode} filename="MyGameScene.ts" />

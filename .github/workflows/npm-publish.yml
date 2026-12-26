@@ -109,7 +109,8 @@ jobs:
       matrix:
         include:
           - platform: ios
-            runner: macos-15
+            # Cross-compile both arm64 iOS targets on the Intel runner pool.
+            runner: macos-15-intel
             output: EngineCore.xcframework
           - platform: android-arm64
             runner: ubuntu-24.04
@@ -224,7 +225,7 @@ jobs:
       (needs.resolve-pr.outputs.sha != '' ||
       (toJSON(github.event.repository.private) == 'false' &&
       (inputs.command == 'validate' || needs.check-publish.result == 'success')))
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       CARGO_PROFILE_TEST_DEBUG: '0'
@@ -238,6 +239,10 @@ jobs:
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
+      - name: Install native test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libvulkan1 mesa-vulkan-drivers
       - uses: Swatinem/rust-cache@v2
         if: github.event_name != 'issue_comment'
         with:

@@ -12,7 +12,7 @@ export type Entity = number & { readonly __entity: unique symbol };
 export type Color = readonly [number, number, number] | readonly [number, number, number, number];
 export type Quat = readonly [number, number, number, number];
 
-/** Playback for one entity using a skeletal animation embedded in a loaded model. */
+/** Playback for one entity using a clip from an imported or procedural rig. */
 export interface ClipOptions {
   /** Repeat the clip. Default true. */
   loop?: boolean;
@@ -22,6 +22,18 @@ export interface ClipOptions {
   fade?: number;
   /** Seek to this time in seconds. Omit to retain playback when reselecting a clip. */
   time?: number;
+}
+
+/** An offset layered over the joint's rest pose or current clip. */
+export interface JointPose {
+  /** Index in the model's joint list. */
+  joint: number;
+  /** Translation in the parent's coordinate system. */
+  translation?: Vec3;
+  /** Local rotation offset as a quaternion. */
+  rotation?: Quat;
+  /** Local scale multiplier. */
+  scale?: Vec3;
 }
 
 /** Plane used by screenToWorld; defaults to the ground through the origin. */

@@ -4,7 +4,10 @@ import { dirname, resolve } from 'node:path';
 
 const usage = `Usage:
   nayan-ui new <project-name>  Create a starter workspace for web, iOS, and Android.
-  nayan-ui mcp                 Serve the bundled documentation over MCP stdio.`;
+  nayan-ui mcp                 Serve the bundled documentation over MCP stdio.
+  nayan-ui model build         Build Sculta's native CLI and MCP executables.
+  nayan-ui model <command>     Generate, inspect, render, or export Sculta models.
+  nayan-ui mcp --modeling      Serve Sculta modeling tools over MCP stdio.`;
 const args = process.argv.slice(2);
 
 async function scaffold(name) {
@@ -29,7 +32,13 @@ async function scaffold(name) {
   appConfig.expo.android.package = `com.example.${name.replaceAll('-', '_')}`;
   files.set('package.json', `${JSON.stringify(manifest, null, 2)}\n`);
   files.set('mobile/app.json', `${JSON.stringify(appConfig, null, 2)}\n`);
-  files.set('web/index.html', files.get('web/index.html').toString().replace(/<title>[^<]*<\/title>/, `<title>${name}</title>`));
+  files.set(
+    'web/index.html',
+    files
+      .get('web/index.html')
+      .toString()
+      .replace(/<title>[^<]*<\/title>/, `<title>${name}</title>`)
+  );
 
   const target = resolve(name);
   try {
@@ -53,11 +62,17 @@ async function scaffold(name) {
   console.log(`Created ${name}.\n\n  cd ${name}\n  bun install --frozen-lockfile\n  bun run web`);
 }
 
-if (!args.length || args.at(-1) === '--help' || args.at(-1) === '-h') {
+const modelingMcp = (args[0] === 'mcp' && args[1] === '--modeling') || (args[0] === 'model' && args[1] === 'mcp');
+const modeling = modelingMcp || args[0] === 'model';
+
+if (!args.length || (!modeling && (args.at(-1) === '--help' || args.at(-1) === '-h'))) {
   console.log(usage);
 } else {
   try {
-    if (args[0] === 'new' && args.length === 2) {
+    if (modeling) {
+      const { runModeling } = await import('./modeling.mjs');
+      process.exitCode = await runModeling(args.slice(modelingMcp ? 2 : 1), modelingMcp);
+    } else if (args[0] === 'new' && args.length === 2) {
       await scaffold(args[1]);
     } else if (args[0] === 'mcp' && args.length === 1) {
       if (Number(process.versions.node.split('.')[0]) < 20) throw new Error('Nayan UI MCP requires Node.js 20 or later.');

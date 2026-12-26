@@ -6,7 +6,7 @@
 use super::field::{Graph, Scratch, Slots};
 use super::math;
 use super::mesh::{Builder, VERTEX_FLOATS};
-use crate::assets::modelling::Geometry;
+use crate::assets::geometry::Geometry;
 use serde::Deserialize;
 
 #[derive(Clone, Deserialize)]

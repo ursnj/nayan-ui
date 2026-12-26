@@ -18,11 +18,8 @@ fn durable_records_restore_prepared_geometry_and_clear_without_invalidating_live
         cache::write(&format!("source:{i}"), &[i as u8]).unwrap();
     }
     assert_eq!(cache::read("source:0"), Some(vec![0]));
-    // A cold prepared registry must accept the persisted geometry, without invoking tessellation.
-    let recipe = br#"{"resolution":16,"solid":{"kind":"sphere","radius":0.67}}"#;
-    let options = b"{}";
-    let canonical = serde_json::to_vec(&serde_json::from_slice::<serde_json::Value>(recipe).unwrap()).unwrap();
-    let key = format!("prepared-solid-v1:{}", cache::fingerprint(&[&canonical, options]));
+    // The key for options {}, vertices [1, 2, 3] and indices [0, 1, 2] is pinned by the shape hash test.
+    let key = "prepared-shape-v1:a80e613d3799c651290db05e3bb9f62aba713235e0c19f81afb3572cdcfd95bd";
     let vertices = [
         0., 0., 0., 0., 0., 1., 1., 1., 1., 0., 0., 2., 0., 0., 0., 0., 1., 1., 1., 1., 1., 0., 0., 2., 0., 0., 0., 1., 1., 1., 1., 0., 1.,
     ];
@@ -35,13 +32,9 @@ fn durable_records_restore_prepared_geometry_and_clear_without_invalidating_live
     for index in [0u32, 1, 2] {
         geometry.extend_from_slice(&index.to_le_bytes());
     }
-    cache::write(&key, &geometry).unwrap();
-    let mesh = prepared::solid(recipe, options).unwrap();
-    assert_eq!(
-        model::get(mesh).unwrap().vertices.len(),
-        33,
-        "used saved triangle instead of generating the sphere"
-    );
+    cache::write(key, &geometry).unwrap();
+    let mesh = prepared::shape(&[1., 2., 3.], &[0, 1, 2], b"{}").unwrap();
+    assert_eq!(model::get(mesh).unwrap().vertices.len(), 33, "restored the saved triangle");
     let source = b"source:149";
     unsafe {
         let record = engine_cache_read(source.as_ptr(), source.len());
@@ -51,7 +44,7 @@ fn durable_records_restore_prepared_geometry_and_clear_without_invalidating_live
         engine_cache_free(record);
     }
     assert!(cache::read("source:0").is_none());
-    assert!(cache::read(&key).is_none());
+    assert!(cache::read(key).is_none());
     assert_eq!(model::get(mesh).unwrap().vertices.len(), 33, "clearing storage keeps live worlds safe");
     assert_eq!(std::fs::read(settings).unwrap(), b"keep");
     assert_eq!(std::fs::read(custom).unwrap(), b"keep");

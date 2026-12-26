@@ -10,7 +10,7 @@ import { SITE_URL, buildBreadcrumbSchema, buildCollectionSchema, buildPageMetada
 
 const page = {
   title: 'Live Examples',
-  description: 'Try the themed Nayan UI dashboard, interactive company logos, and Playtura’s procedural animated penguin.',
+  description: 'Try the themed Nayan UI dashboard, interactive company logos, and an animated penguin built from Sculta recipes.',
   path: '/examples',
   ogType: 'website'
 };
@@ -36,7 +36,7 @@ const examples = [
     title: 'Penguin Animation',
     slug: 'penguin-animation',
     library: 'Nayan Game Engine',
-    description: 'Explore all ten actions of Playtura’s procedural penguin, from walking and sliding to a victory dance.',
+    description: 'Try ten animations, make the penguin blink, and rebuild its meshes from editable Sculta recipes.',
     width: 1120,
     height: 630
   }

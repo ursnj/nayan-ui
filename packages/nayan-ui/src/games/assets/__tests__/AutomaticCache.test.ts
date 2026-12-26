@@ -132,14 +132,6 @@ test('registration failures retry and option changes prepare independent results
   expect(createShape(geometry(6), { fit: 3 })).toBe(first);
 });
 
-test('equal solids reuse Rust preparation without JS geometry transfers', () => {
-  const { Solid, createSolid } = require('../modelling') as typeof import('../modelling');
-  const first = createSolid(Solid.sphere(0.73), { resolution: 16 });
-  const reads = native.modelVertices.mock.calls.length;
-  expect(createSolid(Solid.sphere(0.73), { resolution: 16, optimize: {} })).toBe(first);
-  expect(native.modelVertices.mock.calls.length).toBe(reads);
-});
-
 test('concurrent requests share work; failures retry and oversized RAM entries remain saved in Rust storage', async () => {
   let calls = 0;
   const load = async () => {

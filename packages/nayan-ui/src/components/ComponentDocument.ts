@@ -132,7 +132,7 @@ export class ComponentDocument implements DocumentSurface<ComponentSurfaceChange
 
   scrollList(id: string, command: ComponentListScroll): void {
     try {
-      this.request({ action: 'listScroll', id, ...command });
+      this.dispatch({ action: 'listScroll', id, ...command });
     } catch (error) {
       throw new RangeError(error instanceof Error ? error.message : String(error), { cause: error });
     }

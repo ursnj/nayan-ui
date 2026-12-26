@@ -1,6 +1,6 @@
 //! The bridge links the same C ABI for every core build. Constructors report that games are
 //! unavailable, so a caller never reaches the operations requiring a world handle.
-use super::modelling::{EngineGeometry, unavailable};
+use super::geometry::{EngineGeometry, unavailable};
 use crate::World;
 use std::ptr::{null, null_mut};
 
@@ -57,6 +57,7 @@ disabled! {
     engine_world_play_clip(*mut World, u32, *const u8, usize, i32, f32, f32, f32) -> i32 => 0;
     engine_world_stop_clip(*mut World, u32, i32) -> i32 => 0;
     engine_world_skin_points(*mut World, u32, *const u32, usize, *mut f32, f32) -> i32 => 0;
+    engine_world_joint_pose(*mut World, u32, *const u8, usize) -> i32 => 0;
     engine_worldgen_build(*const u8, usize, *const u8, usize, i32) -> u32 => 0;
     engine_worldgen_kept(*const u8, usize) -> i32 => 0;
     engine_worldgen_free(u32) => ();
@@ -67,7 +68,6 @@ disabled! {
     engine_worldgen_pick(u32, u32) -> i32 => 0;
     engine_worldgen_terrain(u32, u32) -> *mut EngineGeometry => unavailable();
     engine_worldgen_mesh(*const u8, usize) -> *mut EngineGeometry => unavailable();
-    engine_worldgen_paint(*mut f32, usize, *const u8, usize) -> i32 => 0;
     engine_worldgen_ground(u32, f64, f64) -> f64 => f64::NAN;
     engine_worldgen_surface(u32, f64, f64) -> i32 => 0;
     engine_worldgen_platform(u32, f64, f64) -> i32 => -1;
@@ -110,16 +110,12 @@ disabled! {
     engine_model_texture(u32) -> i32 => -1;
     engine_mesh_alias(u32) -> i32 => disabled_asset();
     engine_mesh_create(*const f32, usize, *const u32, usize) -> i32 => disabled_asset();
-    engine_path_extrude(*const f32, *const u32, usize, f32, i32) -> usize => 0;
-    engine_path_extrude_copy(*mut f32, usize) -> usize => 0;
-    engine_geometry_smooth_normals(*mut f32, usize, *const u32, usize) => ();
-    engine_geometry_face_outward(*const f32, usize, *mut u32, usize) => ();
-    engine_geometry_place(*const f32, usize, *const u32, usize, *const f32, u32, *mut f32, *mut u32) => ();
     engine_font_load(*const u8, usize, f32, *const u8, usize, f32) -> i32 => disabled_asset();
     engine_font_glyphs(u32) -> *const f32 => null();
     engine_font_glyph_floats(u32) -> u32 => 0;
     engine_font_cap_height(u32) -> f32 => 0.7;
     engine_model_rig(u32, *mut u8, usize) -> usize => 0;
+    engine_model_attach_rig(u32, *const u8, usize) -> i32 => disabled_asset();
     engine_render_mesh(u32, *const f32, usize, *const u32, usize, i32, f32) => ();
     engine_render_model(u32, i32, f32) -> i32 => 0;
     engine_render_frame(i32, *const f64, usize, *const f32, *const f32, *const f32, usize, *const u32, usize, usize, *mut f32, *const crate::World) -> i32 => { crate::render::set_error(DISABLED.into()); -1 };
@@ -131,8 +127,6 @@ disabled! {
     engine_render_mesh_vertices(u32, *mut f32, usize) -> usize => 0;
     engine_render_mesh_indices(u32, *mut u32, usize) -> usize => 0;
     engine_shape_prepare(*const f32, usize, *const u32, usize, *const u8, usize) -> i32 => disabled_asset();
-    engine_solid_prepare(*const u8, usize, *const u8, usize) -> i32 => disabled_asset();
-    engine_geometry_solid(*const u8, usize) -> *mut EngineGeometry => unavailable();
     engine_geometry_optimize(*const f32, usize, *const u32, usize, f32, f32, i32) -> *mut EngineGeometry => unavailable();
 }
 
@@ -163,10 +157,10 @@ mod tests {
         assert_eq!(crate::assets::last_error(), DISABLED);
         assert_eq!(engine_render_frame(0, null(), 0, null(), null(), null(), 0, null(), 0, 0, null_mut(), null()), -1);
         assert_eq!(crate::render::last_error(), DISABLED);
-        let geometry = engine_geometry_solid(null(), 0);
+        let geometry = engine_geometry_optimize(null(), 0, null(), 0, 1., 0.001, 1);
         unsafe {
-            assert_eq!(super::super::modelling::engine_geometry_size(geometry), 0);
-            super::super::modelling::engine_geometry_free(geometry);
+            assert_eq!(super::super::geometry::engine_geometry_size(geometry), 0);
+            super::super::geometry::engine_geometry_free(geometry);
         }
     }
 }

@@ -1,4 +1,5 @@
 use super::*;
+use std::cell::OnceCell;
 
 #[derive(Default)]
 pub(super) struct ListState {
@@ -14,7 +15,35 @@ pub(super) struct ListState {
     pull_start: Option<Pos2>,
     pull_progress: f32,
     painted_rows: HashSet<String>,
+    mounted: OnceCell<Option<(usize, usize)>>,
     fast_scroll: bool,
+    pub(super) viewport_sync: ViewportSync,
+}
+
+/// egui still owns gesture and fling motion. Only present offsets covered by the committed rows.
+#[derive(Default)]
+pub(super) struct ViewportSync {
+    painted: Option<f32>,
+    jump: Option<f32>,
+}
+
+impl ViewportSync {
+    pub(super) fn seek(&mut self, target: f32, height: f32) {
+        self.jump = self.painted.filter(|source| (target - source).abs() >= height).map(|_| target);
+    }
+
+    pub(super) fn paint(&mut self, desired: f32, mut covered: impl FnMut(f32) -> f32) -> f32 {
+        let available = covered(desired);
+        if (available - desired).abs() < 0.01 || self.jump.is_some_and(|target| (desired - target).abs() > 0.5) {
+            self.jump = None;
+        }
+        let offset = self
+            .painted
+            .filter(|&source| self.jump.is_some() && (covered(source) - source).abs() < 0.01)
+            .unwrap_or(available);
+        self.painted = Some(offset);
+        offset
+    }
 }
 
 #[cfg(test)]
@@ -57,6 +86,17 @@ mod tests {
         assert!(!state.update_scroll_speed(-500.));
         assert!(state.update_scroll_speed(-300.));
         assert!(!state.fast_scroll);
+    }
+
+    #[test]
+    fn synchronous_viewport_holds_a_jump_and_limits_a_fling_to_mounted_rows() {
+        let mut viewport = ViewportSync::default();
+        assert_eq!(viewport.paint(0., |offset| offset.clamp(0., 200.)), 0.);
+        viewport.seek(800., 100.);
+        assert_eq!(viewport.paint(800., |offset| offset.clamp(0., 200.)), 0.);
+        assert_eq!(viewport.paint(800., |offset| offset.clamp(750., 850.)), 800.);
+        assert_eq!(viewport.paint(1000., |offset| offset.clamp(750., 850.)), 850.);
+        assert_eq!(viewport.paint(830., |offset| offset.clamp(750., 850.)), 830.);
     }
 
     #[test]
@@ -199,7 +239,7 @@ mod tests {
 
     #[test]
     fn native_lists_draw_committed_rows_until_a_distant_window_arrives() {
-        for variable in [false, true] {
+        for (variable, masonry, columns) in [(false, false, 1), (true, false, 1), (true, true, 2)] {
             let mut doc = ComponentDocument::default();
             doc.command(&json!({"action":"environment","native":true})).unwrap();
             let mount = |doc: &mut ComponentDocument, start: usize| {
@@ -209,20 +249,28 @@ mod tests {
                     ]})
                 }).collect();
                 doc.set_tree(&json!([{"id":"list","kind":"NList","props":{
-                    "itemCount":600,"itemSize":80,"height":240,"variableSize":variable
+                    "itemCount":600,"itemSize":80,"height":240,"variableSize":variable,"masonry":masonry,"numColumns":columns
                 },"children":children}])).unwrap();
             };
             mount(&mut doc, 0);
             frame(&mut doc);
-            doc.command(&json!({"action":"listScroll","id":"list","offset":6000})).unwrap();
+            doc.take_snapshot();
+            doc.command(&json!({"action":"listScroll","id":"list","kind":"end"})).unwrap();
             for _ in 0..10 {
                 frame(&mut doc);
-                assert_eq!(range(&doc)["first"], 75);
+                assert_eq!(range(&doc)["first"], 600 - 3 * columns);
+                assert_eq!(range(&doc)["presented"]["first"], 0);
+                assert!(doc.semantics.iter().any(|node| node.id == "cell-0"));
                 assert!(doc.semantics.iter().filter(|node| node.kind == "NButton").count() >= 3);
             }
-            mount(&mut doc, 72);
+            assert!(doc.can_start_sheet_drag(Pos2::new(200., 120.)));
+            assert!(!doc.events.iter().any(|event| event["value"]["endReached"] == true));
+            mount(&mut doc, 588);
             frame(&mut doc);
-            assert!(doc.semantics.iter().any(|node| node.id == "cell-75"));
+            assert!(range(&doc).get("presented").is_none());
+            assert!(doc.semantics.iter().any(|node| node.id == "cell-597"));
+            assert!(!doc.can_start_sheet_drag(Pos2::new(200., 120.)));
+            assert_eq!(doc.events.iter().filter(|event| event["value"]["endReached"] == true).count(), 1);
         }
     }
 
@@ -948,10 +996,11 @@ fn range_at(props: &Value, offset: f32, viewport: f32, initial: bool) -> Value {
     let first = (((offset - header_size(props)).max(0.) / size).floor() as usize).min(count.saturating_sub(1));
     let visible_end = ((((offset + viewport - headers(props)).max(0.)) / size).ceil() as usize).min(count);
     let end = if initial {
-        first
+        let end = first
             .saturating_add(props["initialNumToRender"].as_u64().unwrap_or(12) as usize)
             .saturating_add(overscan)
-            .min(count)
+            .min(count);
+        if props["synchronous"] == true { end.max(visible_end) } else { end }
     } else {
         visible_end.saturating_add(overscan).min(count)
     };
@@ -964,8 +1013,17 @@ fn range_at(props: &Value, offset: f32, viewport: f32, initial: bool) -> Value {
 }
 
 impl ListState {
-    pub(super) fn retain_painted_rows(&mut self, ids: &HashSet<String>) {
+    pub(super) fn update_tree(&mut self, ids: &HashSet<String>) {
         self.painted_rows.retain(|id| ids.contains(id));
+        self.invalidate_mounted_window();
+    }
+
+    pub(super) fn invalidate_mounted_window(&mut self) {
+        self.mounted.take();
+    }
+
+    pub(super) fn mounted_window(&self, children: &[Node], count: usize) -> Option<(usize, usize)> {
+        *self.mounted.get_or_init(|| mounted_window(children, count))
     }
 
     fn update_scroll_speed(&mut self, velocity: f32) -> bool {
@@ -1080,18 +1138,22 @@ impl ListState {
 
     pub(super) fn notification(&mut self, range: &Value) -> Option<Value> {
         let count = range["itemCount"].as_u64().unwrap_or(0) as usize;
-        let near_end = range["nearEnd"] == true;
+        let shown = range.get("presented").unwrap_or(range);
+        let near_end = shown["nearEnd"] == true;
         let end_reached = near_end && self.reached_count != Some(count);
         self.reached_count = if near_end { Some(count) } else { None };
-        let visible = (range["first"].as_i64().unwrap_or(-1), range["last"].as_i64().unwrap_or(-1));
+        let visible = (shown["first"].as_i64().unwrap_or(-1), shown["last"].as_i64().unwrap_or(-1));
         let visible_changed = self.visible != Some(visible);
         self.visible = Some(visible);
-        let pinned = range["headerPinned"] == true;
+        let pinned = shown["headerPinned"] == true;
         let pinned_changed = self.pinned != Some(pinned);
         self.pinned = Some(pinned);
         let mut key = range.clone();
         for field in ["offset", "distanceFromEnd"] {
             key.as_object_mut().unwrap().remove(field);
+            if let Some(presented) = key.get_mut("presented").and_then(Value::as_object_mut) {
+                presented.remove(field);
+            }
         }
         if self.range.as_ref() == Some(&key) && !end_reached && !visible_changed {
             return None;
@@ -1102,6 +1164,20 @@ impl ListState {
         event["visibleChanged"] = json!(visible_changed);
         event["headerPinnedChanged"] = json!(pinned_changed);
         Some(event)
+    }
+}
+
+pub(super) fn synchronous_viewport(p: &Value, native: bool) -> bool {
+    // Older React trees omit the prop. They already hold their viewport on native hosts.
+    p["synchronous"].as_bool().unwrap_or(native)
+}
+
+pub(super) fn record_presented_viewport(requested: &mut Value, presented: &Value) {
+    if requested["offset"] != presented["offset"] {
+        requested["presented"] = json!({
+            "offset": presented["offset"], "first": presented["first"], "last": presented["last"],
+            "distanceFromEnd": presented["distanceFromEnd"], "nearEnd": presented["nearEnd"], "headerPinned": presented["headerPinned"]
+        });
     }
 }
 
@@ -1136,13 +1212,28 @@ pub(super) fn scroll_velocity(ui: &egui::Ui, output: &egui::scroll_area::ScrollA
     }
 }
 
-pub(super) fn mounted_window(children: &[Node], count: usize) -> Option<(usize, usize)> {
+fn mounted_window(children: &[Node], count: usize) -> Option<(usize, usize)> {
     let mut indices = children.iter().filter_map(|node| {
-        (node.kind == "NListItem").then(|| node.props["index"].as_u64()).flatten()
-            .and_then(|index| usize::try_from(index).ok()).filter(|index| *index < count)
+        (node.kind == "NListItem")
+            .then(|| node.props["index"].as_u64())
+            .flatten()
+            .and_then(|index| usize::try_from(index).ok())
+            .filter(|index| *index < count)
     });
     let first = indices.next()?;
-    Some((first, indices.next_back().unwrap_or(first) + 1))
+    let mut run = (first, first + 1);
+    let mut longest = run;
+    for index in indices {
+        if index == run.1 {
+            run.1 += 1;
+        } else if index >= run.1 {
+            run = (index, index + 1);
+        }
+        if run.1 - run.0 > longest.1 - longest.0 {
+            longest = run;
+        }
+    }
+    Some(longest)
 }
 
 pub(super) fn covered_offset(desired: f32, lower: Option<f32>, upper: Option<f32>) -> f32 {
@@ -1276,6 +1367,7 @@ impl ComponentDocument {
         let sequence = node.props["scrollSequence"].as_u64().unwrap_or(0);
         let state = self.lists.entry(node.id.clone()).or_default();
         let mut painted_rows = std::mem::take(&mut state.painted_rows);
+        let mut viewport_sync = std::mem::take(&mut state.viewport_sync);
         let adaptive_render = self.native && props["adaptiveRender"] == true;
         let defer_shadows = adaptive_render && state.fast_scroll;
         let mut area = egui::ScrollArea::vertical()
@@ -1298,25 +1390,35 @@ impl ComponentDocument {
                     .map(|v| v.max(0.) as f32)
                     .unwrap_or_else(|| initial_offset(props))
             });
-            area = area.vertical_scroll_offset(offset.min((head + sticky + count as f32 * size + padding.top + padding.bottom - height).max(0.)));
+            let offset = offset.min((head + sticky + count as f32 * size + padding.top + padding.bottom - height).max(0.));
+            viewport_sync.seek(offset, height);
+            area = area.vertical_scroll_offset(offset);
         }
         let mut range = Value::Null;
-        let mounted = if self.native { mounted_window(&node.children, count) } else { None };
+        let mounted = if synchronous_viewport(props, self.native) {
+            state.mounted_window(&node.children, count)
+        } else {
+            None
+        };
         let output = show_list_viewport(self.native, area, ui, |ui, viewport| {
             content.frame(false).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.;
                 let total = head + sticky + count as f32 * size;
                 ui.set_height(total);
                 // Keep the last committed rows paintable while JS catches up to the requested window.
-                let offset = mounted.map_or(viewport.min.y, |(start, end)| mounted_offset(
-                    viewport.min.y,
-                    viewport.height(),
-                    sticky,
-                    head + padding.top + sticky + start as f32 * size,
-                    head + padding.top + sticky + end as f32 * size,
-                    start > 0,
-                    end < count,
-                ));
+                let offset = viewport_sync.paint(viewport.min.y, |desired| {
+                    mounted.map_or(desired, |(start, end)| {
+                        mounted_offset(
+                            desired,
+                            viewport.height(),
+                            sticky,
+                            head + padding.top + sticky + start as f32 * size,
+                            head + padding.top + sticky + end as f32 * size,
+                            start > 0,
+                            end < count,
+                        )
+                    })
+                });
                 let origin = ui.max_rect().min + Vec2::new(0., viewport.min.y - offset);
                 let width = ui.available_width();
                 let sticky_y = origin.y + head.max(offset - padding.top);
@@ -1397,13 +1499,18 @@ impl ComponentDocument {
                     viewport.height()
                 };
                 range = range_at(props, viewport.min.y, viewport_height, false);
+                if (offset - viewport.min.y).abs() > 0.01 {
+                    record_presented_viewport(&mut range, &range_at(props, offset, viewport_height, false));
+                }
             });
         });
+        let paint_offset = range["presented"]["offset"].as_f64().or_else(|| range["offset"].as_f64()).unwrap_or(0.) as f32;
         if output.content_size.y > output.inner_rect.height() {
-            self.register_scroll_target(ui, output.id, output.inner_rect, false);
+            self.register_list_viewport(ui, output.id, output.inner_rect, paint_offset);
         }
         let state = self.lists.get_mut(&node.id).unwrap();
         state.painted_rows = painted_rows;
+        state.viewport_sync = viewport_sync;
         state.offset = range["offset"].as_f64().unwrap_or(0.) as f32;
         state.viewport = range["viewportHeight"].as_f64().map(|v| v as f32);
         let velocity = if commanded { 0. } else { scroll_velocity(ui, &output) };
@@ -1413,7 +1520,7 @@ impl ComponentDocument {
         if !commanded {
             state.prepare_window(&mut range, props["overscan"].as_u64().unwrap_or(6) as usize, 1, velocity);
         }
-        let (refresh, pull) = state.update_refresh(ui, output.inner_rect, state.offset, props);
+        let (refresh, pull) = state.update_refresh(ui, output.inner_rect, paint_offset, props);
         let event = state.window_notification(&range, &node.children, self.elapsed, refresh);
         self.paint_refresh(ui, output.inner_rect, props, pull);
         if let Some(event) = event {

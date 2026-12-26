@@ -230,11 +230,19 @@ uint32_t engine_world_pick_screen(World *w, float x, float y);
 // glTF 2.0 (.glb, or .gltf with embedded data), merged into one mesh. Returns the mesh id, or -1.
 /* Skeletal models: metadata JSON; named clips loop/seek/crossfade natively. */
 size_t engine_model_rig(uint32_t mesh, uint8_t *out, size_t capacity);
+int32_t engine_model_attach_rig(uint32_t mesh, const uint8_t *data, size_t len);
 int32_t engine_world_play_clip(World *w, uint32_t entity, const uint8_t *name, size_t name_len, int32_t looping, float speed, float fade, float time);
 int32_t engine_world_stop_clip(World *w, uint32_t entity, int32_t reset);
+int32_t engine_world_joint_pose(World *w, uint32_t entity, const uint8_t *data, size_t len);
 /* Model-space vertex samples. out has count*3 floats; after previews the next update. */
 int32_t engine_world_skin_points(World *w, uint32_t entity, const uint32_t *indices, size_t count, float *out, float after);
 int32_t engine_model_load(const uint8_t *data, size_t len, int32_t center, float fit);
+/* Compile a Sculta recipe and register the model. Release the result once the mesh ID or error is read. */
+typedef struct EngineModelingResult EngineModelingResult;
+EngineModelingResult *engine_modeling_create(const uint8_t *recipe, size_t len);
+int32_t engine_modeling_mesh(const EngineModelingResult *result);
+const char *engine_modeling_error(const EngineModelingResult *result);
+void engine_modeling_free(EngineModelingResult *result);
 // Geometry of a registered mesh (model, glyph, or what an alias points to). Valid for the process.
 const float *engine_model_vertices(uint32_t mesh);  // vertex_count * 11 floats: position, normal, color, uv
 uint32_t engine_model_vertex_count(uint32_t mesh);
@@ -260,33 +268,17 @@ int32_t engine_cache_write(const uint8_t *key, size_t length, const uint8_t *byt
 int32_t engine_cache_remove(const uint8_t *key, size_t length);
 int32_t engine_cache_clear(void);
 int32_t engine_shape_prepare(const float *vertices, size_t floats, const uint32_t *indices, size_t count, const uint8_t *options, size_t length);
-int32_t engine_solid_prepare(const uint8_t *recipe, size_t count, const uint8_t *options, size_t length);
 
 int32_t engine_mesh_create(const float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count);
-// Fills 2D contours (points = [x, y] pairs, counts[k] points per contour; y up) by the non-zero or
-// even-odd rule and extrudes them depth deep (0 = front face only, facing +Z). Returns the number of
-// floats made (11 per vertex, unindexed triangles), copied out by engine_path_extrude_copy.
-size_t engine_path_extrude(const float *points, const uint32_t *counts, size_t contour_count, float depth, int32_t even_odd);
-size_t engine_path_extrude_copy(float *out, size_t cap);
-// Geometry passes, in place (11 floats per vertex). Smooth: normals from the triangles, averaged
-// across vertices at the same place. Face outward: flips triangles whose winding disagrees with
-// their normals.
-void engine_geometry_smooth_normals(float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count);
 
-// Intermediate modelling results own their memory and allocate no registered mesh IDs. Data is
+// Intermediate geometry results own their memory and allocate no registered mesh IDs. Data is
 // [vertex_count, index_count, 11 floats per vertex (as u32 bits), u32 indices], valid until free.
 typedef struct EngineGeometry EngineGeometry;
-EngineGeometry *engine_geometry_solid(const uint8_t *recipe, size_t len);
 EngineGeometry *engine_geometry_optimize(const float *vertices, size_t floats, const uint32_t *indices, size_t count, float ratio, float error, int32_t lock_borders);
 const uint32_t *engine_geometry_data(const EngineGeometry *result);
 size_t engine_geometry_size(const EngineGeometry *result);
 const char *engine_geometry_error(const EngineGeometry *result);
 void engine_geometry_free(EngineGeometry *result);
-void engine_geometry_face_outward(const float *vertices, size_t vertex_count, uint32_t *indices, size_t index_count);
-// Bakes a part into merged buffers: placement = position xyz, rotation quat xyzw, scale xyz, color
-// rgb (13 floats). Writes vertex_count vertices and index_count indices (plus first).
-void engine_geometry_place(const float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count, const float *placement,
-                           uint32_t first, float *out_vertices, uint32_t *out_indices);
 
 // PNG or JPEG. Returns the texture id, or -1.
 int32_t engine_texture_load(const uint8_t *data, size_t len);
@@ -460,7 +452,6 @@ size_t engine_worldgen_overview(uint32_t world, uint8_t *out, size_t capacity);
 int32_t engine_worldgen_pick(uint32_t world, uint32_t run);
 EngineGeometry *engine_worldgen_terrain(uint32_t world, uint32_t material);
 EngineGeometry *engine_worldgen_mesh(const uint8_t *recipe, size_t len);
-int32_t engine_worldgen_paint(float *vertices, size_t vertex_count, const uint8_t *recipe, size_t len);
 double engine_worldgen_ground(uint32_t world, double x, double z);
 int32_t engine_worldgen_surface(uint32_t world, double x, double z);
 int32_t engine_worldgen_platform(uint32_t world, double x, double z);

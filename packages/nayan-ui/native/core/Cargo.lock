@@ -676,7 +676,6 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "egui_plot",
- "fast-surface-nets",
  "getrandom",
  "glamx",
  "gltf",
@@ -705,6 +704,8 @@ dependencies = [
  "raw-window-handle",
  "rtrb",
  "rusqlite",
+ "sculta-core",
+ "sculta-lang",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -784,16 +785,6 @@ name = "fallible-streaming-iterator"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
-
-[[package]]
-name = "fast-surface-nets"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2aef9e8d9e33f51d8120a2e997a819f18239ad7c2735e353ade79208a9a1c442"
-dependencies = [
- "glam 0.29.3",
- "ndshape",
-]
 
 [[package]]
 name = "fdeflate"
@@ -965,12 +956,6 @@ dependencies = [
  "log",
  "xml-rs",
 ]
-
-[[package]]
-name = "glam"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8babf46d4c1c9d92deac9f7be466f76dfc4482b6452fc5024b5e8daf6ffeb3ee"
 
 [[package]]
 name = "glam"
@@ -1827,15 +1812,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ndshape"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "975bce586ad637e27f6dc26ee907c07050686a588695bfd64b7873a9d48a700c"
-dependencies = [
- "static_assertions",
-]
-
-[[package]]
 name = "nohash-hasher"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2590,6 +2566,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
+name = "sculta-core"
+version = "0.5.0"
+source = "git+https://github.com/wrong-nebula/sculta.git?rev=9e02c2abf1d303bf18645a70657614dcfc574c85#9e02c2abf1d303bf18645a70657614dcfc574c85"
+dependencies = [
+ "serde",
+ "serde_json",
+ "smallvec",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "sculta-lang"
+version = "0.5.0"
+source = "git+https://github.com/wrong-nebula/sculta.git?rev=9e02c2abf1d303bf18645a70657614dcfc574c85#9e02c2abf1d303bf18645a70657614dcfc574c85"
+dependencies = [
+ "sculta-core",
+ "serde_json",
+]
+
+[[package]]
 name = "self_cell"
 version = "1.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2751,6 +2747,9 @@ name = "smallvec"
 version = "1.16.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "spade"

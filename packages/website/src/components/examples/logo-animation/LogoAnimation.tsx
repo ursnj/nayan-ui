@@ -2,12 +2,14 @@
 
 import { NView, NText } from 'nayan-ui/components';
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Orbit, Pause, Play, RotateCcw } from "@/design/Icons";
 import LiveExample from "@/components/helpers/LiveExample";
 import SubHeader from "@/components/helpers/SubHeader";
 import { LOGOS, type LogoId } from "./logos";
 import { BUTTON_SMALL } from "@/design/system";
 
+const SharedLogoRuntime = dynamic(() => import("./SharedLogoRuntime"), { ssr: false });
 type Logo = (typeof LOGOS)[number];
 
 function LogoStage({ logo }: { logo: Logo }) {
@@ -20,7 +22,7 @@ function LogoStage({ logo }: { logo: Logo }) {
   const [frameReady, setFrameReady] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const preview = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
+  const [background, setBackground] = useState<string>();
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -46,45 +48,14 @@ function LogoStage({ logo }: { logo: Logo }) {
   }, []);
 
   useEffect(() => {
-    const sendControls = () =>
-      frame.current?.contentWindow?.postMessage(
-        {
-          type: "logo-controls",
-          logo: logo.id,
-          playing,
-          speed,
-          replay,
-          rotateView,
-          viewReset,
-          rendering: active,
-          background: preview.current
-            ? getComputedStyle(preview.current).backgroundColor
-            : getComputedStyle(document.body).backgroundColor,
-        },
-        window.location.origin,
-      );
-    const ready = (event: MessageEvent) => {
-      if (event.source !== frame.current?.contentWindow || event.origin !== window.location.origin)
-        return;
-      if (event.data?.type === "logo-ready") sendControls();
-      if (event.data?.type === "logo-rendered") {
-        setFrameReady(true);
-        setPreviewError("");
-      }
-      if (event.data?.type === "logo-error") setPreviewError(event.data.message);
+    const updateBackground = () => {
+      if (preview.current) setBackground(getComputedStyle(preview.current).backgroundColor);
     };
-    window.addEventListener("message", ready);
-    const themeObserver = new MutationObserver(sendControls);
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    sendControls();
-    return () => {
-      window.removeEventListener("message", ready);
-      themeObserver.disconnect();
-    };
-  }, [active, playing, speed, replay, rotateView, viewReset, logo.id]);
+    const observer = new MutationObserver(updateBackground);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    updateBackground();
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <NView tag="div" className="min-w-0">
@@ -102,15 +73,28 @@ function LogoStage({ logo }: { logo: Logo }) {
             role="status"
             className="absolute inset-0 flex items-center justify-center text-sm text-muted"
           >
-            Loading Nayan Game Engine…
+            Building Sculta meshes…
           </NView>
         ) : null}
-        <NView tag="iframe"
-          ref={frame}
-          src="/logo-preview/player"
-          title={`${logo.name} animated preview`}
-          className={`relative h-full w-full border-0 ${frameReady ? "opacity-100" : "opacity-0"}`}
-        />
+        {(active || frameReady) && (
+          <NView tag="div" className={`relative h-full ${frameReady ? "opacity-100" : "opacity-0"}`}>
+            <SharedLogoRuntime
+              logo={logo.id}
+              background={background}
+              playing={playing}
+              rendering={active}
+              speed={speed}
+              replay={replay}
+              rotateView={rotateView}
+              viewReset={viewReset}
+              onReady={() => {
+                setFrameReady(true);
+                setPreviewError("");
+              }}
+              onError={setPreviewError}
+            />
+          </NView>
+        )}
       </NView>
       <NView tag="div" className="flex flex-wrap items-center gap-3 border-t border-default p-4">
         <NView tag="button" type="button" className={BUTTON_SMALL} onClick={() => setPlaying(!playing)}>

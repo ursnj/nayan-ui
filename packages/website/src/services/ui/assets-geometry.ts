@@ -5,14 +5,14 @@ export const AssetsGeometryGuides: EngineGuide[] = [
     slug: "skeletal-animation",
     title: "Skeletal models and animation clips",
     description:
-      "Play GLB clips per character, crossfade them and ground feet on the animated pose.",
+      "Rig static meshes, play and crossfade clips, pose joints at runtime and sample animated vertices.",
     sections: [
       {
         id: "load-a-rig",
         title: "Load a rig and read its clips",
         paragraphs: [
           "loadModel resolves a LoadedModel whose animations list each clip's name and duration in seconds; jointCount is 0 for a static mesh. Read clip names from the asset instead of assuming one called walk.",
-          "Skins hold up to 128 joints. Every entity spawned from the model has its own clip player, so characters sharing a model animate independently.",
+          "Skins hold up to 128 joints. LoadedModel.jointNames lists the names in joint index order. Characters sharing a model have independent clip players and joint offsets.",
         ],
         examples: [
           {
@@ -42,11 +42,50 @@ export async function loadHero() {
         ],
       },
       {
+        id: "rig-a-static-model",
+        title: "Rig a static model and pose joints",
+        paragraphs: [
+          "Build a mesh with Sculta, load a static GLB, or register raw geometry with createShape. Pass its model to rigModel with named joints and their pivots in Nayan's Y-up model coordinates after centering and fitting.",
+          "The engine blends up to four nearby joints by distance. For precise boundaries such as rigid armor, use getModelGeometry(model) to read the vertex order and supply weights for every vertex.",
+          "Author reusable clips with local rotation and scale tracks or translation tracks relative to the rest pivot. setJointPose layers offsets over the current clip or rest pose. Pass an empty array to clear the offsets.",
+        ],
+        examples: [
+          {
+            title: "Bend a Sculta character with a clip and a live pose",
+            code: `import { createModel } from "nayan-ui/modeling";
+import { quat, rigModel, type World } from "nayan-ui/games";
+
+export async function spawnCharacter(world: World) {
+  const mesh = await createModel("body = box(0.7, 0.5, 2) | bevel(vertical, 0.08, segs=3)");
+  const character = await rigModel(mesh, {
+    joints: [
+      { name: "base", position: [0, -0.65, 0] },
+      { name: "upper", parent: "base", position: [0, 0.25, 0] },
+    ],
+    clips: [{
+      name: "Sway",
+      tracks: [{
+        joint: "upper", target: "rotation", times: [0, 0.5, 1],
+        values: [quat.z(-0.25), quat.z(0.25), quat.z(-0.25)],
+      }],
+    }],
+  });
+  const entity = world.spawn({ mesh: character, position: [0, 1, 0] });
+  world.playClip(entity, "Sway");
+  return { entity, look: (angle: number) => world.setJointPose(entity, [{ joint: 1, rotation: quat.y(angle) }]) };
+}`,
+            platform: "shared",
+            language: "tsx",
+          },
+        ],
+        note: "Joint poses deform the rendered mesh. Physics colliders still use the entity's configured shape.",
+      },
+      {
         id: "play-hold-and-crossfade",
         title: "Play, hold, crossfade and stop",
         paragraphs: [
           "world.playClip(entity, name, options) switches to a clip, crossfading from the current pose, and returns false if it can't play. Re-selecting the playing clip only changes its speed; pass time to seek.",
-          "Hold a ready-screen pose with time: 0 and speed: 0, then play on Start. stopClip(entity) freezes the current pose and stopClip(entity, true) returns to the bind pose.",
+          "Hold a ready-screen pose with time: 0 and speed: 0, then play on Start. stopClip(entity) freezes the clip and stopClip(entity, true) restores the rest pose. Any joint offsets still apply.",
         ],
         table: {
           headers: ["ClipOptions", "Meaning"],
@@ -585,7 +624,7 @@ export async function clearPieces(world: World, pieces: readonly Entity[], color
         title: "Custom particles with world.burst",
         paragraphs: [
           "Use world.burst(options) only when you need one plain layer under exact control; it spawns up to count particles in one native call and returns how many fit. Particles advance and expire with world.update.",
-          'The "puff" mesh is a soft camera-facing sprite that alpha-blends, and "flame" is the same sprite added to the scene, so overlaps build a bright core. Neither is solid or a light source, and shapeGeometry can\'t build them.',
+          'The "puff" mesh is a soft camera-facing sprite that alpha-blends, and "flame" is the same sprite added to the scene, so overlaps build a bright core. Neither is solid or a light source.',
         ],
         table: {
           headers: ["BurstOptions", "Meaning"],
@@ -925,305 +964,50 @@ export function fittedTitle(world: World, font: Font, text: string, maxWidth: nu
   },
   {
     slug: "procedural-geometry",
-    title: "Paths, extrusion, lathe and tube geometry",
-    description: "Build meshes in code from paths, profiles, tubes and merged parts.",
+    title: "Procedural models and mesh registration",
+    description: "Author models with recipes and register runtime mesh geometry.",
     sections: [
       {
         id: "geometry-and-create-shape",
-        title: "Geometry and createShape",
+        title: "Register runtime geometry",
         paragraphs: [
-          "Builders return Geometry: a Float32Array of 11 floats per vertex (position, normal, RGB color, UV) and a Uint32Array of triangle indices. createShape(geometry, options) registers it as a Model for any entity's mesh, and equal geometry and options reuse the same model.",
-          "Mesh ids are app-wide and never freed (about 4,080), so build each mesh once after warmUpEngine (useWorld's setup runs after it), keep it at module scope and spawn many entities from it. shapeGeometry(name, { color }) copies a built-in shape (cube, sphere, plane, cylinder, cone, capsule, torus, roundedBox) for merging.",
+          "Use createModel from nayan-ui/modeling for standalone procedural assets. Author and preview recipes in the Procedural Modeling Lab.",
+          "Use createShape when you already have Geometry, such as terrain from generateWorld. Geometry contains a Float32Array of 11 floats per vertex (position, normal, RGB color, UV) and a Uint32Array of triangle indices. Equal geometry and options reuse mesh registration.",
         ],
         table: {
           headers: ["ShapeOptions", "Meaning"],
           rows: [
-            ["center", "Centre the bounding box on the origin. Default true."],
+            ["center", "Centre the bounding box on the origin. Default true. Use false for terrain in world coordinates."],
             ["fit", "Scale so the largest side is this long. Default: keep the size."],
-            ["shine", "Gloss 0..1; 0.6 waxy, 0.85 glass. Default 0."],
-            [
-              "optimize",
-              "true or OptimizeOptions: clean, weld and optionally simplify. Default false.",
-            ],
+            ["shine", "Gloss from 0 to 1. Default 0."],
+            ["optimize", "True or OptimizeOptions to clean, weld and optionally simplify. Default false."],
           ],
         },
-        examples: [
-          {
-            title: "Build once, spawn many",
-            code: `import { createShape, GameView, shapeGeometry, useWorld, type Model } from "nayan-ui";
-
-let token: Model | undefined; // one mesh for the whole app
-const tokenMesh = () => (token ??= createShape(shapeGeometry("roundedBox"), { fit: 1, shine: 0.25 }));
-
-export function Tokens() {
-  const world = useWorld(50, (w) => {
-    for (let i = 0; i < 5; i++) w.spawn({ mesh: tokenMesh(), position: [i * 1.2 - 2.4, 0.5, 0], color: "#FFB020" });
-  });
-  return world && <GameView source={world} camera={{ eye: [0, 4, 8], target: [0, 0, 0], fov: 1 }} style={{ flex: 1 }} />;
-}`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
-        note: "Vertex and part colors are 0..1 tuples that multiply the entity's color, which also accepts CSS strings.",
-      },
-      {
-        id: "paths-and-extrusion",
-        title: "Paths and extrusion",
-        paragraphs: [
-          "Path builds 2D outlines like SVG (x right, y down, world units) with chaining methods, and Path.fromSVG parses path data (M L H V C S Q T A Z, absolute and relative). extrude(path, options) fills it into a solid facing +Z, flipped so it stands as drawn.",
-          "depth defaults to 0.2, and 0 gives a one-sided flat face. fillRule defaults to nonzero; evenodd makes every inner contour a hole.",
-        ],
-        table: {
-          headers: ["API", "Meaning"],
-          rows: [
-            ["moveTo / lineTo / close", "Start a contour, add a line, close it."],
-            ["quadraticTo / cubicTo", "Bézier curves through control points to (x, y)."],
-            ["arcTo(rx, ry, rotation, largeArc, sweep, x, y)", "SVG elliptical arc."],
-            ["addPolygon(points, close = true)", "Polygon through [x, y] points."],
-            ["addRect / addRoundedRect", "(x, y, width, height), plus radius or [rx, ry]."],
-            ["addOval / addCircle", "Ellipse filling a box; circle (cx, cy, radius)."],
-            ["addStar(cx, cy, outer, inner, points = 5)", "Star with its first tip up."],
-            [
-              "addRegularPolygon(cx, cy, radius, sides)",
-              "Regular polygon with its first corner up.",
-            ],
-            ["Path.fromSVG(d)", "Parses path data, not whole SVG markup."],
-            ["transform(sx, sy = sx, dx = 0, dy = 0)", "A scaled, moved copy."],
-            ["toContours() / bounds()", "Flattened points; [minX, minY, maxX, maxY] or undefined."],
-            ["ExtrudeOptions", 'depth (0.2), fillRule ("nonzero" | "evenodd"), color tuple.'],
-          ],
-        },
-        examples: [
-          {
-            title: "Extrude a ring and an SVG arrow",
-            code: `import { createShape, extrude, Path } from "nayan-ui";
-
-// Call once after warmUpEngine() and keep the models.
-export function badgeMeshes() {
-  const ring = new Path().addCircle(0, 0, 1).addCircle(0, 0, 0.35); // inner circle becomes a hole
-  const arrow = Path.fromSVG("M0 4 L6 4 L6 1 L10 6 L6 11 L6 8 L0 8 Z");
-  return {
-    ring: createShape(extrude(ring, { depth: 0.15, fillRule: "evenodd", color: [1, 0.75, 0.2] }), { shine: 0.5 }),
-    arrow: createShape(extrude(arrow, { depth: 1 }), { fit: 1.5 }),
-  };
-}`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
-      },
-      {
-        id: "lathe",
-        title: "Lathe profiles",
-        paragraphs: [
-          "lathe(profile, options) spins a profile around the Y axis, like a potter's wheel: a Path (x is the radius, y down) or [radius, height] points. Open ends away from the axis are capped, and a sweep below 2π closes its cut faces too.",
-          "Make displace equal at u = 0 and 1 to avoid a seam. Color callbacks paint vertices, so more segments, capRings or cutSteps give finer patterns at a vertex cost.",
-        ],
-        table: {
-          headers: ["LatheOptions", "Meaning"],
-          rows: [
-            ["segments", "Steps around the axis. Default 32."],
-            ["sweep", "Radians around; Math.PI for a half. Default 2π."],
-            ["color", "Tuple, or ({ u, v, position, normal }) => tuple. Default white."],
-            ["displace(u, v)", "Offset along the normal: dimples, ribs, ridges."],
-            [
-              "capColor / capRings",
-              "End-cap color or (r, angle) => tuple; rings, default 1 (12 for a function).",
-            ],
-            [
-              "cutColor / cutSteps",
-              "Cut-face color or (r, y) => tuple; steps, default 12 for a function.",
-            ],
-          ],
-        },
-        examples: [
-          {
-            title: "A painted half fruit",
-            code: `import { createShape, lathe } from "nayan-ui";
-
-export function halfFruitMesh() {
-  return createShape(lathe([[0, -1], [0.7, -0.7], [1, 0], [0.7, 0.7], [0, 1]], {
-    segments: 40,
-    sweep: Math.PI,
-    color: ({ v }) => [1, 0.35 + v * 0.2, 0.05],
-    displace: (u, v) => 0.015 * Math.cos(u * Math.PI * 16) * Math.sin(v * Math.PI),
-    cutColor: (r, y) => [1, 0.6 + r * 0.3, 0.2 + Math.abs(y) * 0.1],
-  }), { shine: 0.2 });
-}`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
-      },
-      {
-        id: "tubes",
-        title: "Tubes",
-        paragraphs: [
-          "tube(points, options) sweeps a cross-section along a smooth curve through 3D points: stems, horns, ropes, pipes, snakes. radius tapers when it's a function of t, 0 at the first point and 1 at the last.",
-        ],
-        table: {
-          headers: ["TubeOptions", "Meaning"],
-          rows: [
-            ["radius", "Number or (t) => number. Default 0.1."],
-            [
-              "shape(around)",
-              "Radius multiplier around the section, for ridges or stars. Default round.",
-            ],
-            ["sides", "Steps around. Default 12."],
-            ["smoothness", "Steps between each pair of points. Default 8."],
-            ["caps", "Cap the ends where the radius isn't 0. Default true."],
-            ["closed", "Join the last point to the first, without caps. Default false."],
-            ["color / capColor", "Surface color (v = t) and end-cap color. Default white."],
-          ],
-        },
-        examples: [
-          {
-            title: "A tapered horn",
-            code: `import { createShape, tube } from "nayan-ui";
-
-export function hornMesh() {
-  return createShape(tube([[0, 0, 0], [0.2, 0.6, 0], [0.5, 1, 0.1], [0.8, 1.1, 0.2]], {
-    radius: (t) => 0.25 * (1 - t), // 0 at the tip
-    color: [0.8, 0.75, 0.6],
-  }));
-}`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
-      },
-      {
-        id: "merge-recolor-smooth",
-        title: "Merge parts, recolor and smooth",
-        paragraphs: [
-          "merge(parts) bakes parts, each with an optional position, rotation quaternion, scale and color multiplier, into one Geometry that draws in one call and moves as one entity. recolor(geometry, fn) repaints vertices in place from their SurfacePoint { u, v, position, normal }.",
-          "smoothNormals(geometry) recomputes normals in place and welds seams; run it on a sculpted surface before merging hard-edged caps. Geometry has no per-vertex alpha, so use the entity's color for transparency.",
-        ],
-        examples: [
-          {
-            title: "A stem and a berry in one mesh",
-            code: `import { createShape, merge, recolor, shapeGeometry, tube } from "nayan-ui";
-
-export function berryMesh() {
-  const stem = tube([[0, 0, 0], [0, 0.8, 0], [0.2, 1.2, 0]], { radius: 0.08, sides: 10 });
-  recolor(stem, ({ position }) => (position[1] > 0.6 ? [0.3, 0.8, 0.2] : [0.15, 0.4, 0.1]));
-  return createShape(merge([
-    { geometry: stem },
-    { geometry: shapeGeometry("sphere"), position: [0.2, 1.3, 0], scale: 0.4, color: [1, 0.3, 0.2] },
-  ]));
-}`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
       },
     ],
   },
   {
     slug: "surfaces-lofts",
-    title: "Parametric surfaces, lofts and deformation",
-    description: "Sample parametric surfaces, loft smooth bodies and sculpt geometry.",
+    title: "Modeling profiles and surfaces",
+    description: "Author model profiles with modeling recipes and generate field-driven surfaces.",
     sections: [
       {
         id: "parametric-surfaces",
-        title: "Parametric surfaces",
+        title: "Create a procedural model",
         paragraphs: [
-          "parametricSurface(sample, options) turns (u, v) from 0 to 1 into positions, for terrain, cloth, wings and ribbons. Triangles wind by dP/du × dP/dv, so order coordinates so the front faces outward.",
-        ],
-        table: {
-          headers: ["ParametricSurfaceOptions", "Meaning"],
-          rows: [
-            [
-              "uSegments / vSegments",
-              "Grid steps, 1..1024 each (at most a million vertices). Defaults 32 and 16.",
-            ],
-            ["wrapU / wrapV", "Join the edges' positions and normals, keeping separate 0/1 UVs."],
-            ["color", "Tuple, or ({ u, v, position, normal }) => tuple."],
-          ],
-        },
-        examples: [
-          {
-            title: "Rolling terrain",
-            code: `import { createShape, parametricSurface } from "nayan-ui";
-
-export function terrainMesh() {
-  return createShape(parametricSurface((u, v) => {
-    const x = (u - 0.5) * 20, z = (0.5 - v) * 20; // this order faces up
-    return [x, 0.4 * Math.sin(x * 0.5) * Math.cos(z * 0.4), z];
-  }, {
-    uSegments: 64,
-    vSegments: 64,
-    color: ({ position }) => (position[1] > 0.2 ? [0.3, 0.5, 0.2] : [0.2, 0.35, 0.12]),
-  }), { center: false });
-}`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
-        note: "A surface is a visual mesh, not a collider. Match gameplay grounding to the surface you draw, or add supported colliders.",
-      },
-      {
-        id: "lofts",
-        title: "Lofts, blocks and ellipsoids",
-        paragraphs: [
-          "loft(sections, options) runs a smooth closed body through rounded-rectangle cross-sections along Z: vehicle shells, cabins, shoes. It needs at least two sections in strictly increasing or decreasing z.",
-          "block(w, h, d, square = 6, color?) is a rounded box with flat end caps, and ellipsoid(radii, color?, around = 16) an exact ellipsoid. All three return Geometry to merge or deform before createShape.",
-        ],
-        table: {
-          headers: ["API / option", "Meaning"],
-          rows: [
-            ["LoftSection.z", "Position along Z."],
-            ["bottom / top", "Lower and upper edge heights; top must be above bottom."],
-            ["width / topWidth", "Half-width at the lower corners; at the top (default width)."],
-            ["square", "Superellipse exponent: 2 is oval, higher is boxier. Default 4."],
-            ["LoftOptions.around", "Steps around each section, 6..512. Default 32."],
-            ["smoothness", "Steps between sections, 1..64. Default 4."],
-            ["color", "Tuple, or (position, normal) => tuple."],
-          ],
-        },
-        examples: [
-          {
-            title: "A car-like shell",
-            code: `import { block, createShape, ellipsoid, loft, merge } from "nayan-ui";
-
-export function shellMesh() {
-  const body = loft([
-    { z: -2, bottom: 0, top: 0.8, width: 0.6, square: 3 },
-    { z: 0, bottom: 0, top: 1.2, width: 1, topWidth: 0.8 },
-    { z: 2, bottom: 0.1, top: 0.6, width: 0.5, square: 3 },
-  ], { around: 24, smoothness: 5, color: [0.2, 0.55, 0.8] });
-  return createShape(merge([
-    { geometry: body },
-    { geometry: block(1, 0.2, 1), position: [0, 1.1, 0] },
-    { geometry: ellipsoid([0.3, 0.2, 0.5]), position: [0, 1.4, 0] },
-  ]));
-}`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
-      },
-      {
-        id: "smooth-curves-and-deformation",
-        title: "Smooth curves and deformation",
-        paragraphs: [
-          "smoothCurve(points) returns a smooth Hermite function through increasing [x, value] points, clamped past the ends, for profiles and tuning curves. deformGeometry(geometry, (position, uv) => Vec3) moves every vertex of a copy and recomputes its normals.",
-          "Deform smooth surfaces before adding hard-edged parts; it can't change a registered model or keep a rig.",
+          "The Procedural Modeling Lab documents recipe operations for profiles, lofts and sweeps. The modeling feature must be enabled in native and browser builds that evaluate recipes.",
+          "For surfaces and seeded cards driven by terrain fields, use the FieldGraph and generateMesh APIs in the procedural worlds guide.",
         ],
         examples: [
           {
-            title: "Sculpt a ramp",
-            code: `import { createShape, deformGeometry, parametricSurface, smoothCurve } from "nayan-ui";
-
-const height = smoothCurve([[0, 0], [0.5, 1], [1, 0.4]]);
-
-export function rampMesh() {
-  const flat = parametricSurface((u, v) => [(u - 0.5) * 4, 0, (0.5 - v) * 8]);
-  return createShape(deformGeometry(flat, ([x, , z], [, v]) => [x, height(v), z]), { center: false });
-}`,
+            title: "Build a model from a recipe",
             platform: "shared",
-            language: "tsx",
+            language: "typescript",
+            code: `import { createModel } from "nayan-ui/modeling";
+
+export function buildOrb() {
+  return createModel("orb = sphere(0.5,segs=32,rings=16)", { shine: 0.35 });
+}`,
           },
         ],
       },

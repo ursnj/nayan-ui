@@ -407,6 +407,12 @@
     <loc>https://www.nayanui.com/game-engine/installation</loc>
   </url>
   <url>
+    <loc>https://www.nayanui.com/game-engine/mesh-optimization</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/game-engine/modeling</loc>
+  </url>
+  <url>
     <loc>https://www.nayanui.com/game-engine/models-textures</loc>
   </url>
   <url>
@@ -432,9 +438,6 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/skeletal-animation</loc>
-  </url>
-  <url>
-    <loc>https://www.nayanui.com/game-engine/solid-modelling</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/game-engine/surfaces-lofts</loc>
@@ -714,6 +717,9 @@
   </url>
   <url>
     <loc>https://www.nayanui.com/modules/microphone</loc>
+  </url>
+  <url>
+    <loc>https://www.nayanui.com/modules/modeling</loc>
   </url>
   <url>
     <loc>https://www.nayanui.com/modules/named-icons</loc>

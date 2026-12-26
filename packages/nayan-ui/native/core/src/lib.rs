@@ -42,6 +42,9 @@ mod location;
 #[cfg(feature = "markdown")]
 #[path = "../../markdown/rust/markdown.rs"]
 mod markdown;
+#[cfg(feature = "modeling")]
+#[path = "../../modeling/rust/mod.rs"]
+pub mod modeling;
 #[cfg(feature = "permissions")]
 #[path = "../../permissions/rust/permissions.rs"]
 mod permissions;

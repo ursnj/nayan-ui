@@ -2,76 +2,24 @@ import type { EngineGuide } from "./types";
 
 export const MediaPerformanceGuides: EngineGuide[] = [
   {
-    slug: "solid-modelling",
-    title: "Solid modelling, optimization and LOD",
-    description: "Model solids in code, then optimize them and prepare LOD levels.",
+    slug: "mesh-optimization",
+    title: "Mesh optimization and LOD",
+    description: "Inspect and optimize geometry, then prepare levels of detail for static meshes.",
     sections: [
       {
-        id: "build-a-solid",
-        title: "Build a solid",
+        id: "inspect-and-deform",
+        title: "Inspect and deform geometry",
         paragraphs: [
-          "A Solid is an immutable recipe: every operation returns a new Solid. Primitives are centred at the origin, and cylinders and tori stand on the Y axis.",
-          "createSolid(solid, options) tessellates, optimizes and registers the recipe once, then returns the same model for the same recipe. Call it after warmUpEngine, during setup; paint takes 0..1 tuples, and white parts can be tinted per entity.",
-        ],
-        table: {
-          headers: ["Solid API", "What it does"],
-          rows: [
-            ["Solid.sphere(radius = 0.5) / ellipsoid(radii)", "Round primitives."],
-            ["Solid.box(size, radius = 0)", "Full width, height and depth; rounding stays inside."],
-            ["Solid.capsule(start, end, radius) / cylinder(radius, height)", "Rods and posts."],
-            ["Solid.torus(radius, tube)", "Major radius to the tube centre, then the tube radius."],
-            [
-              "Solid.union(...solids) / a.union(b)",
-              "Join parts; the static form balances many parts.",
-            ],
-            ["a.blend(b, width)", "Smooth weld over width world units."],
-            ["a.subtract(b) / a.intersect(b)", "Drill holes, or keep only the overlap."],
-            ["translate(v) / rotate(q) / scale(s | v)", "Move, turn or resize the recipe."],
-            ["paint(color)", "Vertex color; paint after subtract to color the cut walls."],
-            ["shell(thickness)", "Hollow wall of that full thickness."],
-            [
-              "displace({ amplitude, frequency?, seed?, octaves? })",
-              "Seeded noise detail, 1..6 octaves (default 3).",
-            ],
-            ["toJSON()", "Serializable recipe for caching or inspection."],
-          ],
-        },
-        examples: [
-          {
-            title: "An arch with a doorway",
-            code: `import { Solid, createSolid } from "nayan-ui";
-
-// After warmUpEngine, once per app.
-export const arch = createSolid(
-  Solid.box([4, 3, 1], 0.2)
-    .translate([0, 1.5, 0])
-    .subtract(Solid.capsule([0, 0, 0], [0, 1.5, 0], 0.8))
-    .paint([0.5, 0.48, 0.42]),
-  { resolution: 48, center: false },
-);`,
-            platform: "shared",
-            language: "tsx",
-          },
-        ],
-      },
-      {
-        id: "tessellate-and-inspect",
-        title: "Tessellate, inspect and deform",
-        paragraphs: [
-          "solidGeometry(solid, { resolution, uv }) returns editable, unregistered Geometry: resolution is 8..128 cells across the longest side (default 48) and uv picks the planar projection 'xy' (default), 'xz' or 'yz'. Cost grows roughly cubically with resolution, so build during setup, never in onUpdate.",
-          "getGeometryStats reports vertices, triangles, bytes and bounds without registering anything. deformGeometry(geometry, (position, uv) => newPosition) sculpts a copy of one smooth surface and recomputes its normals.",
+          "Author procedural assets with Sculta in the modeling lab. For raw Geometry buffers, getGeometryStats reports vertices, triangles, bytes and bounds before registration.",
         ],
         examples: [
           {
-            title: "A seeded rock",
-            code: `import { Solid, createShape, deformGeometry, getGeometryStats, solidGeometry } from "nayan-ui";
+            title: "Check a mesh against its triangle budget",
+            code: `import { getGeometryStats, optimizeGeometry, type Geometry } from "nayan-ui/games";
 
-export function createRock(seed: number) {
-  const recipe = Solid.ellipsoid([1, 0.6, 0.8]).displace({ amplitude: 0.08, frequency: 3, seed });
-  const raw = solidGeometry(recipe, { resolution: 32, uv: "xz" });
-  const flat = deformGeometry(raw, ([x, y, z]) => [x, Math.max(y, -0.3), z]); // flatten the base
-  console.log(getGeometryStats(flat)); // { vertices, triangles, bytes, bounds }
-  return createShape(flat, { optimize: true });
+export function prepareMesh(geometry: Geometry) {
+  const optimized = optimizeGeometry(geometry, { ratio: 0.5, error: 0.01 });
+  return { geometry: optimized, stats: getGeometryStats(optimized) };
 }`,
             platform: "shared",
             language: "tsx",
@@ -491,7 +439,7 @@ export function reward() {
         title: "Automatic asset caching",
         paragraphs: [
           "You don't need an app cache: each file downloads and decodes once per session, equal geometry shares one registration, and prepared meshes are saved for later launches. Records never expire and aren't evicted; full or denied storage falls back to memory, and corrupt records rebuild.",
-          "Disposing a world keeps loaded handles valid. Change the URL (for example ?v=2) when a file's contents change.",
+          "Disposing a world keeps loaded handles valid. Change the URL (for example ?v=2) when a file's contents change. Build Sculta models during asset loading and reuse their handles across worlds. Use ProceduralCache when you want to restore generated geometry on later launches.",
         ],
         table: {
           headers: ["Storage", "Behavior"],
@@ -507,12 +455,18 @@ export function reward() {
         },
         examples: [
           {
-            title: "Just call the normal APIs",
-            code: `import { block, createShape, loadModel, type World } from "nayan-ui";
+            title: "Prepare imported and generated assets together",
+            code: `import { loadModel, type World } from "nayan-ui/games";
+import { createModel } from "nayan-ui/modeling";
 
-export async function setupLevel(world: World, heroUrl: string) {
-  const hero = await loadModel(heroUrl, { fit: 2 }); // decoded once, saved for next launch
-  const crate = createShape(block(1, 1, 1)); // equal geometry reuses one mesh id
+export function prepareLevel(heroUrl: string) {
+  return Promise.all([
+    loadModel(heroUrl, { fit: 2 }),
+    createModel("crate = box(1, 1, 1)", { part: "crate" }),
+  ]);
+}
+
+export function setupLevel(world: World, [hero, crate]: Awaited<ReturnType<typeof prepareLevel>>) {
   world.spawn({ mesh: hero, position: [0, 0, 0] });
   world.spawn({ mesh: crate, position: [2, 0.5, 0], color: "#C8763A" });
 }`,
@@ -585,20 +539,20 @@ export function ClearAssetsButton() {
         ],
         examples: [
           {
-            title: "Five cached tree models",
-            code: `import { ProceduralCache, Solid, createSolid } from "nayan-ui";
+            title: "Cache a Sculta model",
+            code: `import { ProceduralCache, type Model } from "nayan-ui/games";
+import { createModel } from "nayan-ui/modeling";
 
-const cache = new ProceduralCache("forest:3"); // bump when this game's recipes change
+const cache = new ProceduralCache("workshop:1");
+const key = "workshop/plate";
 
-// After warmUpEngine. Later launches restore the saved vertices without tessellating.
-export const trees = () =>
-  cache.get("forest/trees:5", () =>
-    [0, 1, 2, 3, 4].map((i) => {
-      const trunk = Solid.cylinder(0.15, 2 + i * 0.3).translate([0, 1 + i * 0.15, 0]).paint([0.4, 0.26, 0.13]);
-      const crown = Solid.sphere(0.8 + i * 0.1).translate([0, 2.4 + i * 0.3, 0]).paint([0.3, 0.55, 0.25]);
-      return createSolid(trunk.blend(crown, 0.1), { resolution: 32, center: false });
-    }),
-  );`,
+export async function preparePlate() {
+  const saved = cache.peek<Model>(key);
+  if (saved) return saved;
+
+  const plate = await createModel("plate = box(4, 2, 0.35) | cut(cyl(0.4, 1))", { part: "plate" });
+  return cache.get(key, () => plate);
+}`,
             platform: "shared",
             language: "tsx",
           },
