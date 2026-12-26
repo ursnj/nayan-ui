@@ -30,8 +30,10 @@ const sharedSource = `"use client";
 
 import { useEffect, useRef, useState } from 'react';
 import { NView } from 'nayan-ui/components';
-import { GameView, Path, quat, useWorld, type Camera, type Entity, type Model, type World } from 'nayan-ui/games';
+import { GameView, quat, useWorld, type Camera, type Entity, type Model, type World } from 'nayan-ui/games';
 import { createModel } from 'nayan-ui/modeling';
+
+${readLogoSource("Outline.ts")}
 
 ${readLogoSource("scultaAssets.ts")}
 

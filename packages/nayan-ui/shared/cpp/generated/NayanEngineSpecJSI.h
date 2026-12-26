@@ -105,10 +105,7 @@ protected:
     methodMap_["meshAlias"] = MethodMetadata {.argCount = 1, .invoker = __meshAlias};
     methodMap_["meshCreate"] = MethodMetadata {.argCount = 2, .invoker = __meshCreate};
     methodMap_["renderModel"] = MethodMetadata {.argCount = 3, .invoker = __renderModel};
-    methodMap_["pathExtrude"] = MethodMetadata {.argCount = 4, .invoker = __pathExtrude};
-    methodMap_["geometrySmoothNormals"] = MethodMetadata {.argCount = 2, .invoker = __geometrySmoothNormals};
     methodMap_["geometryOptimize"] = MethodMetadata {.argCount = 5, .invoker = __geometryOptimize};
-    methodMap_["geometryPlace"] = MethodMetadata {.argCount = 8, .invoker = __geometryPlace};
     methodMap_["textureLoad"] = MethodMetadata {.argCount = 1, .invoker = __textureLoad};
     methodMap_["textureLoadAsync"] = MethodMetadata {.argCount = 1, .invoker = __textureLoadAsync};
     methodMap_["textureLoadSizedAsync"] = MethodMetadata {.argCount = 4, .invoker = __textureLoadSizedAsync};
@@ -174,7 +171,6 @@ protected:
     methodMap_["worldgenPick"] = MethodMetadata {.argCount = 2, .invoker = __worldgenPick};
     methodMap_["worldgenTerrain"] = MethodMetadata {.argCount = 2, .invoker = __worldgenTerrain};
     methodMap_["worldgenMesh"] = MethodMetadata {.argCount = 1, .invoker = __worldgenMesh};
-    methodMap_["worldgenPaint"] = MethodMetadata {.argCount = 2, .invoker = __worldgenPaint};
     methodMap_["worldgenGround"] = MethodMetadata {.argCount = 3, .invoker = __worldgenGround};
     methodMap_["worldgenSurface"] = MethodMetadata {.argCount = 3, .invoker = __worldgenSurface};
     methodMap_["worldgenPlatform"] = MethodMetadata {.argCount = 3, .invoker = __worldgenPlatform};
@@ -945,26 +941,6 @@ private:
       count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asNumber());
   }
 
-  static jsi::Value __pathExtrude(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
-    static_assert(
-      bridging::getParameterCount(&T::pathExtrude) == 5,
-      "Expected pathExtrude(...) to have 5 parameters");
-    return bridging::callFromJs<jsi::Object>(rt, &T::pathExtrude,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
-      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asObject(rt),
-      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asObject(rt).asArray(rt),
-      count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asNumber(),
-      count <= 3 ? throw jsi::JSError(rt, "Expected argument in position 3 to be passed") : args[3].asBool());
-  }
-
-  static jsi::Value __geometrySmoothNormals(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
-    static_assert(
-      bridging::getParameterCount(&T::geometrySmoothNormals) == 3,
-      "Expected geometrySmoothNormals(...) to have 3 parameters");
-    bridging::callFromJs<void>(rt, &T::geometrySmoothNormals,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
-      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asObject(rt),
-      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asObject(rt));return jsi::Value::undefined();
-  }
-
   static jsi::Value __geometryOptimize(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
     static_assert(
       bridging::getParameterCount(&T::geometryOptimize) == 6,
@@ -975,21 +951,6 @@ private:
       count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asNumber(),
       count <= 3 ? throw jsi::JSError(rt, "Expected argument in position 3 to be passed") : args[3].asNumber(),
       count <= 4 ? throw jsi::JSError(rt, "Expected argument in position 4 to be passed") : args[4].asBool());
-  }
-
-  static jsi::Value __geometryPlace(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
-    static_assert(
-      bridging::getParameterCount(&T::geometryPlace) == 9,
-      "Expected geometryPlace(...) to have 9 parameters");
-    bridging::callFromJs<void>(rt, &T::geometryPlace,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
-      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asObject(rt),
-      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asObject(rt),
-      count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asObject(rt).asArray(rt),
-      count <= 3 ? throw jsi::JSError(rt, "Expected argument in position 3 to be passed") : args[3].asNumber(),
-      count <= 4 ? throw jsi::JSError(rt, "Expected argument in position 4 to be passed") : args[4].asObject(rt),
-      count <= 5 ? throw jsi::JSError(rt, "Expected argument in position 5 to be passed") : args[5].asNumber(),
-      count <= 6 ? throw jsi::JSError(rt, "Expected argument in position 6 to be passed") : args[6].asObject(rt),
-      count <= 7 ? throw jsi::JSError(rt, "Expected argument in position 7 to be passed") : args[7].asNumber());return jsi::Value::undefined();
   }
 
   static jsi::Value __textureLoad(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
@@ -1560,15 +1521,6 @@ private:
       "Expected worldgenMesh(...) to have 2 parameters");
     return bridging::callFromJs<jsi::Object>(rt, &T::worldgenMesh,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
       count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
-  }
-
-  static jsi::Value __worldgenPaint(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
-    static_assert(
-      bridging::getParameterCount(&T::worldgenPaint) == 3,
-      "Expected worldgenPaint(...) to have 3 parameters");
-    return bridging::callFromJs<bool>(rt, &T::worldgenPaint,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
-      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asObject(rt),
-      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asString(rt));
   }
 
   static jsi::Value __worldgenGround(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {

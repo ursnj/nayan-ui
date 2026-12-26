@@ -68,7 +68,6 @@ disabled! {
     engine_worldgen_pick(u32, u32) -> i32 => 0;
     engine_worldgen_terrain(u32, u32) -> *mut EngineGeometry => unavailable();
     engine_worldgen_mesh(*const u8, usize) -> *mut EngineGeometry => unavailable();
-    engine_worldgen_paint(*mut f32, usize, *const u8, usize) -> i32 => 0;
     engine_worldgen_ground(u32, f64, f64) -> f64 => f64::NAN;
     engine_worldgen_surface(u32, f64, f64) -> i32 => 0;
     engine_worldgen_platform(u32, f64, f64) -> i32 => -1;
@@ -111,10 +110,6 @@ disabled! {
     engine_model_texture(u32) -> i32 => -1;
     engine_mesh_alias(u32) -> i32 => disabled_asset();
     engine_mesh_create(*const f32, usize, *const u32, usize) -> i32 => disabled_asset();
-    engine_path_extrude(*const f32, *const u32, usize, f32, i32) -> usize => 0;
-    engine_path_extrude_copy(*mut f32, usize) -> usize => 0;
-    engine_geometry_smooth_normals(*mut f32, usize, *const u32, usize) => ();
-    engine_geometry_place(*const f32, usize, *const u32, usize, *const f32, u32, *mut f32, *mut u32) => ();
     engine_font_load(*const u8, usize, f32, *const u8, usize, f32) -> i32 => disabled_asset();
     engine_font_glyphs(u32) -> *const f32 => null();
     engine_font_glyph_floats(u32) -> u32 => 0;

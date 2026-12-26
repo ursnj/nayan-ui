@@ -1,7 +1,7 @@
 import type { NativeGeometry } from '../../native/EngineBridge';
 import NativeEngine from '../../native/NativeNayanEngine';
 import type { Vec3 } from '../types';
-import { type Geometry, smoothNormals } from './shape';
+import type { Geometry } from './shape';
 
 function unpack(buffers: NativeGeometry): Geometry {
   if (!(buffers.vertices instanceof ArrayBuffer) || !(buffers.indices instanceof ArrayBuffer))
@@ -82,15 +82,4 @@ export function getGeometryStats(geometry: Geometry): GeometryStats {
     bytes: v.byteLength + geometry.indices.byteLength,
     bounds: v.length ? { min, max, size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] } : null
   };
-}
-
-/** Copies/sculpts one smooth surface and updates its normals. Deform hard-edged parts separately. */
-export function deformGeometry(geometry: Geometry, deform: (position: Vec3, uv: readonly [number, number]) => Vec3): Geometry {
-  const vertices = geometry.vertices.slice();
-  for (let i = 0; i < vertices.length; i += 11) {
-    const point = deform([vertices[i]!, vertices[i + 1]!, vertices[i + 2]!], [vertices[i + 9]!, vertices[i + 10]!]);
-    if (point.some((v) => !Number.isFinite(v))) throw new Error('deformGeometry: position must be finite');
-    vertices.set(point, i);
-  }
-  return smoothNormals({ vertices, indices: geometry.indices.slice() });
 }

@@ -226,11 +226,8 @@ mod tests {
     }
     #[test]
     fn malformed_saved_geometry_is_rejected() {
-        assert!(unpack(&[]).is_none());
-        let bytes = pack(&Geometry {
-            vertices: vec![0.0; 33],
-            indices: vec![0, 1, 9],
-        });
-        assert!(unpack(&bytes).is_none());
+        assert!(unpack_geometry(&[]).is_none());
+        let bytes = pack_geometry(&[0.0; 33], &[0, 1, 9]);
+        assert!(unpack_geometry(&bytes).is_none());
     }
 }

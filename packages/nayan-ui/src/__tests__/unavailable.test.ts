@@ -15,12 +15,11 @@ test('required world and asset APIs explain a missing native installation', asyn
   const { createStorage } = await import('../storage/index');
   expect(() => createStorage()).toThrow('rebuild the native app');
   const { World } = await import('../games/world/World');
-  const { createShape, shapeGeometry } = await import('../games/assets/shape');
+  const { createShape } = await import('../games/assets/shape');
   const { loadModel } = await import('../games/assets/model');
   const { loadTexture } = await import('../games/assets/texture');
   const { loadFont } = await import('../games/assets/font');
   expect(() => new World(1)).toThrow();
-  expect(() => shapeGeometry('cube')).toThrow();
   expect(() => createShape({ vertices: new Float32Array(), indices: new Uint32Array() })).toThrow();
   await expect(loadModel('missing.glb')).rejects.toThrow('engine');
   await expect(loadTexture('missing.png')).rejects.toThrow('engine');

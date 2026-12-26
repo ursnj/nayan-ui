@@ -121,14 +121,14 @@ export const engineNavigation = [
   },
   {
     slug: "procedural-geometry",
-    title: "Paths, extrusion, lathe and tube geometry",
-    description: "Build and edit raw geometry for runtime surfaces, paths and combined meshes.",
+    title: "Procedural models and mesh registration",
+    description: "Author models with recipes and register runtime mesh geometry.",
     link: "/game-engine/procedural-geometry",
   },
   {
     slug: "surfaces-lofts",
-    title: "Parametric surfaces, lofts and deformation",
-    description: "Build curved surfaces, lofts, terrain and deformed geometry.",
+    title: "Modeling profiles and surfaces",
+    description: "Author model profiles with modeling recipes and generate field-driven surfaces.",
     link: "/game-engine/surfaces-lofts",
   },
   {

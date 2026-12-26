@@ -1,4 +1,5 @@
-import { Path, quat, type Entity, type World } from "nayan-ui/games";
+import { quat, type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, ring, type LogoPart, type Piece } from "../scultaAssets";
 
 function arc(start: number, end: number, outer = 1.15, inner = 0.72) {
@@ -12,7 +13,7 @@ function arc(start: number, end: number, outer = 1.15, inner = 0.72) {
       points.push([Math.cos(angle) * radius, Math.sin(angle) * radius]);
     }
   }
-  return new Path().addPolygon(points);
+  return new Outline().addPolygon(points);
 }
 
 export function logoParts(): LogoPart[] {

@@ -222,11 +222,19 @@ test('API lookups preserve type-only re-exports and long signatures', async () =
     }
     const webAlias = await client.callTool({ name: apiTool, arguments: { names: ['World'], importPath: 'nayan-ui/web', platform: 'ios' } });
     expect(webAlias.structuredContent).toMatchObject({ entries: [], unavailable: ['World'] });
-    const legacy = await client.callTool({
-      name: apiTool,
-      arguments: { names: ['Solid', 'createSolid', 'solidGeometry'], importPath: 'nayan-ui/games', platform: 'web' }
-    });
-    expect(legacy.structuredContent).toMatchObject({ entries: [], unavailable: ['Solid', 'createSolid', 'solidGeometry'] });
+    for (const removed of [
+      ['Solid', 'createSolid', 'solidGeometry'],
+      ['Path', 'extrude', 'lathe'],
+      ['tube', 'loft', 'merge'],
+      ['shapeGeometry', 'parametricSurface', 'deformGeometry']
+    ]) {
+      const legacy = await client.callTool({
+        name: apiTool,
+        arguments: { names: removed, importPath: 'nayan-ui/games', platform: 'web' }
+      });
+      expect(legacy.structuredContent).toMatchObject({ entries: [], unavailable: removed });
+    }
+
     const modeling = await client.callTool({
       name: apiTool,
       arguments: { names: ['createModel'], importPath: 'nayan-ui/modeling', platform: 'web' }

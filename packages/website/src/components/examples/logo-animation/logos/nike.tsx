@@ -1,10 +1,11 @@
-import { Path, type Entity, type World } from "nayan-ui/games";
+import { type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
 export function logoParts(): LogoPart[] {
   return [
     piece(
-      Path.fromSVG(
+      Outline.fromSVG(
         "M-1.35 -.15 C-1.65 .7 -1.08 .72 -.54 .48 L1.5 -.55 L-.58 .06 C-1 .2 -1.25 .15 -1.35 -.15 Z",
       ),
       "#FFFFFF",

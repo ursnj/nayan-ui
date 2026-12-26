@@ -36,23 +36,7 @@ test('camera bridge rejects invalid matrix buffers before replacing the view', (
   }
 });
 
-test('geometry boundary checks reject invalid contours and outputs without corrupting later operations', () => {
-  for (const counts of [[-1], [0.5], [NaN], [2]])
-    expect(() => engine.pathExtrude(new Float32Array(2).buffer, counts, 0.1, true)).toThrow('contour counts');
-  const vertices = engine.renderMeshVertices(0),
-    indices = engine.renderMeshIndices(0);
-  const placement = [1, 2, 3, 0, 0, 0, 1, 2, 3, 4, 1, 1, 1];
-  for (const [p, vo, io] of [
-    [placement.slice(1), 0, 0],
-    [placement, -1, 0],
-    [placement, 0, -1],
-    [placement, 1, 0],
-    [placement, 0, 1]
-  ] as const) {
-    expect(() =>
-      engine.geometryPlace(vertices, indices, [...p], 0, new ArrayBuffer(vertices.byteLength), vo, new ArrayBuffer(indices.byteLength), io)
-    ).toThrow('output bounds');
-  }
+test('geometry optimization rejects malformed buffers without corrupting later operations', () => {
   expect(() => engine.geometryOptimize(new Float32Array([NaN]).buffer, new Uint32Array([0, 0, 0]).buffer, 1, 0.01, true)).toThrow();
   expect(engine.modelSize(4095)).toEqual([0, 0, 0]);
   expect(engine.textureSize(0xffffffff)).toEqual([0, 0]);

@@ -1,4 +1,5 @@
-import { Path, quat, type Entity, type World } from "nayan-ui/games";
+import { quat, type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
 function circle(cx: number, cy: number, radiusX: number, radiusY = radiusX): [number, number][] {
@@ -9,7 +10,7 @@ function circle(cx: number, cy: number, radiusX: number, radiusY = radiusX): [nu
 }
 
 // Round the ends to meet the disc without protruding beyond its silhouette.
-function crossBand(angle: number): Path {
+function crossBand(angle: number): Outline {
   const radius = 1.16;
   const halfAngle = Math.asin(0.14 / radius);
   const points: [number, number][] = [];
@@ -19,12 +20,12 @@ function crossBand(angle: number): Path {
       points.push([Math.cos(t) * radius, Math.sin(t) * radius]);
     }
   }
-  return new Path().addPolygon(points);
+  return new Outline().addPolygon(points);
 }
 
 export function logoParts(): LogoPart[] {
   return [
-    piece(new Path().addPolygon(circle(0, 0, 1.2)), "#107C10"),
+    piece(new Outline().addPolygon(circle(0, 0, 1.2)), "#107C10"),
     piece(crossBand(Math.PI / 4), "#FFFFFF", 0.16),
     piece(crossBand(-Math.PI / 4), "#FFFFFF", 0.18),
   ];

@@ -6,63 +6,6 @@ import { type Shape, SHAPE_MESH } from '../types';
 // Built-in shapes are unit-sized, centered at the origin and white (the instance color tints them).
 export const VERTEX_FLOATS = 11;
 
-type V3 = readonly [number, number, number];
-
-export class Builder {
-  vertices: number[] = [];
-  indices: number[] = [];
-
-  /** Adds a vertex, returns its index. */
-  vertex(p: V3, n: V3, u: number, v: number) {
-    this.vertices.push(p[0], p[1], p[2], n[0], n[1], n[2], 1, 1, 1, u, v);
-    return this.vertices.length / VERTEX_FLOATS - 1;
-  }
-
-  /** Two triangles, counter-clockwise a b c d as seen from the front. */
-  quad(a: number, b: number, c: number, d: number) {
-    this.indices.push(a, b, c, a, c, d);
-  }
-
-  /**
-   * A (rows + 1) x (cols + 1) vertex grid; `at(u, v)` gives position and normal. u runs along a row and
-   * v down the rows; the grid faces the side from which u goes right and v goes down.
-   */
-  grid(rows: number, cols: number, at: (u: number, v: number) => [V3, V3]) {
-    const first = this.vertices.length / VERTEX_FLOATS;
-    for (let i = 0; i <= rows; i++) {
-      for (let j = 0; j <= cols; j++) {
-        const [p, n] = at(j / cols, i / rows);
-        this.vertex(p, n, j / cols, i / rows);
-      }
-    }
-    for (let i = 0; i < rows; i++) {
-      for (let j = 0; j < cols; j++) {
-        const a = first + i * (cols + 1) + j;
-        const b = a + cols + 1;
-        this.indices.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-    }
-  }
-
-  /** A flat disc at height y facing up (+1) or down (-1). */
-  disc(y: number, radius: number, facing: 1 | -1, segments: number) {
-    const center = this.vertex([0, y, 0], [0, facing, 0], 0.5, 0.5);
-    const first = center + 1;
-    for (let j = 0; j <= segments; j++) {
-      const t = (j / segments) * TAU;
-      const x = Math.cos(t);
-      const z = Math.sin(t);
-      this.vertex([x * radius, y, z * radius], [0, facing, 0], 0.5 + x / 2, 0.5 + z / 2);
-    }
-    for (let j = 0; j < segments; j++) {
-      if (facing === 1) this.indices.push(center, first + j + 1, first + j);
-      else this.indices.push(center, first + j, first + j + 1);
-    }
-  }
-}
-
-const TAU = Math.PI * 2;
-
 /** Render-ready geometry: VERTEX_FLOATS floats per vertex, u32 triangle indices. */
 export type MeshGeometry = { vertices: Float32Array; indices: Uint32Array };
 
@@ -144,7 +87,7 @@ export function meshInfo(mesh: number): MeshInfo | undefined {
   const native = NativeEngine;
   if (!native) return undefined;
   let vertices = new Float32Array(native.renderMeshVertices(mesh));
-  // Generate the built-in shapes on first use, so shapeGeometry works before warmUpEngine() on mobile.
+  // Generate built-in meshes if geometry is queried before warm-up on mobile.
   if (!vertices.length && !builtInsUploaded && typeof native.generateBuiltinMeshes === 'function') {
     try {
       uploadBuiltInMeshes();

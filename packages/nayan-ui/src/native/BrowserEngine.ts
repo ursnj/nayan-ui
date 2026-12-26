@@ -508,39 +508,9 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [v, i] = data(vertices, indices);
       return fn('mesh_create', v!, bytes(vertices).length / 44, i!, bytes(indices).length / 4);
     },
-    pathExtrude(points, counts, depth, evenOdd) {
-      if (counts.some((c) => !Number.isInteger(c) || c < 0) || counts.reduce((a, b) => a + b, 0) * 8 > bytes(points).length)
-        throw new Error('pathExtrude: invalid contour counts');
-      const [p, c] = inputs([bytes(points), new Uint8Array(new Uint32Array(counts).buffer)]);
-      const count = fn('path_extrude', p!, c!, counts.length, depth, +evenOdd);
-      const out = zeroed(0, count * 4);
-      fn('path_extrude_copy', out, count);
-      return copy(out, count * 4);
-    },
-    geometrySmoothNormals(vertices, indices) {
-      const [v, i] = data(vertices, indices);
-      fn('geometry_smooth_normals', v!, bytes(vertices).length / 44, i!, bytes(indices).length / 4);
-      bytes(vertices).set(u8().subarray(v!, v! + vertices.byteLength));
-    },
     geometryOptimize(vertices, indices, ratio, error, lock) {
       const [v, i] = data(vertices, indices);
       return geometry(fn('geometry_optimize', v!, bytes(vertices).length / 4, i!, bytes(indices).length / 4, ratio, error, +lock));
-    },
-    geometryPlace(vertices, indices, placement, first, outVertices, vertexOffset, outIndices, indexOffset) {
-      const vbytes = bytes(vertices),
-        ibytes = bytes(indices);
-      if (
-        placement.length < 13 ||
-        vertexOffset < 0 ||
-        indexOffset < 0 ||
-        vertexOffset * 4 + vbytes.length > bytes(outVertices).length ||
-        indexOffset * 4 + ibytes.length > bytes(outIndices).length
-      )
-        throw new Error('geometryPlace: invalid output bounds');
-      const [v, i, p, ov, oi] = inputs([vbytes, ibytes, new Uint8Array(new Float32Array(placement).buffer), bytes(outVertices), bytes(outIndices)]);
-      fn('geometry_place', v!, vbytes.length / 44, i!, ibytes.length / 4, p!, first, ov! + vertexOffset * 4, oi! + indexOffset * 4);
-      bytes(outVertices).set(u8().subarray(ov!, ov! + outVertices.byteLength));
-      bytes(outIndices).set(u8().subarray(oi!, oi! + outIndices.byteLength));
     },
     textureLoad(value) {
       const [p] = data(value);
@@ -782,13 +752,6 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
     worldgenMesh(recipe) {
       const [r, rl] = text(0, recipe);
       return geometry(fn('worldgen_mesh', r, rl));
-    },
-    worldgenPaint(vertices, recipe) {
-      const [v] = data(vertices);
-      const [r, rl] = text(1, recipe);
-      const ok = fn('worldgen_paint', v!, bytes(vertices).length / 44, r, rl) !== 0;
-      if (ok) bytes(vertices).set(u8().subarray(v!, v! + vertices.byteLength));
-      return ok;
     },
     worldgenGround: (world, x, z) => fn('worldgen_ground', world, x, z),
     worldgenSurface: (world, x, z) => fn('worldgen_surface', world, x, z),

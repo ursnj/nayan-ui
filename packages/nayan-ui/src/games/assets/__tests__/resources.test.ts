@@ -1,6 +1,7 @@
 import { afterAll, expect, mock, spyOn, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { createTestCore } from '../../../native/__tests__/core';
+import { SHAPE_MESH } from '../../types';
 import type { Geometry } from '../shape';
 
 const native = await createTestCore();
@@ -28,10 +29,8 @@ const { loadTexture, texturedMesh, textureImage } = await import('../texture');
 const { loadFont, measureText } = await import('../font');
 const { meshInfo } = await import('../../render/meshes');
 const { World } = await import('../../world/World');
-const { Path, shapeGeometry, createShape, extrude, lathe, merge, recolor } = await import('../shape');
+const { createShape } = await import('../shape');
 const { optimizeGeometry, createGeometryLods, getGeometryStats } = await import('../geometry');
-const { loft, block, ellipsoid } = await import('../loft');
-const { parametricSurface } = await import('../surface');
 function valid(geometry: Geometry) {
   const count = geometry.vertices.length / 11;
   expect(count).toBeGreaterThan(0);
@@ -224,80 +223,8 @@ test('failed source and decoder requests reject with context and can recover at 
   expect((await loadModel('bad.glb')).jointCount).toBeGreaterThan(0);
 });
 
-test('built-in geometry is copied before painting, and transformed parts keep their exact bounds', () => {
-  const original = shapeGeometry('cube');
-  const red = shapeGeometry('cube', { color: [1, 0, 0] });
-  expect(shapeGeometry('cube').vertices).toEqual(original.vertices);
-  expect(red.vertices[7]).toBe(0);
-  const combined = merge([
-    {
-      geometry: red,
-      scale: [-2, 3, 4],
-      position: [5, 0, 0],
-      color: [0.5, 1, 1]
-    }
-  ]);
-  valid(combined);
-  expect(getGeometryStats(combined).bounds!.size).toEqual([2, 3, 4]);
-  expect(getGeometryStats(combined).bounds!.min[0]).toBe(4);
-  recolor(combined, ({ u, v }) => [u, v, 0.5]);
-  expect(combined.vertices[8]).toBe(0.5);
-  const model = createShape(combined, { center: false, optimize: true });
-  // Uncentered meshes need a collider around their origin, including the translated vertices.
-  expect(model.size).toEqual([12, 3, 4]);
-  expect(createShape(combined).size).toEqual([2, 3, 4]);
-});
-
-test.each([0, 0.2])('extrusion handles holes and depth %s through the native tessellator', (depth) => {
-  const shape = new Path().addRect(0, 0, 2, 3).addRect(0.5, 0.5, 1, 1);
-  const geometry = extrude(shape, {
-    depth,
-    fillRule: 'evenodd',
-    color: [0.2, 0.3, 0.4]
-  });
-  valid(geometry);
-  const size = getGeometryStats(geometry).bounds!.size;
-  expect(size[0]).toBeCloseTo(2);
-  expect(size[1]).toBeCloseTo(3);
-  expect(size[2]).toBeCloseTo(depth);
-  expect(() => extrude(new Path())).toThrow('no area');
-});
-
-test('partial lathes tessellate both monotonic and indented cut faces with authored colors', () => {
-  for (const profile of [
-    [
-      [0.2, 1],
-      [0.5, 0],
-      [0.2, -1]
-    ],
-    [
-      [0.2, 1],
-      [0.4, 0],
-      [0.3, 0.5],
-      [0.2, -1]
-    ]
-  ] as const) {
-    const geometry = lathe(profile, {
-      segments: 8,
-      sweep: Math.PI,
-      capRings: 2,
-      color: ({ u, v }) => [u, v, 0.2],
-      capColor: (radius, angle) => [radius, Math.abs(Math.sin(angle)), 0.3],
-      cutColor: (radius, height) => [radius, Math.abs(height), 0.4],
-      cutSteps: 3
-    });
-    valid(geometry);
-    expect(getGeometryStats(geometry).bounds!.size[1]).toBeCloseTo(2);
-  }
-  valid(
-    lathe(new Path().moveTo(0.1, -1).lineTo(0.4, 0).lineTo(0.1, 1), {
-      color: [1, 0, 0]
-    })
-  );
-});
-
 test('optimization and LODs preserve inputs, accept subarrays and respect independent level requests', () => {
-  const geometry = shapeGeometry('sphere');
+  const geometry = meshInfo(SHAPE_MESH.sphere)!.geometry;
   const original = geometry.vertices.slice();
   const vertices = new Float32Array(geometry.vertices.length + 4);
   vertices.set(geometry.vertices, 2);
@@ -317,45 +244,4 @@ test('optimization and LODs preserve inputs, accept subarrays and respect indepe
       indices: new Uint32Array()
     }).bounds
   ).toBeNull();
-});
-
-test('loft direction, authored colors and block dimensions survive native normal processing', () => {
-  const sections = [
-    { z: -1, bottom: -1, top: 1, width: 1 },
-    { z: 1, bottom: -0.5, top: 0.5, width: 0.5 }
-  ];
-  const forward = loft(sections),
-    reversed = loft([...sections].reverse());
-  expect(reversed).toEqual(forward);
-  const color = loft(sections, { color: [0.2, 0.4, 0.6] });
-  expect(color.vertices[6]).toBeCloseTo(0.2);
-  expect(color.vertices[8]).toBeCloseTo(0.6);
-  const painted = loft(sections, {
-    color: (position, normal) => [Math.abs(position[0]), Math.abs(normal[1]), 0.3]
-  });
-  valid(painted);
-  expect(painted.vertices[8]).toBeCloseTo(0.3);
-  expect(getGeometryStats(block(2, 3, 4)).bounds!.size).toEqual([2, 3, 4]);
-  expect(() => ellipsoid([0, 1, 1])).toThrow('positive');
-  expect(() => loft([sections[0]!, sections[0]!])).toThrow('ordered');
-  for (const options of [{ around: 5 }, { around: 513 }, { around: 6.5 }, { smoothness: 0 }, { smoothness: 65 }])
-    expect(() => loft(sections, options)).toThrow('around/smoothness');
-});
-
-test('parametric surfaces apply static and sampled colors and reject allocation overflow', () => {
-  const plane = parametricSurface((u, v) => [u, v, 0], {
-    uSegments: 2,
-    vSegments: 2,
-    color: [0.2, 0.3, 0.4]
-  });
-  valid(plane);
-  expect(plane.vertices[6]).toBeCloseTo(0.2);
-  const colored = parametricSurface((u, v) => [u, v, 0], {
-    uSegments: 2,
-    vSegments: 2,
-    color: ({ u, v }) => [u, v, 0.5]
-  });
-  expect(colored.vertices.slice(-5, -2)).toEqual(new Float32Array([1, 1, 0.5]));
-  for (const options of [{ uSegments: 0 }, { vSegments: 1.5 }, { uSegments: 1025 }, { uSegments: 1024, vSegments: 1024 }])
-    expect(() => parametricSurface(() => [0, 0, 0], options)).toThrow('segments');
 });

@@ -7,9 +7,7 @@ use crate::assets::model::{self, LoadOptions};
 #[cfg(any(feature = "image-codecs", feature = "drawing"))]
 use crate::assets::texture;
 #[cfg(feature = "games")]
-use crate::assets::{font, geometry, shape};
-#[cfg(feature = "games")]
-use std::sync::Mutex;
+use crate::assets::{font, shape};
 
 #[cfg(feature = "image-codecs")]
 unsafe fn bytes<'a>(data: *const u8, len: usize) -> Option<&'a [u8]> {
@@ -152,110 +150,6 @@ pub unsafe extern "C" fn engine_mesh_create(vertices: *const f32, vertex_count: 
         )
     };
     shape::create(v, i).map_or(-1, i32::from)
-}
-
-/// The vertices of the last `engine_path_extrude`, until the next one.
-#[cfg(feature = "games")]
-static EXTRUDED: Mutex<Vec<f32>> = Mutex::new(Vec::new());
-
-/// Fills and extrudes 2D contours: `points` holds [x, y] pairs, `counts[k]` points per contour.
-/// Returns the number of floats made (11 per vertex, unindexed triangles; 0 = nothing to fill),
-/// which `engine_path_extrude_copy` then copies out.
-#[cfg(feature = "games")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_path_extrude(points: *const f32, counts: *const u32, contour_count: usize, depth: f32, even_odd: i32) -> usize {
-    if points.is_null() || counts.is_null() {
-        return 0;
-    }
-    // SAFETY: caller passes `contour_count` counts and as many points as they add up to.
-    let counts = unsafe { std::slice::from_raw_parts(counts, contour_count) };
-    let total: usize = counts.iter().map(|&c| c as usize).sum();
-    let flat = unsafe { std::slice::from_raw_parts(points, total * 2) };
-    let mut contours = Vec::with_capacity(counts.len());
-    let mut at = 0;
-    for &c in counts {
-        let c = c as usize;
-        contours.push(flat[at * 2..(at + c) * 2].as_chunks::<2>().0.to_vec());
-        at += c;
-    }
-    let made = shape::extrude(&contours, depth, even_odd != 0).unwrap_or_default();
-    let len = made.len();
-    if let Ok(mut out) = EXTRUDED.lock() {
-        *out = made;
-    }
-    len
-}
-
-/// Copies up to `cap` floats of the last extrusion into `out`. Returns how many were copied.
-#[cfg(feature = "games")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_path_extrude_copy(out: *mut f32, cap: usize) -> usize {
-    let Ok(made) = EXTRUDED.lock() else { return 0 };
-    let n = made.len().min(cap);
-    if !out.is_null() && n > 0 {
-        // SAFETY: caller passes room for `cap` floats.
-        unsafe { std::ptr::copy_nonoverlapping(made.as_ptr(), out, n) };
-    }
-    n
-}
-
-/// Recomputes normals in place (11 floats per vertex), averaged across vertices at the same place.
-#[cfg(feature = "games")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_geometry_smooth_normals(vertices: *mut f32, vertex_count: usize, indices: *const u32, index_count: usize) {
-    if vertices.is_null() || (indices.is_null() && index_count > 0) {
-        return;
-    }
-    // SAFETY: caller passes vertex_count * 11 floats and index_count indices, not overlapping.
-    let v = unsafe { std::slice::from_raw_parts_mut(vertices, vertex_count * geometry::VERTEX_FLOATS) };
-    let i = if index_count == 0 {
-        &[][..]
-    } else {
-        unsafe { std::slice::from_raw_parts(indices, index_count) }
-    };
-    geometry::smooth_normals(v, i);
-}
-
-/// Bakes a part into merged buffers. `placement` = [position xyz, rotation quat xyzw, scale xyz,
-/// color rgb] (13 floats). Writes vertex_count vertices to `out_vertices` and index_count indices
-/// (offset by `first`) to `out_indices`.
-#[cfg(feature = "games")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_geometry_place(
-    vertices: *const f32,
-    vertex_count: usize,
-    indices: *const u32,
-    index_count: usize,
-    placement: *const f32,
-    first: u32,
-    out_vertices: *mut f32,
-    out_indices: *mut u32,
-) {
-    if vertices.is_null() || placement.is_null() || out_vertices.is_null() || (index_count > 0 && (indices.is_null() || out_indices.is_null())) {
-        return;
-    }
-    // SAFETY: caller passes the sizes given, outputs not overlapping inputs.
-    let p = unsafe { std::slice::from_raw_parts(placement, 13) };
-    let placement = geometry::Placement {
-        position: [p[0], p[1], p[2]],
-        rotation: [p[3], p[4], p[5], p[6]],
-        scale: [p[7], p[8], p[9]],
-        color: [p[10], p[11], p[12]],
-    };
-    let floats = vertex_count * geometry::VERTEX_FLOATS;
-    let sv = unsafe { std::slice::from_raw_parts(vertices, floats) };
-    let ov = unsafe { std::slice::from_raw_parts_mut(out_vertices, floats) };
-    let (si, oi): (&[u32], &mut [u32]) = if index_count == 0 {
-        (&[], &mut [])
-    } else {
-        unsafe {
-            (
-                std::slice::from_raw_parts(indices, index_count),
-                std::slice::from_raw_parts_mut(out_indices, index_count),
-            )
-        }
-    };
-    geometry::place_part(sv, si, &placement, first, ov, oi);
 }
 
 /// Decodes a PNG or JPEG (copied). Returns the texture id, or -1.

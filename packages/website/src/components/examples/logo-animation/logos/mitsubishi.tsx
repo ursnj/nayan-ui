@@ -1,4 +1,5 @@
-import { Path, quat, type Entity, type World } from "nayan-ui/games";
+import { quat, type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
 export function logoParts(): LogoPart[] {
@@ -11,7 +12,7 @@ export function logoParts(): LogoPart[] {
       [0.36, -0.62],
     ];
     return piece(
-      new Path().addPolygon(
+      new Outline().addPolygon(
         diamond.map(([x, y]) => [
           x * Math.cos(angle) - y * Math.sin(angle),
           x * Math.sin(angle) + y * Math.cos(angle),

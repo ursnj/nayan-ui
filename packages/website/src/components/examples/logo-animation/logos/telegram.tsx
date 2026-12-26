@@ -1,4 +1,5 @@
-import { Path, quat, type Entity, type World } from "nayan-ui/games";
+import { quat, type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
 function circle(cx: number, cy: number, radiusX: number, radiusY = radiusX): [number, number][] {
@@ -10,16 +11,16 @@ function circle(cx: number, cy: number, radiusX: number, radiusY = radiusX): [nu
 
 export function logoParts(): LogoPart[] {
   return [
-    piece(new Path().addPolygon(circle(0, 0, 1.2)), "#2AABEE"),
+    piece(new Outline().addPolygon(circle(0, 0, 1.2)), "#2AABEE"),
     piece(
-      Path.fromSVG(
+      Outline.fromSVG(
         "M-.92 -.12 L.94 -.83 Q1.03 -.87 .98 -.65 L.66 .91 Q.63 1.02 .5 .92 L.05 .59 L-.22 .84 L-.18 .29 L.66 -.48 L-.4 .16 Z",
       ).transform(0.88),
       "#FFFFFF",
       0.16,
     ),
     piece(
-      new Path()
+      new Outline()
         .addPolygon([
           [-0.4, 0.16],
           [-0.18, 0.29],

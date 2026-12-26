@@ -270,15 +270,6 @@ int32_t engine_cache_clear(void);
 int32_t engine_shape_prepare(const float *vertices, size_t floats, const uint32_t *indices, size_t count, const uint8_t *options, size_t length);
 
 int32_t engine_mesh_create(const float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count);
-// Fills 2D contours (points = [x, y] pairs, counts[k] points per contour; y up) by the non-zero or
-// even-odd rule and extrudes them depth deep (0 = front face only, facing +Z). Returns the number of
-// floats made (11 per vertex, unindexed triangles), copied out by engine_path_extrude_copy.
-size_t engine_path_extrude(const float *points, const uint32_t *counts, size_t contour_count, float depth, int32_t even_odd);
-size_t engine_path_extrude_copy(float *out, size_t cap);
-// Geometry passes, in place (11 floats per vertex). Smooth: normals from the triangles, averaged
-// across vertices at the same place. Face outward: flips triangles whose winding disagrees with
-// their normals.
-void engine_geometry_smooth_normals(float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count);
 
 // Intermediate geometry results own their memory and allocate no registered mesh IDs. Data is
 // [vertex_count, index_count, 11 floats per vertex (as u32 bits), u32 indices], valid until free.
@@ -288,10 +279,6 @@ const uint32_t *engine_geometry_data(const EngineGeometry *result);
 size_t engine_geometry_size(const EngineGeometry *result);
 const char *engine_geometry_error(const EngineGeometry *result);
 void engine_geometry_free(EngineGeometry *result);
-// Bakes a part into merged buffers: placement = position xyz, rotation quat xyzw, scale xyz, color
-// rgb (13 floats). Writes vertex_count vertices and index_count indices (plus first).
-void engine_geometry_place(const float *vertices, size_t vertex_count, const uint32_t *indices, size_t index_count, const float *placement,
-                           uint32_t first, float *out_vertices, uint32_t *out_indices);
 
 // PNG or JPEG. Returns the texture id, or -1.
 int32_t engine_texture_load(const uint8_t *data, size_t len);
@@ -465,7 +452,6 @@ size_t engine_worldgen_overview(uint32_t world, uint8_t *out, size_t capacity);
 int32_t engine_worldgen_pick(uint32_t world, uint32_t run);
 EngineGeometry *engine_worldgen_terrain(uint32_t world, uint32_t material);
 EngineGeometry *engine_worldgen_mesh(const uint8_t *recipe, size_t len);
-int32_t engine_worldgen_paint(float *vertices, size_t vertex_count, const uint8_t *recipe, size_t len);
 double engine_worldgen_ground(uint32_t world, double x, double z);
 int32_t engine_worldgen_surface(uint32_t world, double x, double z);
 int32_t engine_worldgen_platform(uint32_t world, double x, double z);

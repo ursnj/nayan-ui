@@ -138,7 +138,7 @@ const sectionAliases: Record<string, readonly string[]> = {
   'physics-collisions--move-bodies': ['rigid body impulse', 'push a dynamic body without setting its speed', 'knockback or jump'],
   'physics-collisions--raycast': ['downward ray', 'find ground beneath a character', 'probe ground height'],
   'physics-collisions--sensors-layers': ['trigger zone without pushing', 'detect overlap without a physical collision', 'sensor collider'],
-  'procedural-geometry--paths-and-extrusion': ['give a flat shape depth', 'extrude 2D geometry into a 3D solid'],
+  'procedural-geometry--geometry-and-create-shape': ['register terrain geometry', 'create a mesh from vertex and index buffers'],
   'skeletal-animation--load-a-rig': ['load a rigged glTF character', 'list skeletal animation clips', 'read animations from a model'],
   'mesh-optimization--optimize-and-lod': ['simpler mesh for faraway scenery', 'level of detail by distance', 'reduce polygon count'],
   'world-entities--parenting': ['attach an entity to a parent', 'move an entity with its parent', 'inherit transforms from another entity'],

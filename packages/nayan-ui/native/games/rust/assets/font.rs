@@ -137,9 +137,8 @@ fn signed_area(c: &[[f32; 2]]) -> f32 {
 
 /// Resolves the outline with `fill` (fonts use non-zero: overlapping and self-crossing strokes, common
 /// in variable-font instances, merge) into clean shapes, triangulates them and extrudes them into a
-/// closed mesh, front face at +Z. None if nothing could be triangulated. Also used for 2D paths
-/// (`shape::extrude`).
-pub(crate) fn extrude(contours: &[Vec<[f32; 2]>], depth: f32, fill: FillRule) -> Option<Model> {
+/// closed mesh, front face at +Z. None if nothing could be triangulated.
+fn extrude(contours: &[Vec<[f32; 2]>], depth: f32, fill: FillRule) -> Option<Model> {
     let shapes = contours.to_vec().simplify_shape(fill);
     let mut mesh = MeshBuilder::default();
     let (front, back) = (depth / 2.0, -depth / 2.0);

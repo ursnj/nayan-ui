@@ -120,28 +120,6 @@ pub unsafe extern "C" fn engine_worldgen_mesh(recipe: *const u8, len: usize) -> 
     )
 }
 
-/// Recolors `vertex_count` vertices (11 floats each) in place by a field function of their surface
-/// point (inputs u, v, x, y, z, nx, ny, nz; three outputs). Returns 0 on failure (see `engine_worldgen_error`).
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_worldgen_paint(vertices: *mut f32, vertex_count: usize, recipe: *const u8, len: usize) -> i32 {
-    let Some(recipe) = (unsafe { text(recipe, len) }) else { return 0 };
-    if vertices.is_null() || vertex_count > 50_000_000 {
-        return 0;
-    }
-    // SAFETY: the caller passes vertex_count * 11 writable floats, used only during the call.
-    let v = unsafe { std::slice::from_raw_parts_mut(vertices, vertex_count * crate::assets::geometry::VERTEX_FLOATS) };
-    let result = serde_json::from_str::<worldgen::paint::FieldFn>(recipe)
-        .map_err(|e| format!("paint recipe: {e}"))
-        .and_then(|color| worldgen::paint::paint_surface(v, 0..vertex_count, &color));
-    match result {
-        Ok(()) => 1,
-        Err(e) => {
-            worldgen::set_error(e);
-            0
-        }
-    }
-}
-
 #[unsafe(no_mangle)]
 pub extern "C" fn engine_worldgen_ground(world: u32, x: f64, z: f64) -> f64 {
     worldgen::with(world, |w| w.ground(x, z)).unwrap_or(f64::NAN)

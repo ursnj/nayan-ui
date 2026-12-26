@@ -1,9 +1,7 @@
-//! Custom shapes: geometry built in JS (lathes, tubes, merged parts) registered as a mesh, and 2D
-//! paths extruded into solids. Both draw, collide and pick like loaded models.
+//! Registers render-ready geometry for rendering, collision and picking.
 
 use crate::assets::model::{self, Model, VERTEX_FLOATS};
 use glamx::Vec3;
-use i_overlay::core::fill_rule::FillRule;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Mutex;
@@ -67,46 +65,9 @@ fn build(vertices: &[f32], indices: &[u32]) -> Result<Model, String> {
     })
 }
 
-/// Fills closed 2D contours (each a list of [x, y] points, y up) with `fill` and extrudes them
-/// `depth` deep, centred on z = 0 with the front face at +Z (0 = the front face only). Holes come
-/// from the fill rule: a contour inside another is a hole when wound the other way (non-zero) or
-/// always (even-odd). Returns vertices (`VERTEX_FLOATS` each, unindexed triangles), or None.
-pub fn extrude(contours: &[Vec<[f32; 2]>], depth: f32, even_odd: bool) -> Option<Vec<f32>> {
-    let contours: Vec<Vec<[f32; 2]>> = contours
-        .iter()
-        .filter(|c| c.len() >= 3 && c.iter().all(|p| p[0].is_finite() && p[1].is_finite()))
-        .cloned()
-        .collect();
-    let depth = if depth.is_finite() { depth.max(0.0) } else { 0.0 };
-    let fill = if even_odd { FillRule::EvenOdd } else { FillRule::NonZero };
-    crate::assets::font::extrude(&contours, depth, fill).map(|m| m.vertices)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn square(x: f32, y: f32, size: f32, clockwise: bool) -> Vec<[f32; 2]> {
-        let mut c = vec![[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
-        if clockwise {
-            c.reverse();
-        }
-        c
-    }
-
-    /// Area of the triangles facing +Z.
-    fn front_area(vertices: &[f32]) -> f32 {
-        vertices
-            .as_chunks::<{ VERTEX_FLOATS * 3 }>()
-            .0
-            .iter()
-            .filter(|t| t[5] > 0.5)
-            .map(|t| {
-                let (a, b, c) = ([t[0], t[1]], [t[11], t[12]], [t[22], t[23]]);
-                ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])).abs() / 2.0
-            })
-            .sum()
-    }
 
     #[test]
     fn creates_a_mesh_with_a_box_around_the_origin() {
@@ -140,34 +101,5 @@ mod tests {
         nan[4] = f32::NAN;
         assert!(create(&nan, &[0, 1, 2]).is_err(), "NaN");
         assert!(!crate::assets::last_error().is_empty());
-    }
-
-    #[test]
-    fn fill_rules_make_holes() {
-        let outer = square(0.0, 0.0, 4.0, false);
-        // Same winding: non-zero fills the inner square, even-odd cuts it out.
-        let inner = square(1.0, 1.0, 2.0, false);
-        let both = [outer.clone(), inner.clone()];
-        assert!((front_area(&extrude(&both, 0.0, false).unwrap()) - 16.0).abs() < 1e-3);
-        assert!((front_area(&extrude(&both, 0.0, true).unwrap()) - 12.0).abs() < 1e-3);
-        // Opposite winding is a hole under either rule.
-        let hole = [outer, square(1.0, 1.0, 2.0, true)];
-        assert!((front_area(&extrude(&hole, 0.0, false).unwrap()) - 12.0).abs() < 1e-3);
-    }
-
-    #[test]
-    fn extrudes_a_closed_solid_with_uvs() {
-        let v = extrude(&[square(0.0, 0.0, 2.0, false)], 0.5, false).unwrap();
-        let points = v.as_chunks::<VERTEX_FLOATS>().0;
-        // Front and back (2 triangles each) and four walls (2 each).
-        assert_eq!(points.len(), 12 * 3);
-        assert!(points.iter().all(|p| (p[2].abs() - 0.25).abs() < 1e-6));
-        assert!(points.iter().all(|p| (0.0..=1.0).contains(&p[9]) && (0.0..=1.0).contains(&p[10])));
-    }
-
-    #[test]
-    fn skips_degenerate_contours() {
-        assert!(extrude(&[vec![[0.0, 0.0], [1.0, 1.0]]], 1.0, false).is_none());
-        assert!(extrude(&[vec![[0.0, 0.0], [f32::NAN, 1.0], [1.0, 0.0]]], 1.0, false).is_none());
     }
 }

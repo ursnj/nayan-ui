@@ -33,13 +33,6 @@
 namespace facebook::react {
 
 namespace {
-bool buffersOverlap(const void *first, size_t firstSize, const void *second, size_t secondSize) {
-  if (!firstSize || !secondSize) return false;
-  const auto a = reinterpret_cast<uintptr_t>(first);
-  const auto b = reinterpret_cast<uintptr_t>(second);
-  return a <= b ? b - a < firstSize : a - b < secondSize;
-}
-
 // Evaluate JSI arguments on the caller before handing their native values to Rust.
 // The synchronous round trip keeps borrowed buffers alive until the work is done.
 template <typename Function, typename... Arguments>
@@ -921,38 +914,6 @@ double NayanEngineModule::meshCreate(jsi::Runtime &rt, jsi::Object vertices, jsi
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t)); // copied
 }
 
-jsi::Object NayanEngineModule::pathExtrude(jsi::Runtime &rt, jsi::Object points, jsi::Array counts, double depth, bool evenOdd) {
-  jsi::ArrayBuffer p = fileData(rt, points, "pathExtrude");
-  size_t available = p.size(rt) / (2 * sizeof(float));
-  std::vector<uint32_t> n(counts.size(rt));
-  size_t total = 0;
-  for (size_t k = 0; k < n.size(); k++) {
-    double c = counts.getValueAtIndex(rt, k).asNumber();
-    n[k] = c >= 0 && c <= static_cast<double>(UINT32_MAX) ? static_cast<uint32_t>(c) : 0;
-    total += n[k];
-  }
-  if (total > available) {
-    throw jsi::JSError(rt, "NayanEngine.pathExtrude: the counts add up to more points than given");
-  }
-  auto out = nativeWork(
-      [](const float *points, const uint32_t *counts, size_t contours, float depth, int evenOdd) {
-        const size_t floats = engine_path_extrude(points, counts, contours, depth, evenOdd);
-        auto result = std::make_shared<OwnedBuffer>(floats * sizeof(float));
-        engine_path_extrude_copy(reinterpret_cast<float *>(result->data()), floats);
-        return result;
-      },
-      reinterpret_cast<const float *>(p.data(rt)), n.data(), n.size(), static_cast<float>(depth), evenOdd ? 1 : 0);
-  return jsi::Object(jsi::ArrayBuffer(rt, std::move(out)));
-}
-
-void NayanEngineModule::geometrySmoothNormals(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices) {
-  jsi::ArrayBuffer v = fileData(rt, vertices, "geometrySmoothNormals");
-  jsi::ArrayBuffer i = fileData(rt, indices, "geometrySmoothNormals");
-  nativeWork(engine_geometry_smooth_normals,
-      reinterpret_cast<float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)),
-      reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t));
-}
-
 jsi::Object NayanEngineModule::geometryOptimize(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, double ratio, double error, bool lockBorders) {
   auto v = fileData(rt, vertices, "geometryOptimize");
   auto i = fileData(rt, indices, "geometryOptimize");
@@ -961,57 +922,6 @@ jsi::Object NayanEngineModule::geometryOptimize(jsi::Runtime &rt, jsi::Object ve
   }
   return geometryResult(rt, nativeWork(engine_geometry_optimize, reinterpret_cast<const float *>(v.data(rt)), v.size(rt) / sizeof(float),
       reinterpret_cast<const uint32_t *>(i.data(rt)), i.size(rt) / sizeof(uint32_t), static_cast<float>(ratio), static_cast<float>(error), lockBorders ? 1 : 0));
-}
-
-void NayanEngineModule::geometryPlace(
-    jsi::Runtime &rt,
-    jsi::Object vertices,
-    jsi::Object indices,
-    jsi::Array placement,
-    double first,
-    jsi::Object outVertices,
-    double vertexOffset,
-    jsi::Object outIndices,
-    double indexOffset) {
-  jsi::ArrayBuffer v = fileData(rt, vertices, "geometryPlace");
-  jsi::ArrayBuffer i = fileData(rt, indices, "geometryPlace");
-  jsi::ArrayBuffer ov = fileData(rt, outVertices, "geometryPlace");
-  jsi::ArrayBuffer oi = fileData(rt, outIndices, "geometryPlace");
-  if (placement.size(rt) < 13) {
-    throw jsi::JSError(rt, "NayanEngine.geometryPlace: placement needs 13 numbers");
-  }
-  float p[13];
-  for (size_t k = 0; k < 13; k++) p[k] = static_cast<float>(placement.getValueAtIndex(rt, k).asNumber());
-  size_t vertexCount = v.size(rt) / (11 * sizeof(float));
-  size_t indexCount = i.size(rt) / sizeof(uint32_t);
-  const size_t vertexFloats = vertexCount * 11;
-  const size_t vertexCapacity = ov.size(rt) / sizeof(float);
-  const size_t indexCapacity = oi.size(rt) / sizeof(uint32_t);
-  if (vertexFloats > vertexCapacity || indexCount > indexCapacity ||
-      !(vertexOffset >= 0 && vertexOffset <= static_cast<double>(vertexCapacity - vertexFloats)) ||
-      !(indexOffset >= 0 && indexOffset <= static_cast<double>(indexCapacity - indexCount)) ||
-      std::trunc(vertexOffset) != vertexOffset || std::trunc(indexOffset) != indexOffset) {
-    throw jsi::JSError(rt, "NayanEngine.geometryPlace: invalid output bounds");
-  }
-  if (!(first >= 0 && first <= UINT32_MAX) || std::trunc(first) != first) {
-    throw jsi::JSError(rt, "NayanEngine.geometryPlace: invalid first vertex");
-  }
-  const auto vo = static_cast<size_t>(vertexOffset);
-  const auto io = static_cast<size_t>(indexOffset);
-  const auto *verticesIn = reinterpret_cast<const float *>(v.data(rt));
-  const auto *indicesIn = reinterpret_cast<const uint32_t *>(i.data(rt));
-  auto *verticesOut = reinterpret_cast<float *>(ov.data(rt)) + vo;
-  auto *indicesOut = reinterpret_cast<uint32_t *>(oi.data(rt)) + io;
-  const size_t vertexBytes = vertexFloats * sizeof(float);
-  const size_t indexBytes = indexCount * sizeof(uint32_t);
-  if (buffersOverlap(verticesIn, vertexBytes, verticesOut, vertexBytes) ||
-      buffersOverlap(verticesIn, vertexBytes, indicesOut, indexBytes) ||
-      buffersOverlap(indicesIn, indexBytes, verticesOut, vertexBytes) ||
-      buffersOverlap(indicesIn, indexBytes, indicesOut, indexBytes) ||
-      buffersOverlap(verticesOut, vertexBytes, indicesOut, indexBytes)) {
-    throw jsi::JSError(rt, "NayanEngine.geometryPlace: geometry buffers overlap");
-  }
-  nativeWork(engine_geometry_place, verticesIn, vertexCount, indicesIn, indexCount, p, static_cast<uint32_t>(first), verticesOut, indicesOut);
 }
 
 double NayanEngineModule::textureLoad(jsi::Runtime &rt, jsi::Object data) {
@@ -1510,15 +1420,6 @@ jsi::Object NayanEngineModule::worldgenTerrain(jsi::Runtime &rt, double world, d
 jsi::Object NayanEngineModule::worldgenMesh(jsi::Runtime &rt, jsi::String recipe) {
   const auto r = recipe.utf8(rt);
   return geometryResult(rt, nativeWork(engine_worldgen_mesh, utf8(r), r.size()));
-}
-
-bool NayanEngineModule::worldgenPaint(jsi::Runtime &rt, jsi::Object vertices, jsi::String recipe) {
-  jsi::ArrayBuffer v = fileData(rt, vertices, "worldgenPaint");
-  if (v.size(rt) % (11 * sizeof(float)) != 0) {
-    throw jsi::JSError(rt, "NayanEngine.worldgenPaint: incomplete vertices");
-  }
-  const auto r = recipe.utf8(rt);
-  return nativeWork(engine_worldgen_paint, reinterpret_cast<float *>(v.data(rt)), v.size(rt) / (11 * sizeof(float)), utf8(r), r.size()) != 0;
 }
 
 double NayanEngineModule::worldgenGround(jsi::Runtime &, double world, double x, double z) {

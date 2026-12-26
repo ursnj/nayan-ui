@@ -10,7 +10,7 @@ export const MediaPerformanceGuides: EngineGuide[] = [
         id: "inspect-and-deform",
         title: "Inspect and deform geometry",
         paragraphs: [
-          "Author procedural assets with Sculta in the modeling lab. For raw Geometry buffers, getGeometryStats reports vertices, triangles, bytes and bounds before registration. deformGeometry changes a copy of a smooth surface and recomputes its normals.",
+          "Author procedural assets with Sculta in the modeling lab. For raw Geometry buffers, getGeometryStats reports vertices, triangles, bytes and bounds before registration.",
         ],
         examples: [
           {

@@ -1,4 +1,5 @@
-import { Path, quat, type Entity, type World } from 'nayan-ui/games';
+import { quat, type Entity, type World } from 'nayan-ui/games';
+import { Outline } from '../Outline';
 import type { LogoArtwork } from '../LogoScene';
 import type { LogoPart, Piece } from '../scultaAssets';
 
@@ -54,7 +55,7 @@ function simplifyTrace(points: [number, number][], first = 0, last = points.leng
 }
 
 function relief(outline: string, depth: number, z: number, colors: readonly [string, string, string], roundness = 0.13): LogoPart {
-  const path = Path.fromSVG(outline);
+  const path = Outline.fromSVG(outline);
   const [left, top, right, bottom] = path.bounds()!;
   const centerX = (left + right) / 2;
   const centerY = (top + bottom) / 2;

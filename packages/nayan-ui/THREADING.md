@@ -55,10 +55,9 @@ the charts on the UI display clock. The browser presents from WASM.
   prepares submissions and the render thread draws the queued frames, including the backdrop,
   overlay, and skinned instances. The browser uses its own animation clock and WASM.
 - Native synchronous asset processing covers meshes, model and texture decode, font
-  geometry, optimization, path extrusion, terrain and procedural generation, and cache
+  geometry, optimization, terrain generation, and cache
   operations. Existing asynchronous loaders return their Promises and use background
-  decoding. JavaScript-only helpers still include geometry expressions, curve/path construction,
-  color helpers, and arbitrary callbacks in APIs such as `parametricSurface` and `deformGeometry`.
+  decoding. The modeling API evaluates recipes in Rust and registers the resulting meshes.
 - Game input and application logic include JavaScript. This covers `Joystick`,
   `useJoystick`, `createKeyboardInput`, custom `RenderSource.update`, `GameView` input and
   stats handlers, and `afterNextFrame`.

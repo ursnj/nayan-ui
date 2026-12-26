@@ -504,12 +504,6 @@
     "guide": "/game-engine/mesh-optimization"
   },
   {
-    "name": "deformGeometry",
-    "module": "games/assets/geometry",
-    "typeOnly": false,
-    "guide": "/game-engine/mesh-optimization"
-  },
-  {
     "name": "OptimizeOptions",
     "module": "games/assets/geometry",
     "typeOnly": true,
@@ -520,66 +514,6 @@
     "module": "games/assets/geometry",
     "typeOnly": true,
     "guide": "/game-engine/mesh-optimization"
-  },
-  {
-    "name": "loft",
-    "module": "games/assets/loft",
-    "typeOnly": false,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "block",
-    "module": "games/assets/loft",
-    "typeOnly": false,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "ellipsoid",
-    "module": "games/assets/loft",
-    "typeOnly": false,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "smoothCurve",
-    "module": "games/assets/loft",
-    "typeOnly": false,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "LoftSection",
-    "module": "games/assets/loft",
-    "typeOnly": true,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "LoftOptions",
-    "module": "games/assets/loft",
-    "typeOnly": true,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "parametricSurface",
-    "module": "games/assets/surface",
-    "typeOnly": false,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "ParametricSurfaceOptions",
-    "module": "games/assets/surface",
-    "typeOnly": true,
-    "guide": "/game-engine/surfaces-lofts"
-  },
-  {
-    "name": "faceColor",
-    "module": "games/assets/procedural",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-worlds"
-  },
-  {
-    "name": "FieldFunction",
-    "module": "games/assets/procedural",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-worlds"
   },
   {
     "name": "FieldGraph",
@@ -619,24 +553,6 @@
   },
   {
     "name": "ProceduralWorld",
-    "module": "games/assets/procedural",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-worlds"
-  },
-  {
-    "name": "sectionColor",
-    "module": "games/assets/procedural",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-worlds"
-  },
-  {
-    "name": "surfaceColor",
-    "module": "games/assets/procedural",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-worlds"
-  },
-  {
-    "name": "surfaceDisplacement",
     "module": "games/assets/procedural",
     "typeOnly": false,
     "guide": "/game-engine/procedural-worlds"
@@ -726,103 +642,13 @@
     "guide": "/game-engine/procedural-geometry"
   },
   {
-    "name": "extrude",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "lathe",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "merge",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "Path",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "recolor",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "shapeGeometry",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "smoothNormals",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "tube",
-    "module": "games/assets/shape",
-    "typeOnly": false,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "ExtrudeOptions",
-    "module": "games/assets/shape",
-    "typeOnly": true,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "FaceColor",
-    "module": "games/assets/shape",
-    "typeOnly": true,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
     "name": "Geometry",
     "module": "games/assets/shape",
     "typeOnly": true,
     "guide": "/game-engine/procedural-geometry"
   },
   {
-    "name": "LatheOptions",
-    "module": "games/assets/shape",
-    "typeOnly": true,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "GeometryPart",
-    "module": "games/assets/shape",
-    "typeOnly": true,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
     "name": "ShapeOptions",
-    "module": "games/assets/shape",
-    "typeOnly": true,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "SurfaceColor",
-    "module": "games/assets/shape",
-    "typeOnly": true,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "SurfacePoint",
-    "module": "games/assets/shape",
-    "typeOnly": true,
-    "guide": "/game-engine/procedural-geometry"
-  },
-  {
-    "name": "TubeOptions",
     "module": "games/assets/shape",
     "typeOnly": true,
     "guide": "/game-engine/procedural-geometry"

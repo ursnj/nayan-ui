@@ -102,19 +102,7 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   double meshAlias(jsi::Runtime &rt, double base);
   double meshCreate(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
   bool renderModel(jsi::Runtime &rt, double mesh, double texture, double shine);
-  jsi::Object pathExtrude(jsi::Runtime &rt, jsi::Object points, jsi::Array counts, double depth, bool evenOdd);
-  void geometrySmoothNormals(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices);
   jsi::Object geometryOptimize(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, double ratio, double error, bool lockBorders);
-  void geometryPlace(
-      jsi::Runtime &rt,
-      jsi::Object vertices,
-      jsi::Object indices,
-      jsi::Array placement,
-      double first,
-      jsi::Object outVertices,
-      double vertexOffset,
-      jsi::Object outIndices,
-      double indexOffset);
   double textureLoad(jsi::Runtime &rt, jsi::Object data);
   jsi::Value textureLoadAsync(jsi::Runtime &rt, jsi::Object data);
   jsi::Value textureLoadSizedAsync(jsi::Runtime &rt, jsi::Object data, double width, double height, double fit);
@@ -211,7 +199,6 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   bool worldgenPick(jsi::Runtime &rt, double world, double run);
   jsi::Object worldgenTerrain(jsi::Runtime &rt, double world, double material);
   jsi::Object worldgenMesh(jsi::Runtime &rt, jsi::String recipe);
-  bool worldgenPaint(jsi::Runtime &rt, jsi::Object vertices, jsi::String recipe);
   double worldgenGround(jsi::Runtime &rt, double world, double x, double z);
   double worldgenSurface(jsi::Runtime &rt, double world, double x, double z);
   double worldgenPlatform(jsi::Runtime &rt, double world, double x, double z);

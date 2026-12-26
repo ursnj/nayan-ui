@@ -1,11 +1,12 @@
-import { Path, type Entity, type World } from "nayan-ui/games";
+import { type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, roundedRect, type LogoPart, type Piece } from "../scultaAssets";
 
 export function logoParts(): LogoPart[] {
   return [
     piece(roundedRect(-1.3, -0.9, 2.6, 1.8, 0.4), "#FF0000"),
     piece(
-      new Path().addPolygon([
+      new Outline().addPolygon([
         [-0.3, -0.43],
         [-0.3, 0.43],
         [0.46, 0],

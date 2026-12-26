@@ -1,4 +1,5 @@
-import { Path, quat, type Entity, type World } from "nayan-ui/games";
+import { quat, type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
 export function logoParts(): LogoPart[] {
@@ -33,7 +34,7 @@ export function logoParts(): LogoPart[] {
       [0.6, 0.8],
       [0, 1.2],
     ],
-  ].map((points) => piece(new Path().addPolygon(points as [number, number][]), "#0061FF"));
+  ].map((points) => piece(new Outline().addPolygon(points as [number, number][]), "#0061FF"));
 }
 
 // Four box flaps unfold in 3D and the base drops underneath them.

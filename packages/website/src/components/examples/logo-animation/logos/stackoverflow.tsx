@@ -1,10 +1,11 @@
-import { Path, quat, type Entity, type World } from "nayan-ui/games";
+import { quat, type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
-function bar(cx: number, cy: number, angle: number): Path {
+function bar(cx: number, cy: number, angle: number): Outline {
   const c = Math.cos(angle),
     s = Math.sin(angle);
-  return new Path().addPolygon(
+  return new Outline().addPolygon(
     [
       [-0.57, -0.1],
       [0.57, -0.1],
@@ -17,7 +18,7 @@ function bar(cx: number, cy: number, angle: number): Path {
 export function logoParts(): LogoPart[] {
   return [
     piece(
-      new Path().addPolygon([
+      new Outline().addPolygon([
         [-0.92, 0.56],
         [-0.7, 0.56],
         [-0.7, 1.04],

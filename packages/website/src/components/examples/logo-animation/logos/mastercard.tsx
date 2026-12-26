@@ -1,4 +1,5 @@
-import { Path, type Entity, type World } from "nayan-ui/games";
+import { type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
 // Dense contours keep circular silhouettes smooth at high pixel densities.
@@ -22,9 +23,9 @@ export function logoParts(): LogoPart[] {
       lens.push([0.48 + Math.cos(theta), Math.sin(theta)]);
     }
     return [
-      piece(new Path().addPolygon(circle(-0.48, 0, 1)), "#EB001B"),
-      piece(new Path().addPolygon(circle(0.48, 0, 1)), "#F79E1B", 0.01),
-      piece(new Path().addPolygon(lens), "#FF5F00", 0.16),
+      piece(new Outline().addPolygon(circle(-0.48, 0, 1)), "#EB001B"),
+      piece(new Outline().addPolygon(circle(0.48, 0, 1)), "#F79E1B", 0.01),
+      piece(new Outline().addPolygon(lens), "#FF5F00", 0.16),
     ];
   }
 }

@@ -1,12 +1,13 @@
-import { Path, type Entity, type World } from "nayan-ui/games";
+import { type Entity, type World } from "nayan-ui/games";
+import { Outline } from "../Outline";
 import { piece, type LogoPart, type Piece } from "../scultaAssets";
 
 export function logoParts(): LogoPart[] {
   return [
-    piece(new Path().addRect(-0.77, -1.15, 0.45, 2.3), "#B20710"),
-    piece(new Path().addRect(0.32, -1.15, 0.45, 2.3), "#B20710"),
+    piece(new Outline().addRect(-0.77, -1.15, 0.45, 2.3), "#B20710"),
+    piece(new Outline().addRect(0.32, -1.15, 0.45, 2.3), "#B20710"),
     piece(
-      new Path().addPolygon([
+      new Outline().addPolygon([
         [-0.77, -1.15],
         [-0.28, -1.15],
         [0.77, 1.15],

@@ -1,4 +1,5 @@
-import { Path, type Model } from 'nayan-ui/games';
+import { type Model } from 'nayan-ui/games';
+import { Outline } from './Outline';
 import { createModel } from 'nayan-ui/modeling';
 
 export type Piece = { mesh: Model; color: string; x: number; y: number; z: number };
@@ -13,7 +14,7 @@ function contourCode(points: readonly SketchPoint[]) {
   return `[${points.map(([x, y]) => `(${x},${y})`).join(',')}]`;
 }
 
-export function roundedRect(x: number, y: number, width: number, height: number, radius: number): Path {
+export function roundedRect(x: number, y: number, width: number, height: number, radius: number): Outline {
   const r = Math.min(radius, width / 2, height / 2);
   const corners = [
     [x + width - r, y + r],
@@ -28,7 +29,7 @@ export function roundedRect(x: number, y: number, width: number, height: number,
       points.push([cx + Math.cos(angle) * r, cy + Math.sin(angle) * r]);
     }
   });
-  return new Path().addPolygon(points);
+  return new Outline().addPolygon(points);
 }
 
 function ellipse(points: readonly SketchPoint[]) {
@@ -48,7 +49,7 @@ function ellipse(points: readonly SketchPoint[]) {
   }
 }
 
-export function piece(outline: Path, color: string, z = 0, rim?: number, bevelSegments = 3): LogoPart {
+export function piece(outline: Outline, color: string, z = 0, rim?: number, bevelSegments = 3): LogoPart {
   const bounds = outline.bounds();
   if (!bounds) throw new Error('The logo outline has no points.');
   const [left, top, right, bottom] = bounds;
