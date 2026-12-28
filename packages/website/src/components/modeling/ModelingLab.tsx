@@ -190,7 +190,7 @@ export default function ModelingLab() {
             ))}
           </select>
           <label className="pt-1 text-sm font-semibold" htmlFor="model-recipe">
-            Sculta-Pipe recipe
+            Pipe recipe
           </label>
           <textarea
             id="model-recipe"

@@ -57,7 +57,7 @@ export const modelingChecks: { label: string; run: (build: Build) => Promise<voi
     }
   },
   {
-    label: 'Sculta-Pipe and Compact dialects',
+    label: 'Pipe and Compact dialects',
     async run(build) {
       const pipe = await build(box, { dialect: 'pipe' });
       const compact = await build('new part box 2 3 4', { dialect: 'compact' });

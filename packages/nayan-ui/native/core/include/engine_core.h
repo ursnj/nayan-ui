@@ -237,7 +237,7 @@ int32_t engine_world_joint_pose(World *w, uint32_t entity, const uint8_t *data, 
 /* Model-space vertex samples. out has count*3 floats; after previews the next update. */
 int32_t engine_world_skin_points(World *w, uint32_t entity, const uint32_t *indices, size_t count, float *out, float after);
 int32_t engine_model_load(const uint8_t *data, size_t len, int32_t center, float fit);
-/* Compile a Sculta recipe and register the model. Release the result once the mesh ID or error is read. */
+/* Compile a modeling recipe and register the model. Release the result once the mesh ID or error is read. */
 typedef struct EngineModelingResult EngineModelingResult;
 EngineModelingResult *engine_modeling_create(const uint8_t *recipe, size_t len);
 int32_t engine_modeling_mesh(const EngineModelingResult *result);

@@ -45,13 +45,13 @@ export async function loadHero() {
         id: "rig-a-static-model",
         title: "Rig a static model and pose joints",
         paragraphs: [
-          "Build a mesh with Sculta, load a static GLB, or register raw geometry with createShape. Pass its model to rigModel with named joints and their pivots in Nayan's Y-up model coordinates after centering and fitting.",
+          "Build a mesh from a recipe, load a static GLB, or register raw geometry with createShape. Pass its model to rigModel with named joints and their pivots in Nayan's Y-up model coordinates after centering and fitting.",
           "The engine blends up to four nearby joints by distance. For precise boundaries such as rigid armor, use getModelGeometry(model) to read the vertex order and supply weights for every vertex.",
           "Author reusable clips with local rotation and scale tracks or translation tracks relative to the rest pivot. setJointPose layers offsets over the current clip or rest pose. Pass an empty array to clear the offsets.",
         ],
         examples: [
           {
-            title: "Bend a Sculta character with a clip and a live pose",
+            title: "Bend a procedural character with a clip and a live pose",
             code: `import { createModel } from "nayan-ui/modeling";
 import { quat, rigModel, type World } from "nayan-ui/games";
 

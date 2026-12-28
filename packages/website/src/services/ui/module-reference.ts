@@ -274,7 +274,7 @@ export function Scene() {
     slug: 'modeling',
     title: 'Procedural Modeling',
     entry: './modeling',
-    description: 'Author procedural 3D assets with Sculta recipes and build renderable models inside the Rust engine.',
+    description: 'Author procedural 3D assets with modeling recipes and build renderable models inside the Rust engine.',
     code: `import { createModel } from 'nayan-ui/modeling';
 import type { World } from 'nayan-ui/games';
 

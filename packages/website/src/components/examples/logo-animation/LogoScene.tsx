@@ -69,7 +69,7 @@ export function LogoScene({
         if (active) setPrepared({ makeParts, pieces });
       },
       (error: unknown) => {
-        if (active) report(new Error(`Sculta could not build this logo. ${error instanceof Error ? error.message : String(error)}`));
+        if (active) report(new Error(`The engine could not build this logo. ${error instanceof Error ? error.message : String(error)}`));
       }
     );
     return () => {
@@ -94,7 +94,7 @@ export function LogoScene({
       )}
       {!onReady && !active && !failure && (
         <NView tag="p" role="status" className="p-4 text-sm text-slate-300">
-          Building Sculta meshes…
+          Building meshes…
         </NView>
       )}
       <NView

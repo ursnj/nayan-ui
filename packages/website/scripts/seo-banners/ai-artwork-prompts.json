@@ -2174,7 +2174,7 @@
         "#f97316",
         "#ec4899"
       ],
-      "description": "Browse the Nayan Game Engine API for worlds, entities, rendering, physics, geometry, and asset handling. Author procedural 3D assets with Sculta through the modeling module."
+      "description": "Browse the Nayan Game Engine API for worlds, entities, rendering, physics, geometry, and asset handling. Author procedural 3D assets through the modeling module."
     },
     {
       "path": "/games/installation",

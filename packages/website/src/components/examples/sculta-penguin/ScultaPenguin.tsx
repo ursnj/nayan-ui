@@ -79,7 +79,7 @@ export default function ScultaPenguin() {
   return (
     <div className="@container">
       <div className="grid items-start gap-4 @[53rem]:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]">
-        <section className={`${CARD} min-w-0 overflow-hidden`} aria-label="Animated Sculta penguin">
+        <section className={`${CARD} min-w-0 overflow-hidden`} aria-label="Animated penguin">
           {preview ? (
             <PenguinPreview key={preview.id} meshes={preview.meshes} attachFace={preview.attachFace} />
           ) : (
@@ -108,7 +108,7 @@ export default function ScultaPenguin() {
             ))}
           </select>
           <label className="sr-only" htmlFor="penguin-recipe">
-            Editable Sculta recipe
+            Editable recipe
           </label>
           <textarea
             id="penguin-recipe"

@@ -4,9 +4,9 @@ import { constants, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 export const modelingUsage = `Usage:
-  nayan-ui model build                   Build the pinned Sculta CLI and MCP binaries with Cargo.
-  nayan-ui model <command> [options]     Run the native Sculta CLI (try: model help).
-  nayan-ui mcp --modeling [--root <dir>]  Start the Sculta modeling MCP server over stdio.
+  nayan-ui model build                   Build the pinned modeling CLI and MCP binaries with Cargo.
+  nayan-ui model <command> [options]     Run the native modeling CLI (try: model help).
+  nayan-ui mcp --modeling [--root <dir>]  Start the modeling MCP server over stdio.
   nayan-ui model mcp [--root <dir>]       Same as mcp --modeling.
 
 The modeling MCP server defaults to the current directory as its file-access root.`;

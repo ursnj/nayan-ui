@@ -38,7 +38,7 @@ export const engineTopicEntries: CatalogReference[] = [
   ...engineNavigation.map(({ slug, link: path, title, description }) => ({ slug, path, title, description })),
   { slug: 'examples', path: '/examples', title: 'Live Examples', description: 'Explore the themed dashboard, animated logos, and a procedural penguin.' },
   { slug: 'logo-animation', path: '/examples/logo-animation', title: '3D Logo Animation', description: 'Explore 3D logo models and their animation inside an interactive Nayan Game Engine scene.' },
-  { slug: 'penguin-animation', path: '/examples/penguin-animation', title: 'Penguin Animation', description: 'Build a penguin from Sculta mesh recipes and play all ten animations in the browser.' },
+  { slug: 'penguin-animation', path: '/examples/penguin-animation', title: 'Penguin Animation', description: 'Build a penguin from modeling recipes and play all ten animations in the browser.' },
   { slug: 'playground', path: '/playground', title: 'Nayan Playground', description: 'Edit TypeScript and run a Nayan Game Engine scene in a live browser preview.' }
 ];
 
@@ -201,7 +201,7 @@ export const catalogTopics: readonly CatalogTopic[] = [
     [...engine('animation', 'skeletal-animation', 'particles', 'audio-haptics'), '/examples', '/examples/logo-animation', '/examples/penguin-animation', ...modulePages('animations'), ...component('animation-view', 'confetti')]),
   topic('engine', 'procedural-game-content', 'Procedural Geometry and Worlds',
     'Build meshes, terrain, surfaces, and procedural scenes on the Nayan Game Engine.',
-    'Author reusable 3D assets with Sculta. Use seeded world recipes for terrain and placement, and choose mesh detail for the camera distance.',
+    'Author reusable 3D assets from modeling recipes. Use seeded world recipes for terrain and placement, and choose mesh detail for the camera distance.',
     [...engine('modeling', 'procedural-geometry', 'procedural-worlds', 'surfaces-lofts', 'mesh-optimization', 'models-textures', 'cache-performance', 'render-source'), ...modulePages('modeling'), '/examples/penguin-animation']),
   topic('engine', 'game-code-examples', 'Game Code Examples and APIs',
     'Find runnable engine examples, drawing, fonts, game recipes, and documented exports.',

@@ -124,7 +124,7 @@ export function Counter() {
             ],
             [
               "createModel from nayan-ui/modeling",
-              "Generate reusable models from Sculta recipes during asset loading",
+              "Generate reusable models from modeling recipes during asset loading",
               "/game-engine/modeling",
             ],
             [

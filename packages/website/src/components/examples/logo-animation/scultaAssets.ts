@@ -81,7 +81,7 @@ export function piece(outline: Outline, color: string, z = 0, rim?: number, beve
     shape = `sphere(1,segs=${segments},rings=${rings}) | scale(${oval.rx},${oval.ry},${halfDepth}) | move(${oval.x},${oval.y},0)`;
   } else {
     const [outer, ...loops] = contours;
-    // Sculta classifies inner loops and additional islands by even-odd nesting.
+    // Classify inner loops and additional islands by even-odd nesting.
     const holes = loops.length ? `,holes=[${loops.map(contourCode).join(',')}]` : '';
     shape = `extrude2d(${contourCode(outer)},${-halfDepth},${halfDepth}${holes})`;
     const width = rim ?? Math.min(foreground ? 0.022 : 0.06, (right - left) * 0.1, (bottom - top) * 0.1);

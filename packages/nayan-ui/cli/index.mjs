@@ -5,9 +5,9 @@ import { dirname, resolve } from 'node:path';
 const usage = `Usage:
   nayan-ui new <project-name>  Create a starter workspace for web, iOS, and Android.
   nayan-ui mcp                 Serve the bundled documentation over MCP stdio.
-  nayan-ui model build         Build Sculta's native CLI and MCP executables.
-  nayan-ui model <command>     Generate, inspect, render, or export Sculta models.
-  nayan-ui mcp --modeling      Serve Sculta modeling tools over MCP stdio.`;
+  nayan-ui model build         Build the native modeling CLI and MCP executables.
+  nayan-ui model <command>     Generate, inspect, render, or export models.
+  nayan-ui mcp --modeling      Serve modeling tools over MCP stdio.`;
 const args = process.argv.slice(2);
 
 async function scaffold(name) {

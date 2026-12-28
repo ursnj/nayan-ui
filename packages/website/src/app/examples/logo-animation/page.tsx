@@ -13,7 +13,7 @@ import path from "node:path";
 
 const page = {
   title: "Company Logo Animations with Nayan Game Engine",
-  description: `Explore ${LOGOS.length} animated company logos built from Sculta recipes in Nayan Game Engine. Try the live previews, playback controls, and React source code.`,
+  description: `Explore ${LOGOS.length} animated company logos built from modeling recipes in Nayan Game Engine. Try the live previews, playback controls, and React source code.`,
   path: "/examples/logo-animation",
 };
 
@@ -58,7 +58,7 @@ export default function LogoAnimationPage() {
         buildTechArticleSchema({ ...page, url: SITE_URL + page.path, about: engineAbout })
       ]} />
       <NText tag="p" className={`mb-8 mt-4 max-w-2xl ${LEAD}`}>
-        Explore {LOGOS.length} logo animations built from Sculta recipes. Choose a logo to play its
+        Explore {LOGOS.length} logo animations built from modeling recipes. Choose a logo to play its
         animation, rotate the model, or inspect the React source.
       </NText>
       <LogoAnimation sources={sources} />
@@ -85,7 +85,7 @@ export default function LogoAnimationPage() {
             href="/game-engine/modeling"
             className="text-indigo-600 dark:text-indigo-400 underline"
           >
-            Sculta modeling
+            Procedural modeling
           </Link>{" "}
           and{" "}
           <Link

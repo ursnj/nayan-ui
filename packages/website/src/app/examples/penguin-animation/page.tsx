@@ -9,7 +9,7 @@ import { SITE_URL, buildBreadcrumbSchema, buildPageMetadata, buildTechArticleSch
 const page = {
   title: 'Penguin Animation',
   description:
-    'Animate a penguin built from editable Sculta recipes in Nayan’s Rust engine. Try ten animations and rebuild its plumage, beak, flippers and webbed feet in the browser.',
+    'Animate a penguin built from editable modeling recipes in Nayan’s Rust engine. Try ten animations and rebuild its plumage, beak, flippers and webbed feet in the browser.',
   path: '/examples/penguin-animation'
 };
 
@@ -29,7 +29,7 @@ export default function ScultaPenguinPage() {
         ]}
       />
       <p className={`mb-7 max-w-2xl ${LEAD}`}>
-        Play ten animations, make the penguin blink, and edit its Sculta recipes to rebuild the model in the browser.
+        Play ten animations, make the penguin blink, and edit its modeling recipes to rebuild the model in the browser.
       </p>
       <ScultaPenguin />
       <p className="mt-6 text-sm text-muted">

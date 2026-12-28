@@ -11,7 +11,7 @@ export type ModelingOptions = Pick<ModelOptions, 'center' | 'fit' | 'shine'> & {
   scene?: boolean;
 };
 
-/** Evaluates a Sculta recipe in the Rust core and registers a new model without a file. */
+/** Evaluates a modeling recipe in the Rust core and registers the resulting mesh. */
 export async function createModel(code: string, options: ModelingOptions = {}): Promise<LoadedModel> {
   await prepareEngine();
   if (!NativeEngine?.modelingCreate) throw new Error('createModel: rebuild Nayan Engine with the modeling feature');

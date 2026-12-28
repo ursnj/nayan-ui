@@ -2567,8 +2567,8 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "sculta-core"
-version = "0.5.0"
-source = "git+https://github.com/wrong-nebula/sculta.git?rev=9e02c2abf1d303bf18645a70657614dcfc574c85#9e02c2abf1d303bf18645a70657614dcfc574c85"
+version = "0.6.0"
+source = "git+https://github.com/wrong-nebula/sculta.git?rev=b7079ac750f59270f8466f65af9dbf2e28db71de#b7079ac750f59270f8466f65af9dbf2e28db71de"
 dependencies = [
  "serde",
  "serde_json",
@@ -2578,8 +2578,8 @@ dependencies = [
 
 [[package]]
 name = "sculta-lang"
-version = "0.5.0"
-source = "git+https://github.com/wrong-nebula/sculta.git?rev=9e02c2abf1d303bf18645a70657614dcfc574c85#9e02c2abf1d303bf18645a70657614dcfc574c85"
+version = "0.6.0"
+source = "git+https://github.com/wrong-nebula/sculta.git?rev=b7079ac750f59270f8466f65af9dbf2e28db71de#b7079ac750f59270f8466f65af9dbf2e28db71de"
 dependencies = [
  "sculta-core",
  "serde_json",

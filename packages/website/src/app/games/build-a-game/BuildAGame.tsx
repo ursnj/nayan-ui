@@ -191,7 +191,7 @@ const BuildAGame = ({ topics }: { topics: ReactNode }) => {
       <NView tag="div" className="mb-8">
         <NText tag="h2" className={H2_DOC}>4. The scene and helpers</NText>
         <NText tag="p" className={P}>
-          Build custom models from Sculta recipes during asset loading. Pass the same model to each
+          Build custom models from modeling recipes during asset loading. Pass the same model to each
           entity and tint its white surfaces per instance. Enable the modeling feature in the engine build.
         </NText>
         <Table head={["Helper", "Use"]} rows={HELPER_ROWS} />

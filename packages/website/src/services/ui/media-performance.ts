@@ -10,7 +10,7 @@ export const MediaPerformanceGuides: EngineGuide[] = [
         id: "inspect-and-deform",
         title: "Inspect and deform geometry",
         paragraphs: [
-          "Author procedural assets with Sculta in the modeling lab. For raw Geometry buffers, getGeometryStats reports vertices, triangles, bytes and bounds before registration.",
+          "Author procedural assets in the modeling lab. For raw Geometry buffers, getGeometryStats reports vertices, triangles, bytes and bounds before registration.",
         ],
         examples: [
           {
@@ -439,7 +439,7 @@ export function reward() {
         title: "Automatic asset caching",
         paragraphs: [
           "You don't need an app cache: each file downloads and decodes once per session, equal geometry shares one registration, and prepared meshes are saved for later launches. Records never expire and aren't evicted; full or denied storage falls back to memory, and corrupt records rebuild.",
-          "Disposing a world keeps loaded handles valid. Change the URL (for example ?v=2) when a file's contents change. Build Sculta models during asset loading and reuse their handles across worlds. Use ProceduralCache when you want to restore generated geometry on later launches.",
+          "Disposing a world keeps loaded handles valid. Change the URL (for example ?v=2) when a file's contents change. Build procedural models during asset loading and reuse their handles across worlds. Use ProceduralCache when you want to restore generated geometry on later launches.",
         ],
         table: {
           headers: ["Storage", "Behavior"],
@@ -539,7 +539,7 @@ export function ClearAssetsButton() {
         ],
         examples: [
           {
-            title: "Cache a Sculta model",
+            title: "Cache a procedural model",
             code: `import { ProceduralCache, type Model } from "nayan-ui/games";
 import { createModel } from "nayan-ui/modeling";
 

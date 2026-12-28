@@ -10,7 +10,7 @@ export const assemblyParts = [
   { name: 'fasteners', label: 'Mounting fasteners' }
 ] as const;
 
-export const pumpRecipe = `# Cutaway centrifugal pump. Sculta uses Z up.
+export const pumpRecipe = `# Cutaway centrifugal pump. Recipes use Z up.
 bolt_centers = [(-3.42,-2.25,0), (-3.42,2.25,0), (3.42,-2.25,0), (3.42,2.25,0)]
 base_profile = rect2d(7.8,5.5,r=0.36) | cut2d(slot2d(1.4,0.42,at=(2.55,-1.57)))
 base = extrude2d(base_profile,-0.40,0)

@@ -116,7 +116,7 @@ export const engineNavigation = [
   {
     slug: "modeling",
     title: "Procedural Modeling Lab",
-    description: "Author 3D assets in Sculta, preview generated meshes and inspect the parts of an assembly.",
+    description: "Author 3D assets from recipes, preview generated meshes and inspect the parts of an assembly.",
     link: "/game-engine/modeling",
   },
   {

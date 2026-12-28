@@ -855,10 +855,10 @@ const BUTTON = {
   },
   {
     id: "procedural-shapes",
-    title: "Sculta modeling",
+    title: "Procedural modeling",
     category: "Assets",
     description: "Build a vase, an extruded star and a swept tube in the Rust engine.",
-    instruction: "Edit a Sculta recipe and run the scene to rebuild its meshes.",
+    instruction: "Edit a modeling recipe and run the scene to rebuild its meshes.",
     code: `import { useEffect, useState } from "react";
 import { GameView, useWorld, type Model } from "nayan-ui/games";
 import { createModel } from "nayan-ui/modeling";
@@ -888,7 +888,7 @@ export default function ProceduralModels() {
   }, []);
 
   if (error) return <NText tag="p" role="alert">{error}</NText>;
-  if (!models) return <NText tag="p" role="status">Building Sculta meshes…</NText>;
+  if (!models) return <NText tag="p" role="status">Building meshes…</NText>;
   return <Showroom models={models} />;
 }
 

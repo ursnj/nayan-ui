@@ -100,11 +100,10 @@ inventory and license notices.
 When working from a checkout, build the local module with
 `bun run --cwd packages/nayan-ui mcp:build` before connecting a client.
 
-### Procedural 3D modeling with Sculta
+### Procedural 3D modeling
 
-The native CLI and MCP server are built from Sculta's Rust source. With Rust
-and Cargo installed, build them once for the pinned revision, then generate
-meshes, previews and geometry reports from Sculta scripts.
+With Rust and Cargo installed, build the native CLI and MCP server to generate
+meshes, previews and geometry reports from modeling recipes.
 
 ```sh
 npx nayan-ui model build
@@ -116,7 +115,7 @@ npx nayan-ui model spec
 
 `nayan-ui model` forwards arguments to the native executable. The same build
 installs the MCP server. Use `NAYAN_MODELING_HOME` to choose where Nayan stores
-the executables. See the [Sculta CLI reference](https://github.com/wrong-nebula/sculta/blob/main/docs/reference/cli.md).
+the executables.
 
 For procedural assets in the app, enable the optional `modeling` Cargo feature.
 Add `modeling` to the Nayan Expo plugin's feature list and rebuild Android or
@@ -137,7 +136,7 @@ The recipe, its options and the engine revision determine the cache key. A
 missing or invalid record is rebuilt on demand.
 
 Build models during asset loading, then hand the registered models to scene
-setup. Sculta scripts use Z up. The resulting Nayan model uses Y up.
+setup. Modeling recipes use Z up. The resulting Nayan model uses Y up.
 
 ```ts
 import { createModel } from 'nayan-ui/modeling';
@@ -147,7 +146,7 @@ world.spawn({ mesh: plate, physics: 'fixed' });
 ```
 
 To give an agent a persistent modeling scene, add a second MCP server with
-Sculta's `eval`, `inspect`, `tx`, and `export` tools.
+the `eval`, `inspect`, `tx`, and `export` tools.
 
 ```json
 {
@@ -161,16 +160,8 @@ Sculta's `eval`, `inspect`, `tx`, and `export` tools.
 ```
 
 The modeling server uses the current directory as its default file-access root.
-Pass explicit roots with `--root` or `SCULTA_MCP_ROOT` for a project in a
+Pass explicit roots with `--root` for a project in a
 different directory. `nayan-ui mcp` serves the Nayan documentation catalog.
-
-To upgrade Sculta, update the Git revision for both `sculta-core` and
-`sculta-lang` in `native/core/Cargo.toml`, then refresh the Cargo lockfile with
-`cargo update --manifest-path native/core/Cargo.toml -p sculta-core -p sculta-lang`
-from `packages/nayan-ui`. Rebuild the native tools and any app engine that uses
-the feature. The CLI builder reads the same locked source revision as the app
-engine. Sculta is separately licensed under
-[GPL-3.0-or-later](https://github.com/wrong-nebula/sculta/blob/main/LICENSE).
 
 ## Quick start
 

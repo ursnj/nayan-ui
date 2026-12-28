@@ -73,7 +73,7 @@ function LogoStage({ logo }: { logo: Logo }) {
             role="status"
             className="absolute inset-0 flex items-center justify-center text-sm text-muted"
           >
-            Building Sculta meshes…
+            Building meshes…
           </NView>
         ) : null}
         {(active || frameReady) && (

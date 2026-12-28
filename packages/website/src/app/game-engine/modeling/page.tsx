@@ -6,7 +6,7 @@ import { buildPageMetadata, platformPageTitle } from '@/services/seo';
 export const metadata = buildPageMetadata({
   title: platformPageTitle('Procedural Modeling Lab'),
   path: '/game-engine/modeling',
-  description: 'Build a nine-part pump in the Nayan Rust engine. Edit the Sculta recipe, inspect its parts, and run modeling checks in the browser.'
+  description: 'Build a nine-part pump in the Nayan Rust engine. Edit the modeling recipe, inspect its parts, and run modeling checks in the browser.'
 });
 
 export default function ModelingPage() {
@@ -15,8 +15,11 @@ export default function ModelingPage() {
       <header className="mb-6">
         <h1 className={H1}>Procedural modeling lab</h1>
         <p className={`${LEAD} mt-3 max-w-2xl`}>
-          Build a cutaway pump from a Sculta script. Inspect nine generated parts, edit the recipe, or run checks against the Rust engine in your
-          browser.
+          Nayan UI uses{' '}
+          <Link href="https://github.com/wrong-nebula/sculta" className="text-accent underline">
+            Sculta
+          </Link>{' '}
+          for procedural 3D modeling. Build a cutaway pump, inspect its nine parts, and edit and test the recipe in your browser.
         </p>
       </header>
       <ModelingLab />
