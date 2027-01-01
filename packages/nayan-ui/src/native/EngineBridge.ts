@@ -53,6 +53,7 @@ type BinarySpec = Omit<
   | 'worldgenTerrain'
   | 'worldgenMesh'
   | 'worldgenTilt'
+  | 'worldgenGroundHeights'
   | 'worldgenMove'
   | NativeFrames
 >;
@@ -62,6 +63,7 @@ export type EngineBridge = {
   [K in keyof BinarySpec]: BufferMethod<BinarySpec[K]>;
 } & {
   componentCreate?: Spec['componentCreate'];
+  worldgenGroundHeights?: BufferMethod<Spec['worldgenGroundHeights']>;
   /** Direct browser frame and event paths, outside the React Native codegen contract. */
   componentPresent?(document: number, width: number, height: number, pixelWidth: number, pixelHeight: number): boolean;
   documentEvent?(document: number): string | null;

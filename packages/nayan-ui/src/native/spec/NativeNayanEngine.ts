@@ -351,6 +351,7 @@ export interface Spec extends TurboModule {
   /** Builds a procedural mesh recipe: { vertices, indices }. */
   worldgenMesh(recipe: string): Object;
   worldgenGround(world: number, x: number, z: number): number;
+  worldgenGroundHeights(world: number, points: Object, heights: Object): boolean;
   worldgenSurface(world: number, x: number, z: number): number;
   /** The platform under a point, or -1. */
   worldgenPlatform(world: number, x: number, z: number): number;

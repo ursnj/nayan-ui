@@ -754,6 +754,17 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       return geometry(fn('worldgen_mesh', r, rl));
     },
     worldgenGround: (world, x, z) => fn('worldgen_ground', world, x, z),
+    ...(typeof core.engine_worldgen_ground_heights === 'function' && {
+      worldgenGroundHeights(world: number, points: ArrayBufferLike, heights: ArrayBufferLike) {
+        if (points.byteLength % 16 !== 0 || points.byteLength / 2 > heights.byteLength) return false;
+        const input = put(1, bytes(points));
+        const count = points.byteLength / 16;
+        const output = slot(0, count * 8);
+        if (!fn('worldgen_ground_heights', world, input, output, count)) return false;
+        bytes(heights).set(u8().subarray(output, output + count * 8));
+        return true;
+      }
+    }),
     worldgenSurface: (world, x, z) => fn('worldgen_surface', world, x, z),
     worldgenPlatform: (world, x, z) => fn('worldgen_platform', world, x, z),
     worldgenWalkable: (world, x, z, radius) => fn('worldgen_walkable', world, x, z, radius) !== 0,

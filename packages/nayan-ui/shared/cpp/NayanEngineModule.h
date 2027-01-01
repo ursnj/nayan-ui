@@ -200,6 +200,7 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   jsi::Object worldgenTerrain(jsi::Runtime &rt, double world, double material);
   jsi::Object worldgenMesh(jsi::Runtime &rt, jsi::String recipe);
   double worldgenGround(jsi::Runtime &rt, double world, double x, double z);
+  bool worldgenGroundHeights(jsi::Runtime &rt, double world, jsi::Object points, jsi::Object heights);
   double worldgenSurface(jsi::Runtime &rt, double world, double x, double z);
   double worldgenPlatform(jsi::Runtime &rt, double world, double x, double z);
   bool worldgenWalkable(jsi::Runtime &rt, double world, double x, double z, double radius);

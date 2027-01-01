@@ -1426,6 +1426,18 @@ double NayanEngineModule::worldgenGround(jsi::Runtime &, double world, double x,
   return nativeWork(engine_worldgen_ground, handle(world), x, z);
 }
 
+bool NayanEngineModule::worldgenGroundHeights(jsi::Runtime &rt, double world, jsi::Object points, jsi::Object heights) {
+  auto input = fileData(rt, points, "worldgenGroundHeights");
+  auto output = fileData(rt, heights, "worldgenGroundHeights");
+  const size_t stride = 2 * sizeof(double);
+  if (input.size(rt) % stride != 0 || input.size(rt) / 2 > output.size(rt)) return false;
+  const auto count = input.size(rt) / stride;
+  if (count == 0) return true;
+  if (input.data(rt) == output.data(rt)) return false;
+  return nativeWork(engine_worldgen_ground_heights, handle(world),
+      reinterpret_cast<const double *>(input.data(rt)), reinterpret_cast<double *>(output.data(rt)), count) != 0;
+}
+
 double NayanEngineModule::worldgenSurface(jsi::Runtime &, double world, double x, double z) {
   return nativeWork(engine_worldgen_surface, handle(world), x, z);
 }

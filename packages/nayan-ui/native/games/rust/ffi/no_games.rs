@@ -69,6 +69,7 @@ disabled! {
     engine_worldgen_terrain(u32, u32) -> *mut EngineGeometry => unavailable();
     engine_worldgen_mesh(*const u8, usize) -> *mut EngineGeometry => unavailable();
     engine_worldgen_ground(u32, f64, f64) -> f64 => f64::NAN;
+    engine_worldgen_ground_heights(u32, *const f64, *mut f64, usize) -> i32 => 0;
     engine_worldgen_surface(u32, f64, f64) -> i32 => 0;
     engine_worldgen_platform(u32, f64, f64) -> i32 => -1;
     engine_worldgen_walkable(u32, f64, f64, f64) -> i32 => 0;

@@ -364,6 +364,10 @@ export function useProceduralWorld(recipe: WorldRecipe, key?: string) {
               "Ground height, surface code, and platform index (or -1).",
             ],
             [
+              "groundHeights(points, out?)",
+              "Samples packed [x, z] pairs in one native call. Pass a Float64Array with one output slot per pair to reuse it across frames.",
+            ],
+            [
               "field(name, x, z)",
               "Any named field of the recipe at a world point. Throws for an unknown name.",
             ],

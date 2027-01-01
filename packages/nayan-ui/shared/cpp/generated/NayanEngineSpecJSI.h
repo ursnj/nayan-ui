@@ -172,6 +172,7 @@ protected:
     methodMap_["worldgenTerrain"] = MethodMetadata {.argCount = 2, .invoker = __worldgenTerrain};
     methodMap_["worldgenMesh"] = MethodMetadata {.argCount = 1, .invoker = __worldgenMesh};
     methodMap_["worldgenGround"] = MethodMetadata {.argCount = 3, .invoker = __worldgenGround};
+    methodMap_["worldgenGroundHeights"] = MethodMetadata {.argCount = 3, .invoker = __worldgenGroundHeights};
     methodMap_["worldgenSurface"] = MethodMetadata {.argCount = 3, .invoker = __worldgenSurface};
     methodMap_["worldgenPlatform"] = MethodMetadata {.argCount = 3, .invoker = __worldgenPlatform};
     methodMap_["worldgenWalkable"] = MethodMetadata {.argCount = 4, .invoker = __worldgenWalkable};
@@ -1531,6 +1532,16 @@ private:
       count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asNumber(),
       count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asNumber(),
       count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asNumber());
+  }
+
+  static jsi::Value __worldgenGroundHeights(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::worldgenGroundHeights) == 4,
+      "Expected worldgenGroundHeights(...) to have 4 parameters");
+    return bridging::callFromJs<bool>(rt, &T::worldgenGroundHeights,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asNumber(),
+      count <= 1 ? throw jsi::JSError(rt, "Expected argument in position 1 to be passed") : args[1].asObject(rt),
+      count <= 2 ? throw jsi::JSError(rt, "Expected argument in position 2 to be passed") : args[2].asObject(rt));
   }
 
   static jsi::Value __worldgenSurface(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {

@@ -125,6 +125,31 @@ pub extern "C" fn engine_worldgen_ground(world: u32, x: f64, z: f64) -> f64 {
     worldgen::with(world, |w| w.ground(x, z)).unwrap_or(f64::NAN)
 }
 
+/// Samples packed [x, z] pairs into a separate array of heights.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_worldgen_ground_heights(
+    world: u32, points: *const f64, heights: *mut f64, count: usize,
+) -> i32 {
+    if count == 0 {
+        return 1;
+    }
+    if points.is_null() || heights.is_null() || count > isize::MAX as usize / (2 * size_of::<f64>()) {
+        return 0;
+    }
+    worldgen::with(world, |w| {
+        let points = unsafe { std::slice::from_raw_parts(points, count * 2) };
+        let heights = unsafe { std::slice::from_raw_parts_mut(heights, count) };
+        for (point, height) in points.chunks_exact(2).zip(heights) {
+            *height = if point[0].is_finite() && point[1].is_finite() {
+                w.ground(point[0], point[1])
+            } else {
+                f64::NAN
+            };
+        }
+        1
+    }).unwrap_or(0)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn engine_worldgen_surface(world: u32, x: f64, z: f64) -> i32 {
     worldgen::with(world, |w| w.surface(x, z) as i32).unwrap_or(0)

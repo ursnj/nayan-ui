@@ -453,6 +453,7 @@ int32_t engine_worldgen_pick(uint32_t world, uint32_t run);
 EngineGeometry *engine_worldgen_terrain(uint32_t world, uint32_t material);
 EngineGeometry *engine_worldgen_mesh(const uint8_t *recipe, size_t len);
 double engine_worldgen_ground(uint32_t world, double x, double z);
+int32_t engine_worldgen_ground_heights(uint32_t world, const double *points, double *heights, size_t count);
 int32_t engine_worldgen_surface(uint32_t world, double x, double z);
 int32_t engine_worldgen_platform(uint32_t world, double x, double z);
 int32_t engine_worldgen_walkable(uint32_t world, double x, double z, double radius);

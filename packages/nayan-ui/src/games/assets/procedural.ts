@@ -385,6 +385,35 @@ export class ProceduralWorld {
   ground(x: number, z: number): number {
     return engine().worldgenGround(this.id, x, z);
   }
+  /** Samples packed world-space [x, z] pairs in one native query. Reuse `out` to avoid allocation. */
+  groundHeights(points: Float64Array, out: Float64Array = new Float64Array(points.length / 2)): Float64Array {
+    const id = this.id;
+    if (points.length % 2 || out.length < points.length / 2) {
+      throw new RangeError('ProceduralWorld.groundHeights: expected [x, z] pairs and one output slot per pair');
+    }
+    if (!points.length) return out;
+    const native = engine();
+    const input =
+      points.buffer instanceof ArrayBuffer && points.buffer !== out.buffer && points.byteOffset === 0 && points.byteLength === points.buffer.byteLength
+        ? points
+        : points.slice();
+    if (native.worldgenGroundHeights) {
+      const target =
+        out.buffer instanceof ArrayBuffer && out.byteOffset === 0 && out.byteLength === out.buffer.byteLength
+          ? out
+          : new Float64Array(points.length / 2);
+      if (native.worldgenGroundHeights(id, input.buffer, target.buffer)) {
+        if (target !== out) out.set(target);
+        return out;
+      }
+    }
+    for (let i = 0; i < input.length; i += 2) {
+      const x = input[i]!;
+      const z = input[i + 1]!;
+      out[i / 2] = Number.isFinite(x) && Number.isFinite(z) ? native.worldgenGround(id, x, z) : NaN;
+    }
+    return out;
+  }
   surface(x: number, z: number): number {
     return engine().worldgenSurface(this.id, x, z);
   }
