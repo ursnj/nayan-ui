@@ -1864,12 +1864,6 @@ const examplesSidebarItems: SidebarItem[] = [
     icon: Grid3x3,
   },
   {
-    title: "Happy New Year 2027",
-    description: "Watch the midnight show and launch your own fireworks",
-    link: "/examples/happy-new-year-2027",
-    icon: Sparkles,
-  },
-  {
     title: "Dashboard",
     description: "Try charts, forms and UI controls in multiple themes",
     link: "/examples/dashboard",
@@ -1886,6 +1880,12 @@ const examplesSidebarItems: SidebarItem[] = [
     description: "An animated penguin with editable Rust modeling recipes",
     link: "/examples/penguin-animation",
     icon: Bird,
+  },
+  {
+    title: "Happy New Year",
+    description: "Watch the midnight show and launch your own fireworks",
+    link: "/examples/happy-new-year-2027",
+    icon: Sparkles,
   },
 ];
 

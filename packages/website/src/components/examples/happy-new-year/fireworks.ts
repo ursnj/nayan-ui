@@ -137,6 +137,7 @@ export function createFireworks(world: World) {
   const manual = Array.from({ length: 3 }, () => ({ shell: createShell(world), cue: undefined as Firework | undefined }));
   let next = 0;
   const ageFor = (time: number, cue: Firework) => {
+    if (time < showDuration && time < cue.time - rise) return Infinity;
     const elapsed = time - cue.time + rise;
     return (((elapsed % showDuration) + showDuration) % showDuration) - rise;
   };
@@ -149,6 +150,10 @@ export function createFireworks(world: World) {
       next = (next + 1) % manual.length;
     },
     reset() {
+      for (const slot of timed) {
+        slot.previous = undefined;
+        hide(batch, slot.shell);
+      }
       for (const slot of manual) {
         slot.cue = undefined;
         hide(batch, slot.shell);
