@@ -22,7 +22,15 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
   turbopack: {
-    root: path.resolve(__dirname, '../..')
+    root: path.resolve(__dirname, '../..'),
+    rules: {
+      '**/node_modules/nayan-games/lib/web/*.js': {
+        loaders: [{
+          loader: path.resolve(__dirname, 'scripts/playtura-sculta-loader.cjs'),
+          options: { adapter: path.resolve(__dirname, 'src/components/games/modeling/sculta.ts') }
+        }]
+      }
+    }
   },
   output: 'standalone',
   serverExternalPackages: ['@napi-rs/canvas', 'docx', 'exceljs', 'jszip', 'pdf-lib', 'pdf-lib-encrypt', 'pdfjs-dist', 'pptxgenjs', 'sharp', 'undici'],

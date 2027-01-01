@@ -460,6 +460,11 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
         fn('modeling_free', handle);
       }
     },
+    ...(typeof core.engine_modeling_geometry === 'function' && {
+      modelingGeometry(recipe: string) {
+        return geometry(fn('modeling_geometry', ...text(0, recipe)));
+      }
+    }),
     modelLoad(value, center, fit) {
       const [p] = data(value);
       return fn('model_load', p!, bytes(value).length, +center, fit);

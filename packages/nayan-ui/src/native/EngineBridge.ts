@@ -47,6 +47,7 @@ type BinarySpec = Omit<
   | 'modelAttachRig'
   | 'jointPose'
   | 'modelingCreate'
+  | 'modelingGeometry'
   | 'modelSize'
   | 'modelBake'
   | 'textureSize'
@@ -88,6 +89,7 @@ export type EngineBridge = {
   modelAttachRig?: Spec['modelAttachRig'];
   jointPose?: Spec['jointPose'];
   modelingCreate?: Spec['modelingCreate'];
+  modelingGeometry?(recipe: string): NativeGeometry;
   modelSize(mesh: number): [x: number, y: number, z: number];
   modelBake(mesh: number, spec: string): [] | [texture: number, x: number, y: number, extent: number];
   textureSize(texture: number): [width: number, height: number];

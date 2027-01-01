@@ -1,6 +1,7 @@
 //! Each result owns its mesh ID and diagnostic until the platform bridge releases it.
 
 use std::ffi::{CString, c_char};
+use crate::ffi::geometry::{self, EngineGeometry};
 
 pub struct EngineModelingResult {
     mesh: i32,
@@ -41,6 +42,30 @@ pub unsafe extern "C" fn engine_modeling_create(recipe: *const u8, len: usize) -
         Err(error) => (-1, CString::new(error.replace('\0', " ")).unwrap_or_default()),
     };
     Box::into_raw(Box::new(EngineModelingResult { mesh, error }))
+}
+
+/// # Safety
+/// `recipe` must be readable for `len` bytes for the duration of the call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_modeling_geometry(recipe: *const u8, len: usize) -> *mut EngineGeometry {
+    #[cfg(feature = "modeling")]
+    {
+        if recipe.is_null() || len == 0 {
+            return geometry::result(Err("expected a modeling recipe".into()));
+        }
+        let json = unsafe { std::slice::from_raw_parts(recipe, len) };
+        geometry::result(serde_json::from_slice(json).map_err(|err| err.to_string()).and_then(|recipe| crate::modeling::tessellate(&recipe)))
+    }
+    #[cfg(all(not(feature = "modeling"), feature = "games"))]
+    {
+        let _ = (recipe, len);
+        geometry::result(Err("rebuild Nayan Engine with the modeling feature".into()))
+    }
+    #[cfg(not(feature = "games"))]
+    {
+        let _ = (recipe, len);
+        geometry::unavailable()
+    }
 }
 
 /// # Safety

@@ -274,6 +274,7 @@ int32_t engine_mesh_create(const float *vertices, size_t vertex_count, const uin
 // Intermediate geometry results own their memory and allocate no registered mesh IDs. Data is
 // [vertex_count, index_count, 11 floats per vertex (as u32 bits), u32 indices], valid until free.
 typedef struct EngineGeometry EngineGeometry;
+EngineGeometry *engine_modeling_geometry(const uint8_t *recipe, size_t len);
 EngineGeometry *engine_geometry_optimize(const float *vertices, size_t floats, const uint32_t *indices, size_t count, float ratio, float error, int32_t lock_borders);
 const uint32_t *engine_geometry_data(const EngineGeometry *result);
 size_t engine_geometry_size(const EngineGeometry *result);

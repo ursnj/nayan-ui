@@ -10,7 +10,7 @@ import { SITE_URL, buildBreadcrumbSchema, buildCollectionSchema, buildPageMetada
 
 const page = {
   title: 'Live Examples',
-  description: 'Try the themed Nayan UI dashboard, interactive company logos, and an animated penguin built from modeling recipes.',
+  description: 'Try interactive fireworks, the themed Nayan UI dashboard, animated company logos, and a penguin built from modeling recipes.',
   path: '/examples',
   ogType: 'website'
 };
@@ -23,6 +23,14 @@ const examples = [
     description: 'Track project status, launch milestones, and budgets in a dashboard with switchable themes.',
     width: 1440,
     height: 715
+  },
+  {
+    title: 'Happy New Year 2027',
+    slug: 'happy-new-year-2027',
+    library: 'Nayan Game Engine',
+    description: 'Orbit a colorful 3D celebration and tap the sky to launch your own fireworks.',
+    width: 1120,
+    height: 630
   },
   {
     title: 'Logo Animation',

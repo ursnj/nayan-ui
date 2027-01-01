@@ -1,6 +1,7 @@
 import { finishModel, type LoadedModel, type ModelOptions } from '../games/assets/model';
 import NativeEngine from '../native/NativeNayanEngine';
 import { prepareEngine } from '../native/prepare';
+import type { Geometry } from '../games/assets/shape';
 
 export type ModelingOptions = Pick<ModelOptions, 'center' | 'fit' | 'shine'> & {
   dialect?: 'pipe' | 'compact';
@@ -18,4 +19,11 @@ export async function createModel(code: string, options: ModelingOptions = {}): 
   const { shine = 0, ...recipe } = options;
   const mesh = NativeEngine.modelingCreate(JSON.stringify({ ...recipe, code }));
   return finishModel(NativeEngine, mesh, Number.isFinite(shine) ? Math.max(0, Math.min(1, shine)) : 0);
+}
+
+/** Builds editable geometry from a modeling recipe after the engine has been warmed up. */
+export function tessellateModel(code: string, options: Omit<ModelingOptions, 'shine'> = {}): Geometry {
+  if (!NativeEngine?.modelingGeometry) throw new Error('tessellateModel: warm up Nayan Engine with the modeling feature first');
+  const { vertices, indices } = NativeEngine.modelingGeometry(JSON.stringify({ ...options, code }));
+  return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices) };
 }

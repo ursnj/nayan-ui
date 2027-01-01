@@ -33,6 +33,18 @@ test.skipIf(!hasModeling)('the playground Sculta recipes build all three named m
   }
 });
 
+test.skipIf(!hasModeling)('Sculta returns reusable geometry without allocating a model ID', () => {
+  const before = engine.modelingCreate!(JSON.stringify({ code: 'box(1,1,1) | move(7,0,0)', center: false }));
+  const recipe = JSON.stringify({ code: 'box(1,1,1) | move(3,0,0)' });
+  const geometry = engine.modelingGeometry!(recipe);
+  const vertices = new Float32Array(geometry.vertices);
+  expect(new Uint32Array(geometry.indices)).toHaveLength(36);
+  expect(Math.min(...vertices.filter((_, index) => index % 11 === 0))).toBeCloseTo(2.5);
+  expect(() => engine.modelingGeometry!(JSON.stringify({ code: 'unknown_operation()' }))).toThrow();
+  const after = engine.modelingCreate!(JSON.stringify({ code: 'box(1,1,1) | move(8,0,0)', center: false }));
+  expect(after).toBe(before + 1);
+});
+
 test.skipIf(!hasModeling)('a Sculta mesh accepts a runtime skeleton and deforms with its joint weights', () => {
   const mesh = engine.modelingCreate!(JSON.stringify({ code: 'body = box(2, 2, 2)' }));
   const rigged = engine.modelAttachRig!(mesh, JSON.stringify({ joints: [{ name: 'base', position: [0, 0, 0] }] }));

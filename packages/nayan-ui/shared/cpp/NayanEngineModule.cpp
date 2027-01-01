@@ -851,6 +851,11 @@ double NayanEngineModule::modelingCreate(jsi::Runtime &rt, jsi::String recipe) {
   return mesh;
 }
 
+jsi::Object NayanEngineModule::modelingGeometry(jsi::Runtime &rt, jsi::String recipe) {
+  const auto json = recipe.utf8(rt);
+  return geometryResult(rt, nativeWork(engine_modeling_geometry, utf8(json), json.size()));
+}
+
 double NayanEngineModule::modelLoad(jsi::Runtime &rt, jsi::Object data, bool center, double fit) {
   jsi::ArrayBuffer buffer = fileData(rt, data, "modelLoad");
   return nativeWork(engine_model_load, buffer.data(rt), buffer.size(rt), center ? 1 : 0, static_cast<float>(fit)); // copied

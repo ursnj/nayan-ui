@@ -138,6 +138,33 @@ export class Outline {
     ]);
   }
 
+  addRoundedRect(x: number, y: number, width: number, height: number, radius: number): this {
+    const r = Math.min(radius, width / 2, height / 2);
+    if (r <= 0) return this.addRect(x, y, width, height);
+    const corners = [[x + width - r, y + r], [x + width - r, y + height - r], [x + r, y + height - r], [x + r, y + r]];
+    return this.addPolygon(corners.flatMap(([cx, cy], corner) =>
+      Array.from({ length: CURVE_STEPS + 1 }, (_, step): P2 => {
+        const angle = (corner - 1 + step / CURVE_STEPS) * Math.PI / 2;
+        return [cx! + r * Math.cos(angle), cy! + r * Math.sin(angle)];
+      })
+    ));
+  }
+
+  addCircle(x: number, y: number, radius: number): this {
+    return this.addPolygon(Array.from({ length: 4 * CURVE_STEPS }, (_, step): P2 => {
+      const angle = step * TAU / (4 * CURVE_STEPS);
+      return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+    }));
+  }
+
+  addStar(x: number, y: number, outer: number, inner: number, points = 5): this {
+    return this.addPolygon(Array.from({ length: 2 * points }, (_, step): P2 => {
+      const angle = Math.PI * step / points - Math.PI / 2;
+      const radius = step % 2 ? inner : outer;
+      return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+    }));
+  }
+
   /**
    * Samples SVG path data using fixed steps so artwork recipes stay deterministic.
    */

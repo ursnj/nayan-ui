@@ -91,6 +91,7 @@ class NayanEngineModule : public NativeNayanEngineCxxSpec<NayanEngineModule> {
   bool cacheClear(jsi::Runtime &rt);
   double shapePrepare(jsi::Runtime &rt, jsi::Object vertices, jsi::Object indices, jsi::String options);
   double modelingCreate(jsi::Runtime &rt, jsi::String recipe);
+  jsi::Object modelingGeometry(jsi::Runtime &rt, jsi::String recipe);
   double modelLoad(jsi::Runtime &rt, jsi::Object data, bool center, double fit);
   jsi::Value modelLoadAsync(jsi::Runtime &rt, jsi::Object data, bool center, double fit);
   jsi::Object modelVertices(jsi::Runtime &rt, double mesh);

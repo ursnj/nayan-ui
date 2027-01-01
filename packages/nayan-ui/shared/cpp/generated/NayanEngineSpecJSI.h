@@ -94,6 +94,7 @@ protected:
     methodMap_["cacheClear"] = MethodMetadata {.argCount = 0, .invoker = __cacheClear};
     methodMap_["shapePrepare"] = MethodMetadata {.argCount = 3, .invoker = __shapePrepare};
     methodMap_["modelingCreate"] = MethodMetadata {.argCount = 1, .invoker = __modelingCreate};
+    methodMap_["modelingGeometry"] = MethodMetadata {.argCount = 1, .invoker = __modelingGeometry};
     methodMap_["modelLoad"] = MethodMetadata {.argCount = 3, .invoker = __modelLoad};
     methodMap_["modelLoadAsync"] = MethodMetadata {.argCount = 3, .invoker = __modelLoadAsync};
     methodMap_["modelVertices"] = MethodMetadata {.argCount = 1, .invoker = __modelVertices};
@@ -843,6 +844,14 @@ private:
       bridging::getParameterCount(&T::modelingCreate) == 2,
       "Expected modelingCreate(...) to have 2 parameters");
     return bridging::callFromJs<double>(rt, &T::modelingCreate,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
+      count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
+  }
+
+  static jsi::Value __modelingGeometry(jsi::Runtime &rt, TurboModule &turboModule, const jsi::Value* args, size_t count) {
+    static_assert(
+      bridging::getParameterCount(&T::modelingGeometry) == 2,
+      "Expected modelingGeometry(...) to have 2 parameters");
+    return bridging::callFromJs<jsi::Object>(rt, &T::modelingGeometry,  static_cast<NativeNayanEngineCxxSpec*>(&turboModule)->jsInvoker_, static_cast<T*>(&turboModule),
       count <= 0 ? throw jsi::JSError(rt, "Expected argument in position 0 to be passed") : args[0].asString(rt));
   }
 

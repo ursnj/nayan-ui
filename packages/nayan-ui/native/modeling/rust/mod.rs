@@ -125,6 +125,22 @@ fn load_scene_model(scene: &Scene, recipe: &ModelRecipe, options: LoadOptions) -
     load_scene_glb(scene, recipe, options)
 }
 
+/// Evaluate a recipe into editable geometry without registering an intermediate model.
+pub fn tessellate(recipe: &ModelRecipe) -> Result<crate::assets::geometry::Geometry, String> {
+    if recipe.scene && recipe.part.is_some() {
+        return Err("choose either a named part or the full scene".into());
+    }
+    let dialect = recipe.dialect.as_deref().map(Dialect::parse_name).transpose()?.unwrap_or(Dialect::Pipe);
+    let unit = recipe.unit.as_deref().map(Unit::parse).transpose()?;
+    let options = LoadOptions {
+        center: recipe.center.unwrap_or(false),
+        fit: recipe.fit.filter(|fit| fit.is_finite() && *fit > 0.0).unwrap_or(0.0),
+    };
+    let scene = evaluate(&recipe.code, dialect, unit)?;
+    let model = load_scene_model(&scene, recipe, options)?;
+    Ok(crate::assets::geometry::Geometry { vertices: model.vertices, indices: model.indices })
+}
+
 fn load_scene_glb(scene: &Scene, recipe: &ModelRecipe, options: LoadOptions) -> Result<Model, String> {
     let bytes = if recipe.scene {
         scene.export_scene_glb_bytes(true)
