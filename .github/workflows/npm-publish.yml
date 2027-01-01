@@ -145,7 +145,7 @@ jobs:
         with:
           path: packages/nayan-ui/native/core/build/${{ matrix.output }}
           key: >-
-            npm-core-${{ matrix.runner }}-${{ runner.arch }}-${{ matrix.platform }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('packages/nayan-ui/native/core/**', 'packages/nayan-ui/native/core/.cargo/config.toml', 'packages/nayan-ui/native/*/rust/**', '.github/workflows/npm-publish.yml') }}
+            npm-core-${{ matrix.runner }}-${{ runner.arch }}-${{ matrix.platform }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('packages/nayan-ui/native/core/**', 'packages/nayan-ui/native/core/.cargo/config.toml', 'packages/nayan-ui/native/*/rust/**') }}
 
       - name: Set up Rust toolchain
         if: steps.core-cache.outputs.cache-hit != 'true'
