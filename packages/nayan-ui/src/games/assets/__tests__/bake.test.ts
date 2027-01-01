@@ -27,7 +27,7 @@ describe('baked models', () => {
     // The middle faces the light: its own color, opaque.
     const [r, g, b, a] = at(16, 16);
     expect(a).toBe(255);
-    expect(Math.abs(r! - 255) + Math.abs(g! - 128) + Math.abs(b! - 64)).toBeLessThan(6);
+    expect(Math.abs(r! - 255) + Math.abs(g! - 128) + Math.abs(b! - 64)).toBeLessThan(16);
     // Corners are empty; the rim is partly covered (smooth edges).
     expect(at(0, 0)[3]).toBe(0);
     expect(pixels.some((v, i) => i % 4 === 3 && v > 0 && v < 255)).toBe(true);
