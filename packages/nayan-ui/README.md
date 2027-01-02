@@ -145,6 +145,13 @@ const plate = await createModel('plate = box(4, 2, 0.35) | cut(cyl(0.4, 1))', { 
 world.spawn({ mesh: plate, physics: 'fixed' });
 ```
 
+The `nayan-ui/modeling` entry also provides editable geometry for outlines,
+revolved profiles, swept tubes, lofts, and primitive shapes. Call `warmUpEngine()`
+before building geometry, then register the result with `createShape()`. `Path`
+accepts SVG path data. `extrude` supports both fill rules, including overlapping
+contours, and `lathe` and `tube` can evaluate color fields in Rust. Script-based
+tessellation, lofts, and primitive geometry need the `modeling` feature.
+
 To give an agent a persistent modeling scene, add a second MCP server with
 the `eval`, `inspect`, `tx`, and `export` tools.
 

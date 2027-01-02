@@ -853,7 +853,7 @@ double NayanEngineModule::modelingCreate(jsi::Runtime &rt, jsi::String recipe) {
 
 jsi::Object NayanEngineModule::modelingGeometry(jsi::Runtime &rt, jsi::String recipe) {
   const auto json = recipe.utf8(rt);
-  return geometryResult(rt, nativeWork(engine_modeling_geometry, utf8(json), json.size()));
+  return geometryResult(rt, nativeWork(engine_modeling_geometry, reinterpret_cast<const uint8_t *>(json.data()), json.size()));
 }
 
 double NayanEngineModule::modelLoad(jsi::Runtime &rt, jsi::Object data, bool center, double fit) {

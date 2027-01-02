@@ -3,6 +3,41 @@
 use std::ffi::{CString, c_char};
 use crate::ffi::geometry::{self, EngineGeometry};
 
+#[cfg(feature = "games")]
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum GeometryRecipe {
+    Outline {
+        outline: Vec<Vec<[f32; 2]>>,
+        depth: f32,
+        even_odd: bool,
+    },
+    #[cfg(feature = "modeling")]
+    Script(crate::modeling::ModelRecipe),
+    #[cfg(not(feature = "modeling"))]
+    Script { #[serde(rename = "code")] _code: String },
+}
+
+#[cfg(feature = "games")]
+fn tessellate(recipe: GeometryRecipe) -> Result<crate::assets::geometry::Geometry, String> {
+    match recipe {
+        GeometryRecipe::Outline { mut outline, depth, even_odd } => {
+            use i_overlay::core::fill_rule::FillRule;
+            if !depth.is_finite() || depth < 0.0 || outline.iter().flatten().flatten().any(|v| !v.is_finite()) {
+                return Err("expected finite outline coordinates and a non-negative depth".into());
+            }
+            outline.retain(|contour| contour.len() >= 3);
+            let fill = if even_odd { FillRule::EvenOdd } else { FillRule::NonZero };
+            let shape = crate::assets::font::extrude(&outline, depth, fill).ok_or("the path encloses no area")?;
+            Ok(crate::assets::geometry::Geometry { vertices: shape.vertices, indices: shape.indices })
+        }
+        #[cfg(feature = "modeling")]
+        GeometryRecipe::Script(recipe) => crate::modeling::tessellate(&recipe),
+        #[cfg(not(feature = "modeling"))]
+        GeometryRecipe::Script { .. } => Err("rebuild Nayan Engine with the modeling feature to tessellate scripts".into()),
+    }
+}
+
 pub struct EngineModelingResult {
     mesh: i32,
     error: CString,
@@ -48,18 +83,14 @@ pub unsafe extern "C" fn engine_modeling_create(recipe: *const u8, len: usize) -
 /// `recipe` must be readable for `len` bytes for the duration of the call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_modeling_geometry(recipe: *const u8, len: usize) -> *mut EngineGeometry {
-    #[cfg(feature = "modeling")]
+    #[cfg(feature = "games")]
     {
         if recipe.is_null() || len == 0 {
             return geometry::result(Err("expected a modeling recipe".into()));
         }
         let json = unsafe { std::slice::from_raw_parts(recipe, len) };
-        geometry::result(serde_json::from_slice(json).map_err(|err| err.to_string()).and_then(|recipe| crate::modeling::tessellate(&recipe)))
-    }
-    #[cfg(all(not(feature = "modeling"), feature = "games"))]
-    {
-        let _ = (recipe, len);
-        geometry::result(Err("rebuild Nayan Engine with the modeling feature".into()))
+        let parsed = serde_json::from_slice(json).map_err(|err| err.to_string());
+        geometry::result(parsed.and_then(tessellate))
     }
     #[cfg(not(feature = "games"))]
     {
