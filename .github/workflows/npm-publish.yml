@@ -132,7 +132,7 @@ jobs:
             runner: ubuntu-24.04
             output: web
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: ${{ needs.resolve-pr.outputs.repository || github.repository }}
           ref: ${{ needs.resolve-pr.outputs.sha || github.sha }}
@@ -141,11 +141,11 @@ jobs:
       - name: Restore compiled platform binaries
         if: github.event_name != 'issue_comment'
         id: core-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: packages/nayan-ui/native/core/build/${{ matrix.output }}
           key: >-
-            npm-core-${{ matrix.runner }}-${{ runner.arch }}-${{ matrix.platform }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('packages/nayan-ui/native/core/**', 'packages/nayan-ui/native/core/.cargo/config.toml', 'packages/nayan-ui/native/*/rust/**', '.github/workflows/npm-publish.yml') }}
+            npm-core-${{ matrix.runner }}-${{ runner.arch }}-${{ matrix.platform }}-rust${{ env.RUST_VERSION }}-${{ hashFiles('packages/nayan-ui/native/core/**', 'packages/nayan-ui/native/core/.cargo/config.toml', 'packages/nayan-ui/native/*/rust/**') }}
 
       - name: Set up Rust toolchain
         if: steps.core-cache.outputs.cache-hit != 'true'
@@ -209,7 +209,7 @@ jobs:
           CC_wasm32_unknown_unknown: clang-18
         run: packages/nayan-ui/native/core/scripts/build-web.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: engine-core-${{ matrix.platform }}
           path: packages/nayan-ui/native/core/build
@@ -230,7 +230,7 @@ jobs:
     env:
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: ${{ needs.resolve-pr.outputs.repository || github.repository }}
           ref: ${{ needs.resolve-pr.outputs.sha || github.sha }}
@@ -261,13 +261,13 @@ jobs:
     outputs:
       tarball: ${{ steps.package.outputs.tarball }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: ${{ needs.resolve-pr.outputs.repository || github.repository }}
           ref: ${{ needs.resolve-pr.outputs.sha || github.sha }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: engine-core-*
           merge-multiple: true
@@ -282,7 +282,7 @@ jobs:
           TARBALL: ${{ steps.package.outputs.tarball }}
         run: npm publish "$TARBALL" --access public --tag "$NPM_DIST_TAG" --ignore-scripts --dry-run --loglevel=warn
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: github.event_name == 'workflow_dispatch'
         with:
           name: nayan-ui
@@ -316,7 +316,7 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: nayan-ui
           path: ${{ runner.temp }}/npm-package
