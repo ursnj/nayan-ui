@@ -30,6 +30,6 @@ if [ -z "${CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_LINKER:-}" ]; then
 fi
 # meshopt 0.7's minimal WASM math header omits functions used by its newer sources.
 export CFLAGS_wasm32_unknown_unknown="${CFLAGS_wasm32_unknown_unknown:-} -Dfloorf=__builtin_floorf -Dlog2f=__builtin_log2f -Dfrexpf=__builtin_frexpf -Dldexpf=__builtin_ldexpf -Dceilf=__builtin_ceilf -Dcosf=__builtin_cosf"
-cargo build --locked ${ENGINE_FEATURE_ARGS[@]+"${ENGINE_FEATURE_ARGS[@]}"} --manifest-path "$CORE_DIR/Cargo.toml" --target wasm32-unknown-unknown --release --lib
+cargo build --locked ${ENGINE_FEATURE_ARGS[@]+"${ENGINE_FEATURE_ARGS[@]}"} "$@" --manifest-path "$CORE_DIR/Cargo.toml" --target wasm32-unknown-unknown --release --lib
 wasm-bindgen "${CARGO_TARGET_DIR:-$CORE_DIR/target}/wasm32-unknown-unknown/release/engine_core.wasm" \
   --target web --out-dir "${NAYAN_ENGINE_WASM_OUT:-$CORE_DIR/build/web}" --out-name engine_core

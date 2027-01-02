@@ -11,7 +11,7 @@ use super::mesh::{self, MeshSpec, VERTEX_FLOATS};
 use super::rng::{Rng, derive};
 use super::solids::{Solid, Solids, Template};
 use super::terrain::{Terrain, TerrainSpec};
-use crate::assets::modelling::Geometry;
+use crate::assets::geometry::Geometry;
 use serde::Deserialize;
 use std::sync::Mutex;
 

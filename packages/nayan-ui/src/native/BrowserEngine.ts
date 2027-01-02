@@ -400,6 +400,8 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
     },
     getScratch: (id) => buffer(id, 'scratch'),
     modelRig: (mesh) => string('model_rig', [mesh]),
+    modelAttachRig:
+      typeof core.engine_model_attach_rig === 'function' ? (mesh, definition) => fn('model_attach_rig', mesh, ...text(0, definition)) : undefined,
     playClip(id, entity, name, loop, speed, fade, time) {
       const b = encoder.encode(name);
       const p = put(0, b);
@@ -408,6 +410,10 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
     stopClip(id, entity, reset) {
       return scalar('world_stop_clip', id, entity, +reset) !== 0;
     },
+    jointPose:
+      typeof core.engine_world_joint_pose === 'function'
+        ? (id, entity, pose) => scalar('world_joint_pose', id, entity, ...text(0, pose)) !== 0
+        : undefined,
     skinPoints(id, entity, vertices, output, after) {
       const count = bytes(vertices).byteLength / 4;
       if (bytes(output).byteLength < count * 12) throw new Error('skinPoints: output needs three floats per vertex');
@@ -443,12 +449,22 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [v, i, o] = inputs([bytes(vertices), bytes(indices), text]);
       return fn('shape_prepare', v!, bytes(vertices).length / 4, i!, bytes(indices).length / 4, o!, text.length);
     },
-    solidPrepare(recipe, options) {
-      const r = encoder.encode(recipe),
-        o = encoder.encode(options);
-      const [a, b] = inputs([r, o]);
-      return fn('solid_prepare', a!, r.length, b!, o.length);
+    modelingCreate(recipe) {
+      if (typeof core.engine_modeling_create !== 'function') throw new Error('Rebuild Nayan Engine with the modeling feature');
+      const handle = fn('modeling_create', ...text(0, recipe));
+      try {
+        const mesh = fn('modeling_mesh', handle);
+        if (mesh < 0) throw new Error(`NayanEngine modeling: ${cString(fn('modeling_error', handle))}`);
+        return mesh;
+      } finally {
+        fn('modeling_free', handle);
+      }
     },
+    ...(typeof core.engine_modeling_geometry === 'function' && {
+      modelingGeometry(recipe: string) {
+        return geometry(fn('modeling_geometry', ...text(0, recipe)));
+      }
+    }),
     modelLoad(value, center, fit) {
       const [p] = data(value);
       return fn('model_load', p!, bytes(value).length, +center, fit);
@@ -497,49 +513,9 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [v, i] = data(vertices, indices);
       return fn('mesh_create', v!, bytes(vertices).length / 44, i!, bytes(indices).length / 4);
     },
-    pathExtrude(points, counts, depth, evenOdd) {
-      if (counts.some((c) => !Number.isInteger(c) || c < 0) || counts.reduce((a, b) => a + b, 0) * 8 > bytes(points).length)
-        throw new Error('pathExtrude: invalid contour counts');
-      const [p, c] = inputs([bytes(points), new Uint8Array(new Uint32Array(counts).buffer)]);
-      const count = fn('path_extrude', p!, c!, counts.length, depth, +evenOdd);
-      const out = zeroed(0, count * 4);
-      fn('path_extrude_copy', out, count);
-      return copy(out, count * 4);
-    },
-    geometrySmoothNormals(vertices, indices) {
-      const [v, i] = data(vertices, indices);
-      fn('geometry_smooth_normals', v!, bytes(vertices).length / 44, i!, bytes(indices).length / 4);
-      bytes(vertices).set(u8().subarray(v!, v! + vertices.byteLength));
-    },
-    geometrySolid(recipe) {
-      const b = encoder.encode(recipe);
-      const p = put(0, b);
-      return geometry(fn('geometry_solid', p, b.length));
-    },
     geometryOptimize(vertices, indices, ratio, error, lock) {
       const [v, i] = data(vertices, indices);
       return geometry(fn('geometry_optimize', v!, bytes(vertices).length / 4, i!, bytes(indices).length / 4, ratio, error, +lock));
-    },
-    geometryFaceOutward(vertices, indices) {
-      const [v, i] = data(vertices, indices);
-      fn('geometry_face_outward', v!, bytes(vertices).length / 44, i!, bytes(indices).length / 4);
-      bytes(indices).set(u8().subarray(i!, i! + indices.byteLength));
-    },
-    geometryPlace(vertices, indices, placement, first, outVertices, vertexOffset, outIndices, indexOffset) {
-      const vbytes = bytes(vertices),
-        ibytes = bytes(indices);
-      if (
-        placement.length < 13 ||
-        vertexOffset < 0 ||
-        indexOffset < 0 ||
-        vertexOffset * 4 + vbytes.length > bytes(outVertices).length ||
-        indexOffset * 4 + ibytes.length > bytes(outIndices).length
-      )
-        throw new Error('geometryPlace: invalid output bounds');
-      const [v, i, p, ov, oi] = inputs([vbytes, ibytes, new Uint8Array(new Float32Array(placement).buffer), bytes(outVertices), bytes(outIndices)]);
-      fn('geometry_place', v!, vbytes.length / 44, i!, ibytes.length / 4, p!, first, ov! + vertexOffset * 4, oi! + indexOffset * 4);
-      bytes(outVertices).set(u8().subarray(ov!, ov! + outVertices.byteLength));
-      bytes(outIndices).set(u8().subarray(oi!, oi! + outIndices.byteLength));
     },
     textureLoad(value) {
       const [p] = data(value);
@@ -782,14 +758,18 @@ export function createBrowserEngine(core: WasmCore): EngineBridge {
       const [r, rl] = text(0, recipe);
       return geometry(fn('worldgen_mesh', r, rl));
     },
-    worldgenPaint(vertices, recipe) {
-      const [v] = data(vertices);
-      const [r, rl] = text(1, recipe);
-      const ok = fn('worldgen_paint', v!, bytes(vertices).length / 44, r, rl) !== 0;
-      if (ok) bytes(vertices).set(u8().subarray(v!, v! + vertices.byteLength));
-      return ok;
-    },
     worldgenGround: (world, x, z) => fn('worldgen_ground', world, x, z),
+    ...(typeof core.engine_worldgen_ground_heights === 'function' && {
+      worldgenGroundHeights(world: number, points: ArrayBufferLike, heights: ArrayBufferLike) {
+        if (points.byteLength % 16 !== 0 || points.byteLength / 2 > heights.byteLength) return false;
+        const input = put(1, bytes(points));
+        const count = points.byteLength / 16;
+        const output = slot(0, count * 8);
+        if (!fn('worldgen_ground_heights', world, input, output, count)) return false;
+        bytes(heights).set(u8().subarray(output, output + count * 8));
+        return true;
+      }
+    }),
     worldgenSurface: (world, x, z) => fn('worldgen_surface', world, x, z),
     worldgenPlatform: (world, x, z) => fn('worldgen_platform', world, x, z),
     worldgenWalkable: (world, x, z, radius) => fn('worldgen_walkable', world, x, z, radius) !== 0,

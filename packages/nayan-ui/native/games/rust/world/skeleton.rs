@@ -3,10 +3,20 @@
 use super::*;
 use crate::assets::{
     model,
-    skeleton::{PALETTE_FLOATS, SkinDraw, Transform},
+    rig::normalized_rotation,
+    skeleton::{MAX_JOINTS, PALETTE_FLOATS, SkinDraw, Transform},
 };
 use rapier3d::glamx::{Mat4, Vec4};
+use serde::Deserialize;
 use std::sync::Arc;
+
+#[derive(Deserialize)]
+pub(crate) struct JointPose {
+    joint: usize,
+    translation: Option<[f32; 3]>,
+    rotation: Option<[f32; 4]>,
+    scale: Option<[f32; 3]>,
+}
 
 pub(super) struct Player {
     model: Arc<model::Model>,
@@ -22,6 +32,7 @@ pub(super) struct Player {
     from: Vec<Transform>,
     pose: Vec<Transform>,
     globals: Vec<Mat4>,
+    offsets: Vec<Option<Transform>>,
 }
 
 impl Player {
@@ -40,10 +51,11 @@ impl Player {
             from: Vec::new(),
             pose: Vec::new(),
             globals: Vec::new(),
+            offsets: Vec::new(),
         }
     }
 
-    fn evaluate(&mut self, time: f64, elapsed: f32, out: &mut [f32; PALETTE_FLOATS]) {
+    fn sample_pose(&mut self, time: f64, elapsed: f32) {
         let rig = self.model.skeleton.as_ref().unwrap();
         if let Some(clip) = self.clip {
             let duration = rig.clips[clip].duration;
@@ -63,15 +75,13 @@ impl Player {
                 *p = from.blend(*p, t);
             }
         }
-        rig.palette(&self.pose, &mut self.globals, out);
     }
 
-    fn render(&mut self, alpha: f32, steps: usize, out: &mut [f32; PALETTE_FLOATS]) {
+    fn render_time(&self, alpha: f32, steps: usize) -> (f64, f32) {
         if self.paused {
-            self.evaluate(self.time, self.elapsed, out);
-            return;
+            return (self.time, self.elapsed);
         }
-        let (time, fade) = if steps == 0 {
+        if steps == 0 {
             (
                 self.previous_time + (self.time - self.previous_time) * alpha as f64,
                 self.previous_elapsed + (self.elapsed - self.previous_elapsed) * alpha,
@@ -79,8 +89,17 @@ impl Player {
         } else {
             let dt = (steps as f32 - 1.0 + alpha) * FIXED_DT;
             (self.time + (dt * self.speed) as f64, self.elapsed + dt)
-        };
-        self.evaluate(time, fade, out);
+        }
+    }
+
+    fn render(&mut self, alpha: f32, steps: usize, out: &mut [f32; PALETTE_FLOATS]) {
+        let (time, elapsed) = self.render_time(alpha, steps);
+        self.sample_pose(time, elapsed);
+        self.model
+            .skeleton
+            .as_ref()
+            .unwrap()
+            .palette_with_pose(&self.pose, &self.offsets, &mut self.globals, out);
     }
 }
 
@@ -109,42 +128,63 @@ impl World {
         if !speed.is_finite() || speed < 0.0 || !fade.is_finite() || fade < 0.0 || !time.is_finite() {
             return false;
         }
-        if time < 0.0
-            && let Some(player) = self.skeletons.get_mut(&entity)
-            && Arc::ptr_eq(&player.model, &model)
-            && player.clip == Some(clip)
-        {
+        let player = self.skeletons.entry(entity).or_insert_with(|| Player::bind(model.clone()));
+        if !Arc::ptr_eq(&player.model, &model) {
+            *player = Player::bind(model);
+        }
+        if time < 0.0 && player.clip == Some(clip) {
             player.paused = false;
             player.looping = looping;
             player.speed = speed;
             return true;
         }
-        let mut from = rig.nodes.iter().map(|node| node.rest).collect::<Vec<_>>();
-        if let Some(mut previous) = self.skeletons.remove(&entity)
-            && Arc::ptr_eq(&previous.model, &model)
-        {
-            previous.render(self.alpha, 0, &mut [0.0; PALETTE_FLOATS]);
-            from = previous.pose;
+        if fade > 0.0 {
+            let (current, elapsed) = player.render_time(self.alpha, 0);
+            player.sample_pose(current, elapsed);
+            std::mem::swap(&mut player.from, &mut player.pose);
         }
         let time = time.max(0.0) as f64;
-        self.skeletons.insert(
-            entity,
-            Player {
-                model,
-                clip: Some(clip),
-                looping,
-                speed,
-                paused: false,
-                time,
-                previous_time: time,
-                fade,
-                elapsed: 0.0,
-                previous_elapsed: 0.0,
-                from,
-                pose: Vec::new(),
-                globals: Vec::new(),
-            },
-        );
+        player.clip = Some(clip);
+        player.looping = looping;
+        player.speed = speed;
+        player.paused = false;
+        player.time = time;
+        player.previous_time = time;
+        player.fade = fade;
+        player.elapsed = 0.0;
+        player.previous_elapsed = 0.0;
+        true
+    }
+
+    /// Replace the local offsets layered over a character's current clip or rest pose.
+    pub(crate) fn set_joint_pose(&mut self, entity: Entity, pose: &[JointPose]) -> bool {
+        let Some(player) = self.skeletons.get_mut(&entity) else { return false };
+        if pose.is_empty() {
+            player.offsets.clear();
+            return true;
+        }
+        let rig = player.model.skeleton.as_ref().unwrap();
+        if pose.len() > MAX_JOINTS {
+            return false;
+        }
+        let mut offsets = vec![None; rig.nodes.len()];
+        for offset in pose {
+            let Some(joint) = rig.joints.get(offset.joint) else { return false };
+            let translation = Vec3::from_array(offset.translation.unwrap_or([0.0; 3]));
+            let scale = Vec3::from_array(offset.scale.unwrap_or([1.0; 3]));
+            let Some(rotation) = normalized_rotation(offset.rotation.unwrap_or([0.0, 0.0, 0.0, 1.0])) else {
+                return false;
+            };
+            if !translation.is_finite() || !scale.is_finite() || offsets[joint.node].is_some() {
+                return false;
+            }
+            offsets[joint.node] = Some(Transform {
+                translation,
+                rotation,
+                scale,
+            });
+        }
+        player.offsets = offsets;
         true
     }
 
@@ -152,7 +192,9 @@ impl World {
     pub fn stop_clip(&mut self, entity: Entity, reset: bool) -> bool {
         let Some(player) = self.skeletons.get_mut(&entity) else { return false };
         if reset {
-            *player = Player::bind(player.model.clone());
+            player.clip = None;
+            player.paused = true;
+            player.fade = 0.0;
             return true;
         }
         let time = player.previous_time + (player.time - player.previous_time) * self.alpha as f64;

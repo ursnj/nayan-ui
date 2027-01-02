@@ -17,11 +17,9 @@
 pub mod field;
 pub mod math;
 pub mod mesh;
-pub mod paint;
 pub mod rng;
 pub mod solids;
 pub mod store;
-pub mod sweep;
 pub mod terrain;
 pub mod world;
 

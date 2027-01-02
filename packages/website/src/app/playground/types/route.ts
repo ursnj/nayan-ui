@@ -37,7 +37,7 @@ export async function GET() {
     content: 'export * from "./lib/web/types/src/index";\n',
   });
   // The same editor also runs the focused imports used in component reference examples.
-  for (const entry of ["components", "animations", "drawing", "games", "markdown", "video"]) {
+  for (const entry of ["components", "animations", "drawing", "games", "markdown", "modeling", "video"]) {
     libs.push({
       path: `file:///node_modules/nayan-ui/${entry}.d.ts`,
       content: `export * from "./lib/web/types/src/${entry}/index";\n`,

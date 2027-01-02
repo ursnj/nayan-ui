@@ -520,7 +520,7 @@ impl ComponentDocument {
         self.layout_rects.retain(|id, _| ids.contains(id));
         self.layout_clips.retain(|id, _| ids.contains(id));
         self.lists.retain(|id, state| {
-            state.retain_painted_rows(&ids);
+            state.update_tree(&ids);
             ids.contains(id)
         });
         self.flow_lists.retain(|id, _| ids.contains(id));

@@ -355,8 +355,6 @@ describe('shared engine API backed by real WebAssembly', () => {
     };
     expect(optimized.vertices.byteLength).toBeGreaterThan(0);
     expect(engine.meshAlias(0)).toBeGreaterThanOrEqual(16);
-    const solid = engine.geometrySolid('{"solid":{"kind":"sphere","radius":1},"resolution":12}') as { vertices: ArrayBuffer };
-    expect(solid.vertices.byteLength).toBeGreaterThan(0);
     const font = engine.fontLoad((await readFile(new URL('../core/tests/fixtures/Inter-Bold.ttf', import.meta.url))).buffer, 0.01, '12AB', 0);
     expect(font).toBeGreaterThanOrEqual(0);
     expect(engine.fontGlyphs(font).length).toBeGreaterThan(4);

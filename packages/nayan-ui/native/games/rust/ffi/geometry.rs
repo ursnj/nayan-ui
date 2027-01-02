@@ -1,11 +1,8 @@
-//! Owned, reentrant modelling results. The bridge copies their buffers and frees each handle.
+//! Owned geometry results. The bridge copies their buffers and frees each handle.
 #![allow(clippy::missing_safety_doc)]
 
 #[cfg(feature = "games")]
-use crate::assets::{
-    geometry,
-    modelling::{self, Geometry},
-};
+use crate::assets::geometry::{self, Geometry};
 use std::ffi::{CString, c_char};
 
 pub struct EngineGeometry {
@@ -35,15 +32,6 @@ pub(crate) fn result(value: Result<Geometry, String>) -> *mut EngineGeometry {
         Err(error) => (Vec::new(), CString::new(error.replace('\0', " ")).unwrap_or_default()),
     };
     Box::into_raw(Box::new(EngineGeometry { data, error }))
-}
-
-#[cfg(feature = "games")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_geometry_solid(recipe: *const u8, len: usize) -> *mut EngineGeometry {
-    if recipe.is_null() || len == 0 || len > 1_000_000 {
-        return result(Err("invalid solid recipe buffer".into()));
-    }
-    result(modelling::generate(unsafe { std::slice::from_raw_parts(recipe, len) }))
 }
 
 #[cfg(feature = "games")]
@@ -101,11 +89,10 @@ mod tests {
     #[test]
     fn independent_results_survive_later_requests_and_errors() {
         unsafe {
-            let json = br#"{"solid":{"kind":"sphere","radius":1},"resolution":16}"#;
-            let a = engine_geometry_solid(json.as_ptr(), json.len());
+            let a = engine_geometry_optimize(std::ptr::null(), 0, std::ptr::null(), 0, 1., 0.001, 1);
             let bytes = engine_geometry_size(a);
-            let b = engine_geometry_solid(std::ptr::null(), 0);
-            assert!(bytes > 8);
+            let b = engine_geometry_optimize(std::ptr::null(), 1, std::ptr::null(), 0, 1., 0.001, 1);
+            assert_eq!(bytes, 8);
             assert_eq!(engine_geometry_size(a), bytes);
             assert_eq!(engine_geometry_size(b), 0);
             assert_ne!(*engine_geometry_error(b), 0);

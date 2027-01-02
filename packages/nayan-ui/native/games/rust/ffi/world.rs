@@ -387,6 +387,18 @@ pub unsafe extern "C" fn engine_world_stop_clip(w: *mut World, entity: u32, rese
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_world_joint_pose(w: *mut World, entity: u32, data: *const u8, len: usize) -> i32 {
+    let Some(w) = (unsafe { world(w) }) else { return 0 };
+    if data.is_null() || len == 0 || len > 128 * 1024 {
+        return 0;
+    }
+    let Ok(pose) = serde_json::from_slice::<Vec<_>>(unsafe { std::slice::from_raw_parts(data, len) }) else {
+        return 0;
+    };
+    w.set_joint_pose(Entity(entity), &pose) as i32
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_world_skin_points(w: *mut World, entity: u32, indices: *const u32, count: usize, out: *mut f32, after: f32) -> i32 {
     let Some(w) = (unsafe { world(w) }) else { return 0 };
     if indices.is_null() || out.is_null() || count > 1_000_000 {

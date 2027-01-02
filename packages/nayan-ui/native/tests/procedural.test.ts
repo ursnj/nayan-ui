@@ -4,13 +4,20 @@ import { createBrowserEngine, type WasmCore } from '../../src/native/BrowserEngi
 
 type Procedural = typeof import('../../src/games/assets/procedural');
 let api: Procedural;
+let batches = 0;
 
 beforeAll(async () => {
   const { default: init } = await import('../core/build/web/engine_core.js');
   const core = (await init({
     module_or_path: await readFile(new URL('../core/build/web/engine_core_bg.wasm', import.meta.url))
   })) as unknown as WasmCore;
-  mock.module('../../src/native/NativeNayanEngine', () => ({ default: createBrowserEngine(core) }));
+  const bridge = createBrowserEngine(core);
+  const batch = bridge.worldgenGroundHeights;
+  if (batch) bridge.worldgenGroundHeights = (...args) => {
+    batches++;
+    return batch(...args);
+  };
+  mock.module('../../src/native/NativeNayanEngine', () => ({ default: bridge }));
   api = await import('../../src/games/assets/procedural');
 });
 
@@ -108,6 +115,28 @@ describe('procedural worlds built by the shared core', () => {
       world.dispose();
     }
     expect(() => world.ground(0, 0)).toThrow('dispose');
+  });
+
+  test('samples terrain in one batch and supports reusable output views', () => {
+    const world = api.generateWorld(recipe(3, 0.33));
+    const points = new Float64Array([42, -8, 0, 10, 2, Number.NaN, 0, 42]).subarray(1, 7);
+    const buffer = new Float64Array([9, 9, 9, 9, 9]);
+    const out = buffer.subarray(1, 4);
+    const before = batches;
+    try {
+      expect(world.groundHeights(points, out)).toBe(out);
+      expect([...buffer]).toEqual([9, world.ground(-8, 0), world.ground(10, 2), Number.NaN, 9]);
+      expect(batches - before).toBe(1);
+      const shared = new Float64Array([-8, 0, 10, 2]);
+      world.groundHeights(shared, shared.subarray(0, 2));
+      expect([...shared]).toEqual([world.ground(-8, 0), world.ground(10, 2), 10, 2]);
+      expect(world.groundHeights(new Float64Array(0))).toHaveLength(0);
+      expect(() => world.groundHeights(new Float64Array(3))).toThrow(RangeError);
+      expect(() => world.groundHeights(points, new Float64Array(2))).toThrow(RangeError);
+    } finally {
+      world.dispose();
+    }
+    expect(() => world.groundHeights(points, out)).toThrow('dispose');
   });
 
   test('the same recipe builds the same world, async included', async () => {

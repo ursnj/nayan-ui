@@ -55,7 +55,7 @@ impl Default for LoadOptions {
 pub fn parse(bytes: &[u8], options: LoadOptions) -> Result<Model, String> {
     let gltf = gltf::Gltf::from_slice_without_validation(bytes).map_err(|e| format!("not a valid glTF file: {e}"))?;
     validate(gltf.document.as_json())?;
-    let buffers = super::compression::buffers(&gltf)?;
+    let buffers = super::compression::buffers(&gltf.document, gltf.blob)?;
 
     let scene = gltf
         .document
@@ -274,18 +274,7 @@ impl<'a> Builder<'a> {
     }
 
     fn finish(mut self, options: LoadOptions) -> Model {
-        let (min, max) = self
-            .positions
-            .iter()
-            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), &p| (lo.min(p), hi.max(p)));
-        let center = if options.center { (min + max) / 2.0 } else { Vec3::ZERO };
-        let size = max - min;
-        let scale = if options.fit > 0.0 && size.max_element() > 0.0 {
-            options.fit / size.max_element()
-        } else {
-            1.0
-        };
-
+        let (center, scale, half_extents) = normalization(self.positions.iter().copied(), options);
         let mut vertices = Vec::with_capacity(self.positions.len() * VERTEX_FLOATS);
         for (((p, n), c), uv) in self.positions.iter().zip(&self.normals).zip(&self.colors).zip(&self.uvs) {
             let p = (*p - center) * scale;
@@ -297,12 +286,24 @@ impl<'a> Builder<'a> {
         Model {
             vertices,
             indices: self.indices,
-            half_extents: size * scale / 2.0,
+            half_extents,
             texture: None,
             skin: self.skin,
             skeleton: self.skeleton.map(Arc::new),
         }
     }
+}
+
+pub(crate) fn normalization(positions: impl Iterator<Item = Vec3>, options: LoadOptions) -> (Vec3, f32, Vec3) {
+    let (min, max) = positions.fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), p| (lo.min(p), hi.max(p)));
+    let center = if options.center { (min + max) / 2.0 } else { Vec3::ZERO };
+    let size = max - min;
+    let scale = if options.fit > 0.0 && size.max_element() > 0.0 {
+        options.fit / size.max_element()
+    } else {
+        1.0
+    };
+    (center, scale, size * scale / 2.0)
 }
 
 /// Whether the gltf reader can read the attributes `add_primitive` uses without panicking: it trusts
@@ -367,8 +368,7 @@ pub fn load(bytes: &[u8], options: LoadOptions) -> Result<MeshId, String> {
     super::record_error(parse(bytes, options).and_then(register))
 }
 
-fn push(entry: Entry) -> Result<MeshId, String> {
-    let mut meshes = MESHES.lock().map_err(|_| "mesh registry unavailable".to_string())?;
+fn push(meshes: &mut Vec<Entry>, entry: Entry) -> Result<MeshId, String> {
     let id = FIRST_MODEL_MESH as usize + meshes.len();
     if id >= crate::MAX_MESHES {
         return Err(format!(
@@ -385,21 +385,19 @@ fn push(entry: Entry) -> Result<MeshId, String> {
 /// Identical geometry gets the id it already has: the registry outlives the JS runtime (a reload
 /// rebuilds every shape and font), and ids are few.
 pub fn register(model: Model) -> Result<MeshId, String> {
-    {
-        let meshes = MESHES.lock().map_err(|_| "mesh registry unavailable".to_string())?;
-        let same = |m: &Model| {
-            m.skin == model.skin
-                && m.skeleton == model.skeleton
-                && m.texture == model.texture
-                && m.indices == model.indices
-                && m.vertices.len() == model.vertices.len()
-                && m.vertices.iter().zip(&model.vertices).all(|(a, b)| a.to_bits() == b.to_bits())
-        };
-        if let Some(index) = meshes.iter().position(|e| matches!(e, Entry::Model(m) if same(m))) {
-            return Ok((FIRST_MODEL_MESH as usize + index) as MeshId);
-        }
+    let mut meshes = MESHES.lock().map_err(|_| "mesh registry unavailable".to_string())?;
+    let same = |m: &Model| {
+        m.skin == model.skin
+            && m.skeleton == model.skeleton
+            && m.texture == model.texture
+            && m.indices == model.indices
+            && m.vertices.len() == model.vertices.len()
+            && m.vertices.iter().zip(&model.vertices).all(|(a, b)| a.to_bits() == b.to_bits())
+    };
+    if let Some(index) = meshes.iter().position(|e| matches!(e, Entry::Model(m) if same(m))) {
+        return Ok((FIRST_MODEL_MESH as usize + index) as MeshId);
     }
-    push(Entry::Model(Arc::new(model)))
+    push(&mut meshes, Entry::Model(Arc::new(model)))
 }
 
 /// A new mesh id drawn with `base`'s geometry (a built-in shape or a registered mesh). The
@@ -409,7 +407,8 @@ pub fn alias(base: MeshId) -> Result<MeshId, String> {
     if base >= FIRST_MODEL_MESH && get(base).is_none() {
         return Err("unknown mesh".into());
     }
-    super::record_error(push(Entry::Alias(base)))
+    let result = MESHES.lock().map_err(|_| "mesh registry unavailable".to_string()).and_then(|mut meshes| push(&mut meshes, Entry::Alias(base)));
+    super::record_error(result)
 }
 
 /// The mesh whose geometry `mesh` uses: itself, or what it aliases.

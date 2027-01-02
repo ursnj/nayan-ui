@@ -123,11 +123,3 @@ pub unsafe extern "C" fn engine_shape_prepare(
     );
     crate::assets::record_error(result).map_or(-1, i32::from)
 }
-#[cfg(feature = "games")]
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_solid_prepare(recipe: *const u8, count: usize, options: *const u8, length: usize) -> i32 {
-    let (Some(recipe), Some(options)) = (unsafe { text(recipe, count) }, unsafe { text(options, length) }) else {
-        return -1;
-    };
-    crate::assets::record_error(prepared::solid(recipe, options)).map_or(-1, i32::from)
-}

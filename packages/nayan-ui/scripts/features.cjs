@@ -1,6 +1,7 @@
 // These are the public Cargo features used by host build integrations.
 const supported = new Set([
   'games',
+  'modeling',
   'drawing',
   'components',
   'charts',

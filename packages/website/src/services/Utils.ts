@@ -1877,9 +1877,15 @@ const examplesSidebarItems: SidebarItem[] = [
   },
   {
     title: "Penguin Animation",
-    description: "Playtura’s procedural penguin with ten animated actions",
+    description: "An animated penguin with editable Rust modeling recipes",
     link: "/examples/penguin-animation",
     icon: Bird,
+  },
+  {
+    title: "Happy New Year",
+    description: "Watch the midnight show and launch your own fireworks",
+    link: "/examples/happy-new-year-2027",
+    icon: Sparkles,
   },
 ];
 
@@ -1908,12 +1914,13 @@ export const engineSidebarItems: SidebarItem[] = [
   engineSidebarItem("audio-haptics", "Audio & Haptics", Radio),
   engineSidebarItem("drawing", "Drawing & Painting", PenTool),
   { title: "Assets & Geometry", description: "", link: "", isHeading: true },
+  engineSidebarItem("modeling", "Procedural Modeling", Layers),
   engineSidebarItem("models-textures", "Models & Textures", Images),
   engineSidebarItem("text-fonts", "Text & Fonts", TextCursorInput),
-  engineSidebarItem("procedural-geometry", "Procedural Geometry", PenTool),
-  engineSidebarItem("surfaces-lofts", "Surfaces & Lofts", Map),
+  engineSidebarItem("procedural-geometry", "Mesh Registration", PenTool),
+  engineSidebarItem("surfaces-lofts", "Profiles & Surfaces", Map),
   engineSidebarItem("procedural-worlds", "Procedural Worlds", Mountain),
-  engineSidebarItem("solid-modelling", "Solid Modelling", Layers),
+  engineSidebarItem("mesh-optimization", "Mesh Optimization", Layers),
   { title: "Advanced", description: "", link: "", isHeading: true },
   engineSidebarItem("cache-performance", "Cache & Performance", Gauge),
   engineSidebarItem("render-source", "RenderSource", Code2),

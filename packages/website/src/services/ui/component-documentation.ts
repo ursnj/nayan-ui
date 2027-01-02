@@ -141,7 +141,7 @@ export const componentDocumentation = {
   ],
   list: [
     'Use NList for large feeds, result sets, and grids that would be expensive to mount in full. A stable key for each record gives the renderer a way to retain item identity across pagination, sorting, and updates.',
-    'Bound the viewport with height or the surrounding layout. Set width for a fixed-width list, or use w-full to fill the parent. Use content container padding for row gutters and supply the appropriate item size estimate.',
+    'Bound the viewport with height or the surrounding layout, and supply an item size or estimate. Synchronous scrolling prioritizes missing visible rows and holds the viewport during distant jumps. Pass synchronous={false} to opt out.',
     ['scroll-view', 'empty-state']
   ],
   loading: [

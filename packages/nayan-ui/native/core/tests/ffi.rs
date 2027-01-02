@@ -1,6 +1,6 @@
 //! Exercise the shipped C ABI with owned buffers, null handles and malformed payloads.
 //! No GPU surface, audio device or mobile host is required.
-use engine_core::ffi::{cache::*, media::*, model::*, modelling::*};
+use engine_core::ffi::{cache::*, geometry::*, media::*, model::*};
 #[cfg(feature = "games")]
 use engine_core::{DESC_LEN, NO_ENTITY, World, ffi::world::*};
 use std::{ffi::CStr, ptr, sync::Mutex};
@@ -141,7 +141,7 @@ fn invalid_asset_handles_and_payloads_do_not_overwrite_callers_memory() {
         let mut json = vec![0; length + 1];
         assert_eq!(engine_model_rig(bad, json.as_mut_ptr(), json.len()), length);
         let value: serde_json::Value = serde_json::from_slice(&json[..length]).unwrap();
-        assert_eq!(value, serde_json::json!({"joints":0,"clips":[]}));
+        assert_eq!(value, serde_json::json!({"joints":0,"jointNames":[],"clips":[]}));
         assert_eq!(json[length], 0);
         assert_eq!(engine_audio_load_wav(ptr::null(), 0), -1);
         assert_eq!(engine_audio_load_wav(b"bad".as_ptr(), 3), -1);
@@ -190,19 +190,16 @@ fn geometry_results_own_their_buffers_and_report_null_oversize_and_malformed_inp
         assert!(engine_geometry_data(ptr::null()).is_null());
         assert!(!CStr::from_ptr(engine_geometry_error(ptr::null())).is_empty());
         engine_geometry_free(ptr::null_mut());
-        let recipe = br#"{"solid":{"kind":"sphere","radius":0.75},"resolution":12}"#;
-        let good = engine_geometry_solid(recipe.as_ptr(), recipe.len());
+        let vertices = [
+            0., 0., 0., 0., 0., 1., 1., 1., 1., 0., 0., 1., 0., 0., 0., 0., 1., 1., 1., 1., 1., 0., 0., 1., 0., 0., 0., 1., 1., 1., 1., 0., 1.,
+        ];
+        let indices = [0, 1, 2];
+        let good = engine_geometry_optimize(vertices.as_ptr(), vertices.len(), indices.as_ptr(), indices.len(), 1., 0.001, 1);
         let size = engine_geometry_size(good);
         assert!(size > 8);
         let snapshot = std::slice::from_raw_parts(engine_geometry_data(good), size / 4).to_vec();
         assert!(snapshot[0] > 0 && snapshot[1].is_multiple_of(3));
         assert_eq!(size / 4, 2 + snapshot[0] as usize * 11 + snapshot[1] as usize);
-        for (data, length) in [(ptr::null(), 0), (b"x".as_ptr(), 1_000_001), (b"{}".as_ptr(), 2)] {
-            let bad = engine_geometry_solid(data, length);
-            assert_eq!(engine_geometry_size(bad), 0);
-            assert!(!CStr::from_ptr(engine_geometry_error(bad)).is_empty());
-            engine_geometry_free(bad);
-        }
         for (floats, count) in [(1, 0), (44_000_001, 0), (0, 24_000_001)] {
             let bad = engine_geometry_optimize(ptr::null(), floats, ptr::null(), count, 1., 0.01, 1);
             assert_eq!(engine_geometry_size(bad), 0);

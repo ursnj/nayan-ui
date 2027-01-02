@@ -550,17 +550,15 @@ export const MyGame = engineGame(GAME_IDS.MY_GAME, (props) => {
   );
 });`;
 
-export const sceneCode = `import { effects, extrude, merge, Path, quat, type Entity, type World } from 'nayan-ui';
-import { createGameMesh, meshCache } from '../shared/EngineMeshes';
+export const sceneCode = `import { effects, quat, type Entity, type Model, type World } from 'nayan-ui/games';
+import { createModel } from 'nayan-ui/modeling';
 
-const cached = meshCache('my-game/MyGameScene:'); // folder-prefixed key
-const block = () =>
-  cached('block', () =>
-    createGameMesh(merge([{ geometry: extrude(new Path().addRoundedRect(-20, -10, 40, 20, 4), { depth: 16 }) }]), { shine: 0.4 })
-  );
+// Await once during asset loading, then pass the same mesh to each spawn.
+export const prepareBlock = () =>
+  createModel('block = extrude2d(rect2d(40,20,r=4),-8,8) | rot(90,0,0)', { part: 'block' });
 
-export const spawnBlock = (world: World, x: number, y: number, color: string): Entity =>
-  world.spawn({ mesh: block(), position: [x, y, 0], color }); // CSS string or 0..1 tuple
+export const spawnBlock = (world: World, block: Model, x: number, y: number, color: string): Entity =>
+  world.spawn({ mesh: block, position: [x, y, 0], color });
 
 export function moveBlocks(world: World, blocks: { entity: Entity; x: number; y: number; angle: number }[]) {
   const t = world.transforms; // allocation-free, applied when the world steps

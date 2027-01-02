@@ -11,6 +11,7 @@ const loaders = {
   'nayan-ui/games': () => import('nayan-ui/games'),
   'nayan-ui/icons/catalog': () => import('nayan-ui/icons/catalog'),
   'nayan-ui/markdown': () => import('nayan-ui/markdown'),
+  'nayan-ui/modeling': () => import('nayan-ui/modeling'),
   'nayan-ui/video': () => import('nayan-ui/video')
 };
 

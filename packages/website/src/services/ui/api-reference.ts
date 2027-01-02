@@ -3,7 +3,7 @@ import type { EngineGuide } from "./types";
 export const apiReferenceGuide: EngineGuide = {
   "slug": "api-reference",
   "title": "Public API reference",
-  "description": "291 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
+  "description": "265 named exports from the nayan-ui compatibility entry, with links to game engine guides and focused module references.",
   "sections": [
     {
       "id": "reading-the-reference",
@@ -112,12 +112,14 @@ export declare class World implements RenderSource {
     impulse(e: Entity, impulse: Vec3): void;
     /** Native world backing this render source; bone palettes stay in Rust. */
     get nativeWorld(): number;
-    /** Play a named GLB clip. Re-selecting it changes speed without restarting; \`time\` explicitly seeks.
+    /** Play a named clip. Re-selecting it changes speed without restarting; \`time\` explicitly seeks.
      * \`fade\` crossfades from the current pose (seconds). A speed of zero holds a pose for a ready screen.
      */
     playClip(entity: Entity, clip: string, options?: ClipOptions): boolean;
-    /** Hold the current GLB pose, or return to its bind pose with \`reset\`. */
+    /** Hold the current clip pose, or return to the rest pose with \`reset\`. Joint offsets still apply. */
     stopClip(entity: Entity, reset?: boolean): boolean;
+    /** Replace an entity's joint offsets in one update. Pass an empty array to clear them. */
+    setJointPose(entity: Entity, pose: readonly JointPose[]): boolean;
     /** Sample selected animated vertices in model space for foot contact and attachments.
      * Reuse both arrays. \`after\` previews the interpolated pose following the next update.
      */
@@ -792,6 +794,11 @@ export type ScoreboardHandlers = {
             "/game-engine/world-entities"
           ],
           [
+            "JointPose",
+            "TypeScript type",
+            "/game-engine/world-entities"
+          ],
+          [
             "Keyframe",
             "TypeScript type",
             "/game-engine/world-entities"
@@ -914,7 +921,7 @@ export type CollisionInfo = {
     speed: number;
 };
 
-/** Playback for one entity using a skeletal animation embedded in a loaded model. */
+/** Playback for one entity using a clip from an imported or procedural rig. */
 export interface ClipOptions {
     /** Repeat the clip. Default true. */
     loop?: boolean;
@@ -1039,6 +1046,18 @@ export type ImpactFeedback = {
     /** Vibration at full strength, 0..1. Default 0 (none). */
     haptic?: number;
 };
+
+/** An offset layered over the joint's rest pose or current clip. */
+export interface JointPose {
+    /** Index in the model's joint list. */
+    joint: number;
+    /** Translation in the parent's coordinate system. */
+    translation?: Vec3;
+    /** Local rotation offset as a quaternion. */
+    rotation?: Quat;
+    /** Local scale multiplier. */
+    scale?: Vec3;
+}
 
 /** A step of a keyframed animation: values to pass through, and when (0..1 of the duration; default evenly spaced). */
 export type Keyframe = AnimateTarget & {
@@ -1643,6 +1662,11 @@ export interface AssetLoadOptions {
             "/game-engine/models-textures"
           ],
           [
+            "loadModelBytes",
+            "Runtime API",
+            "/game-engine/models-textures"
+          ],
+          [
             "Model",
             "TypeScript type",
             "/game-engine/models-textures"
@@ -1681,6 +1705,9 @@ export interface AssetLoadOptions {
  */
 export declare function loadModel(source: AssetSource, options?: ModelOptions): Promise<LoadedModel>;
 
+/** Registers an in-memory GLB or a glTF with embedded buffers. Keep the returned model to reuse it. */
+export declare function loadModelBytes(data: ArrayBuffer | Uint8Array, options?: ModelOptions): Promise<LoadedModel>;
+
 /** A loaded model: pass it as an entity's \`mesh\`. Colliders sized from the mesh fit its bounding box. */
 export type Model = {
     /** Bounding box size [x, y, z] at scale 1 (after \`fit\`). */
@@ -1710,7 +1737,105 @@ export type ModelClip = {
 export type LoadedModel = Model & {
     readonly animations: readonly ModelClip[];
     readonly jointCount: number;
+    /** Names in joint index order. Entries can be null when the asset leaves a joint unnamed. */
+    readonly jointNames?: readonly (string | null)[];
 };`
+        }
+      ]
+    },
+    {
+      "id": "assets-rig",
+      "title": "assets/rig",
+      "paragraphs": [],
+      "table": {
+        "headers": [
+          "Export",
+          "Kind",
+          "Guide"
+        ],
+        "rows": [
+          [
+            "getModelGeometry",
+            "Runtime API",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "rigModel",
+            "Runtime API",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "ModelRig",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "RigClip",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "RigJoint",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ],
+          [
+            "RigTrack",
+            "TypeScript type",
+            "/game-engine/skeletal-animation"
+          ]
+        ]
+      },
+      "examples": [
+        {
+          "title": "assets/rig declarations",
+          "platform": "shared",
+          "language": "typescript",
+          "code": `/** Copies the registered vertex and index buffers in the order used by ModelRig.weights. */
+export declare function getModelGeometry(model: Model): Geometry;
+
+/** Adds a rig to a static model from createModel, loadModel, or createShape. Build once and reuse across entities. */
+export declare function rigModel(model: Model, rig: ModelRig): Promise<LoadedModel>;
+
+export interface ModelRig {
+    joints: readonly RigJoint[];
+    clips?: readonly RigClip[];
+    /** Up to four influences per vertex in the registered mesh's vertex order. Defaults to distance-weighted nearby joints. */
+    weights?: readonly (readonly {
+        joint: string;
+        weight: number;
+    }[])[];
+}
+
+export interface RigClip {
+    name: string;
+    /** Joint-local rotations and scales, or parent-space translations relative to the rest pivot. */
+    tracks: readonly RigTrack[];
+}
+
+export interface RigJoint {
+    name: string;
+    parent?: string;
+    /** Pivot in the loaded model's Y-up coordinates, after centering and fitting. */
+    position: Vec3;
+}
+
+export type RigTrack = {
+    joint: string;
+    /** Strictly increasing key times in seconds. */
+    times: readonly number[];
+    /** Hold each key until the next. Defaults to interpolation. */
+    step?: boolean;
+} & ({
+    target: 'translation';
+    values: readonly Vec3[];
+} | {
+    target: 'rotation';
+    values: readonly Quat[];
+} | {
+    target: 'scale';
+    values: readonly Vec3[];
+});`
         }
       ]
     },
@@ -1971,8 +2096,8 @@ export type Texture = {
       ]
     },
     {
-      "id": "assets-modelling",
-      "title": "assets/modelling",
+      "id": "assets-geometry",
+      "title": "assets/geometry",
       "paragraphs": [],
       "table": {
         "headers": [
@@ -1982,117 +2107,38 @@ export type Texture = {
         ],
         "rows": [
           [
-            "Solid",
-            "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "solidGeometry",
-            "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "createSolid",
-            "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
             "optimizeGeometry",
             "Runtime API",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "createGeometryLods",
             "Runtime API",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "getGeometryStats",
             "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "deformGeometry",
-            "Runtime API",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "DisplacementOptions",
-            "TypeScript type",
-            "/game-engine/solid-modelling"
-          ],
-          [
-            "SolidOptions",
-            "TypeScript type",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "OptimizeOptions",
             "TypeScript type",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ],
           [
             "GeometryStats",
             "TypeScript type",
-            "/game-engine/solid-modelling"
+            "/game-engine/mesh-optimization"
           ]
         ]
       },
       "examples": [
         {
-          "title": "assets/modelling declarations",
+          "title": "assets/geometry declarations",
           "platform": "shared",
           "language": "typescript",
           "code": `/**
- * An immutable, code-authored solid. Join primitives into a single surface, blend organic forms,
- * drill holes, hollow shells and add reproducible rock/terrain detail before tessellating once.
- * Distances use world units; primitives are centered at the origin, cylinders/tori use the Y axis.
- *
- * const torso = Solid.ellipsoid([0.5, 0.7, 0.3]).paint([0.5, 0.1, 0.9]);
- * const neck = Solid.capsule([0, 0.5, 0], [0, 0.9, 0], 0.15);
- * const geometry = solidGeometry(torso.blend(neck, 0.15), { resolution: 48 });
- */
-export declare class Solid {
-    static sphere(radius?: number): Solid;
-    static ellipsoid(radii: Vec3): Solid;
-    /** Full width/height/depth. Rounding stays inside these dimensions. */
-    static box(size: Vec3, radius?: number): Solid;
-    static capsule(start: Vec3, end: Vec3, radius: number): Solid;
-    static cylinder(radius: number, height: number): Solid;
-    /** Major radius to the tube center; minor radius of the tube itself. */
-    static torus(radius: number, tube: number): Solid;
-    /** Balanced union for many parts; avoids building a deeply nested operation chain. */
-    static union(...solids: readonly Solid[]): Solid;
-    union(other: Solid): Solid;
-    /** Smoothly weld overlapping forms; blend controls the transition width in world units. */
-    blend(other: Solid, blend: number): Solid;
-    subtract(other: Solid): Solid;
-    intersect(other: Solid): Solid;
-    translate(position: Vec3): Solid;
-    rotate(rotation: Quat): Solid;
-    scale(scale: number | Vec3): Solid;
-    /** Vertex colors blend with the surface at smooth joins. Apply after subtract() to color cut walls. */
-    paint(color: Color): Solid;
-    /** A shell centered on the original surface; thickness is its full wall thickness. */
-    shell(thickness: number): Solid;
-    /** Seeded fractal value noise. Use a resolution fine enough to sample its smallest features. */
-    displace(options: DisplacementOptions): Solid;
-    /** Serializable recipe for caching or inspecting a generated asset. */
-    toJSON(): Node;
-}
-
-/** Tessellates into editable, unregistered geometry. Prefer createSolid() for automatic model reuse. */
-export declare function solidGeometry(solid: Solid, options?: SolidOptions): Geometry;
-
-/**
- * Tessellates, cleans and registers a solid once, then returns its cached model on later calls
- * with the same recipe/options. White vertex colors can be tinted per spawned entity. Temporary
- * intermediate meshes consume no IDs. Prepared solids persist automatically when platform storage
- * is available; storage failure falls back to building. Call after warmUpEngine(), before spawning a run.
- */
-export declare function createSolid(solid: Solid, options?: SolidOptions & ShapeOptions): Model;
-
-/**
  * Returns new geometry, preserving the input and its normal/color/UV seams. Removes degenerate
  * triangles and unused/identical vertices, simplifies within the error bound, then orders buffers
  * for GPU reuse. The error bound may prevent reaching the requested ratio. Opaque static meshes only:
@@ -2108,27 +2154,6 @@ export declare function createGeometryLods(geometry: Geometry, ratios?: readonly
 
 /** Cheap counts and bounds without registering a mesh. */
 export declare function getGeometryStats(geometry: Geometry): GeometryStats;
-
-/** Copies/sculpts one smooth surface and updates its normals. Deform hard-edged parts separately. */
-export declare function deformGeometry(geometry: Geometry, deform: (position: Vec3, uv: readonly [
-    number,
-    number
-]) => Vec3): Geometry;
-
-export interface DisplacementOptions {
-    amplitude: number;
-    frequency?: number;
-    seed?: number;
-    /** 1..6 octaves. Default 3. */
-    octaves?: number;
-}
-
-export interface SolidOptions {
-    /** Cells across the longest dimension, 8..128. Default 48. Higher costs cubic sampling work. */
-    resolution?: number;
-    /** Planar UV projection. Use parametricSurface/loft for explicitly authored UVs. Default xy. */
-    uv?: 'xy' | 'xz' | 'yz';
-}
 
 export interface OptimizeOptions {
     /** Target triangle fraction in (0,1]. Default 1: lossless cleanup, welding and GPU cache ordering. */
@@ -2154,139 +2179,6 @@ export interface GeometryStats {
       ]
     },
     {
-      "id": "assets-loft",
-      "title": "assets/loft",
-      "paragraphs": [],
-      "table": {
-        "headers": [
-          "Export",
-          "Kind",
-          "Guide"
-        ],
-        "rows": [
-          [
-            "loft",
-            "Runtime API",
-            "/game-engine/surfaces-lofts"
-          ],
-          [
-            "block",
-            "Runtime API",
-            "/game-engine/surfaces-lofts"
-          ],
-          [
-            "ellipsoid",
-            "Runtime API",
-            "/game-engine/surfaces-lofts"
-          ],
-          [
-            "smoothCurve",
-            "Runtime API",
-            "/game-engine/surfaces-lofts"
-          ],
-          [
-            "LoftSection",
-            "TypeScript type",
-            "/game-engine/surfaces-lofts"
-          ],
-          [
-            "LoftOptions",
-            "TypeScript type",
-            "/game-engine/surfaces-lofts"
-          ]
-        ]
-      },
-      "examples": [
-        {
-          "title": "assets/loft declarations",
-          "platform": "shared",
-          "language": "typescript",
-          "code": `/**
- * Smooth closed body through rounded rectangular cross sections along Z. Useful for vehicle
- * shells, cabins, shoes and fairings. Caps have separate flat normals and planar UVs; sides have
- * continuous longitudinal UVs and a welded seam. Input sections may increase or decrease in Z.
- */
-export declare function loft(sections: readonly LoftSection[], options?: LoftOptions): Geometry;
-
-/** A rounded rectangular cross-section with flat front/back caps, centered at the origin. */
-export declare function block(w: number, h: number, d: number, square?: number, color?: LoftOptions['color']): Geometry;
-
-/** An exact ellipsoid with analytic normals, rather than capped/truncated poles. */
-export declare function ellipsoid(radii: Vec3, color?: LoftOptions['color'], around?: number): Geometry;
-
-/** Smooth Hermite interpolation through increasing [x,value] points; clamped beyond the ends. */
-export declare function smoothCurve(points: readonly (readonly [
-    number,
-    number
-])[]): (x: number) => number;
-
-export interface LoftSection {
-    z: number;
-    bottom: number;
-    top: number;
-    /** Half the width at the lower corners. */
-    width: number;
-    topWidth?: number;
-    /** Superellipse exponent, 2 = oval, larger values = boxier corners. Default 4. */
-    square?: number;
-}
-
-export interface LoftOptions {
-    around?: number;
-    smoothness?: number;
-    /** One color, a function of position and normal, or a \`surfaceColor\` field function (native). */
-    color?: Color | ((position: Vec3, normal: Vec3) => Color) | FieldFunction;
-}`
-        }
-      ]
-    },
-    {
-      "id": "assets-surface",
-      "title": "assets/surface",
-      "paragraphs": [],
-      "table": {
-        "headers": [
-          "Export",
-          "Kind",
-          "Guide"
-        ],
-        "rows": [
-          [
-            "parametricSurface",
-            "Runtime API",
-            "/game-engine/surfaces-lofts"
-          ],
-          [
-            "ParametricSurfaceOptions",
-            "TypeScript type",
-            "/game-engine/surfaces-lofts"
-          ]
-        ]
-      },
-      "examples": [
-        {
-          "title": "assets/surface declarations",
-          "platform": "shared",
-          "language": "typescript",
-          "code": `/**
- * Samples an arbitrary surface on u/v in [0,1]. Winding follows dP/du cross dP/dv.
- * Use for terrain, cloth, wings, twisted ribbons and custom mathematical forms. Wrapped edges
- * retain texture seams; coincident pole vertices share normals. Degenerate triangles are omitted.
- */
-export declare function parametricSurface(sample: (u: number, v: number) => Vec3, options?: ParametricSurfaceOptions): Geometry;
-
-export interface ParametricSurfaceOptions {
-    uSegments?: number;
-    vSegments?: number;
-    /** Match the first/last positions and smooth their normals, keeping separate 0/1 UVs. */
-    wrapU?: boolean;
-    wrapV?: boolean;
-    color?: SurfaceColor;
-}`
-        }
-      ]
-    },
-    {
       "id": "assets-procedural",
       "title": "assets/procedural",
       "paragraphs": [],
@@ -2297,16 +2189,6 @@ export interface ParametricSurfaceOptions {
           "Guide"
         ],
         "rows": [
-          [
-            "faceColor",
-            "Runtime API",
-            "/game-engine/procedural-worlds"
-          ],
-          [
-            "FieldFunction",
-            "Runtime API",
-            "/game-engine/procedural-worlds"
-          ],
           [
             "FieldGraph",
             "Runtime API",
@@ -2339,21 +2221,6 @@ export interface ParametricSurfaceOptions {
           ],
           [
             "ProceduralWorld",
-            "Runtime API",
-            "/game-engine/procedural-worlds"
-          ],
-          [
-            "sectionColor",
-            "Runtime API",
-            "/game-engine/procedural-worlds"
-          ],
-          [
-            "surfaceColor",
-            "Runtime API",
-            "/game-engine/procedural-worlds"
-          ],
-          [
-            "surfaceDisplacement",
             "Runtime API",
             "/game-engine/procedural-worlds"
           ],
@@ -2429,25 +2296,7 @@ export interface ParametricSurfaceOptions {
           "title": "assets/procedural declarations",
           "platform": "shared",
           "language": "typescript",
-          "code": `/** A color across a round end face: \`r\` from its center (0) to its rim (1), \`angle\` around it (radians). */
-export declare const faceColor: (build: (f: FieldGraph, p: Inputs<"r" | "angle">) => Color3) => FieldFunction;
-
-/**
- * A function of named inputs written as a field graph, for model options that would otherwise call
- * a JS function per vertex: \`lathe\`/\`tube\`/\`loft\` colors and \`lathe\` displacement, \`recolor\`. Build
- * one with \`surfaceColor\`, \`faceColor\`, \`sectionColor\` or \`surfaceDisplacement\`.
- */
-export declare class FieldFunction {
-    readonly fields: FieldGraph;
-    readonly outputs: number;
-    constructor(fields: FieldGraph, outputs: number);
-    toJSON(): {
-        fields: FieldGraph;
-        out: string[];
-    };
-}
-
-/**
+          "code": `/**
  * Builds a field graph: generic math and geometry nodes evaluated by the native core. Shared nodes
  * are computed once per sample point and \`select\` evaluates only the branch it takes.
  *
@@ -2597,18 +2446,6 @@ export declare class ProceduralWorld {
     })[]): void;
     dispose(): void;
 }
-
-/** A color across a lathe's cut face: \`r\` from the axis (0) to the skin (1) at that height, and the height \`y\`. */
-export declare const sectionColor: (build: (f: FieldGraph, p: Inputs<"r" | "y">) => Color3) => FieldFunction;
-
-/**
- * A color of each surface point: \`u\`, \`v\` (texture coordinates; around and along a lathe or tube),
- * position \`x\`, \`y\`, \`z\` and normal \`nx\`, \`ny\`, \`nz\`. Returns [r, g, b].
- */
-export declare const surfaceColor: (build: (f: FieldGraph, p: Inputs<"u" | "v" | "x" | "y" | "z" | "nx" | "ny" | "nz">) => Color3) => FieldFunction;
-
-/** A lathe's displacement along its normal at (\`u\` around, \`v\` down the profile). */
-export declare const surfaceDisplacement: (build: (f: FieldGraph, p: Inputs<"u" | "v">) => FieldInput) => FieldFunction;
 
 export type FieldInput = FieldRef | number;
 
@@ -2885,87 +2722,12 @@ export type WorldStep = {
             "/game-engine/procedural-geometry"
           ],
           [
-            "extrude",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "lathe",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "merge",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "Path",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "recolor",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "shapeGeometry",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "smoothNormals",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "tube",
-            "Runtime API",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "ExtrudeOptions",
-            "TypeScript type",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "FaceColor",
-            "TypeScript type",
-            "/game-engine/procedural-geometry"
-          ],
-          [
             "Geometry",
             "TypeScript type",
             "/game-engine/procedural-geometry"
           ],
           [
-            "LatheOptions",
-            "TypeScript type",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "GeometryPart",
-            "TypeScript type",
-            "/game-engine/procedural-geometry"
-          ],
-          [
             "ShapeOptions",
-            "TypeScript type",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "SurfaceColor",
-            "TypeScript type",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "SurfacePoint",
-            "TypeScript type",
-            "/game-engine/procedural-geometry"
-          ],
-          [
-            "TubeOptions",
             "TypeScript type",
             "/game-engine/procedural-geometry"
           ]
@@ -2984,173 +2746,14 @@ export type WorldStep = {
  * call. Material variants remain independent. Build geometry during scene setup, outside onUpdate.
  *
  * \`\`\`ts
- * const orange = createShape(lathe(orangeProfile, { color: [1, 0.55, 0.1] }), { fit: 1, shine: 0.3 });
- * world.spawn({ mesh: orange, position: [0, 2, 0], physics: "dynamic" });
+ * const mesh = createShape(worldTerrain, { center: false });
+ * world.spawn({ mesh, position: [0, 2, 0], physics: "dynamic" });
  * \`\`\`
  */
 export declare function createShape(geometry: Geometry, options?: ShapeOptions): Model;
 
-/**
- * A 2D path filled and pushed into a solid, facing +Z: badges, coins, leaves, hearts, stars, logos,
- * fruit slices. Holes follow the fill rule. Textures map across the front face.
- */
-export declare function extrude(path: Path, options?: ExtrudeOptions): Geometry;
-
-/**
- * Spins a profile around the vertical axis, like a potter's wheel: fruit (apples, oranges, lemons,
- * pears, cherries), vases, bottles, bowls, chess pieces, spinning tops. The profile is a \`Path\`
- * (x = distance from the axis, y down, as drawn) or [radius, height] points (y up), top to bottom.
- * Open ends away from the axis are capped. With \`sweep\` < TAU the cut faces are closed too.
- */
-export declare function lathe(profile: Path | readonly (readonly [
-    number,
-    number
-])[], options?: LatheOptions): Geometry;
-
-/**
- * Bakes parts into one geometry, each scaled, rotated, moved and colored. One mesh draws in one
- * instanced call and moves, spins and slices as one entity.
- */
-export declare function merge(parts: readonly GeometryPart[]): Geometry;
-
-/**
- * A 2D outline, built like an SVG path: x right, y down. Solids made from it
- * (\`extrude\`, \`lathe\`) are flipped upright, so a path drawn the way it looks on screen stands the
- * same way in the world. Coordinates are in world units: a 1 x 1 path makes a 1 unit wide shape.
- *
- * \`\`\`ts
- * const heart = Path.fromSVG("M0.5 0.9 C0 0.5 0 0.1 0.25 0.1 C0.4 0.1 0.5 0.25 0.5 0.3 C0.5 0.25 0.6 0.1 0.75 0.1 C1 0.1 1 0.5 0.5 0.9 Z");
- * const star = new Path().addStar(0, 0, 0.5, 0.22, 5);
- * \`\`\`
- */
-export declare class Path {
-    /** Starts a new contour at (x, y). */
-    moveTo(x: number, y: number): this;
-    lineTo(x: number, y: number): this;
-    /** A quadratic Bézier through control point (cx, cy) to (x, y). */
-    quadraticTo(cx: number, cy: number, x: number, y: number): this;
-    /** A cubic Bézier through control points (c1x, c1y) and (c2x, c2y) to (x, y). */
-    cubicTo(c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number): this;
-    /**
-     * An elliptical arc to (x, y), as in SVG's \`A\` command: radii rx, ry, the ellipse turned \`rotation\`
-     * radians, and the flags choosing which of the four possible arcs.
-     */
-    arcTo(rx: number, ry: number, rotation: number, largeArc: boolean, sweep: boolean, x: number, y: number): this;
-    /** Closes the current contour back to its first point. */
-    close(): this;
-    /** A closed polygon through \`points\`. */
-    addPolygon(points: readonly (readonly [
-        number,
-        number
-    ])[], close?: boolean): this;
-    addRect(x: number, y: number, width: number, height: number): this;
-    /** A rectangle with corners rounded by \`radius\` (or [rx, ry]). */
-    addRoundedRect(x: number, y: number, width: number, height: number, radius: number | readonly [
-        number,
-        number
-    ]): this;
-    /** An ellipse filling the box. */
-    addOval(x: number, y: number, width: number, height: number): this;
-    addCircle(cx: number, cy: number, radius: number): this;
-    /** A star with \`points\` tips at \`outer\` radius and notches at \`inner\`, the first tip pointing up. */
-    addStar(cx: number, cy: number, outer: number, inner: number, points?: number): this;
-    /** A regular polygon with \`sides\` corners, the first pointing up. */
-    addRegularPolygon(cx: number, cy: number, radius: number, sides: number): this;
-    /**
-     * Parses SVG path data (\`d\`): M L H V C S Q T A Z, absolute and relative. Paste paths from Figma,
-     * Illustrator or any icon set (scale them with \`fit\` on the shape, or \`transform\` here).
-     */
-    static fromSVG(d: string): Path;
-    /** A copy moved by (dx, dy) and scaled by sx, sy (about the origin, before moving). */
-    transform(sx: number, sy?: number, dx?: number, dy?: number): Path;
-    /** The flattened contours (curves turned into points), y down as drawn. */
-    toContours(): P2[][];
-    /** [minX, minY, maxX, maxY], or undefined for an empty path. */
-    bounds(): [
-        number,
-        number,
-        number,
-        number
-    ] | undefined;
-}
-
-/**
- * Recolors geometry point by point (in place, and returned): two-tone leaves, painted tips, stripes on
- * an extrusion. \`u\` and \`v\` are the texture coordinates there.
- */
-export declare function recolor(geometry: Geometry, color: ((p: SurfacePoint) => Color) | FieldFunction): Geometry;
-
-/** A built-in shape's geometry (unit-sized, centered), to \`merge\` with others. */
-export declare function shapeGeometry(shape: Exclude<Shape, 'none' | 'puff' | 'flame'>, options?: {
-    color?: Color;
-}): Geometry;
-
-/**
- * Recomputes corner-angle-weighted normals in place, welding UV seams and poles at 1e-5 units.
- * Uses Rust when available. Call on a sculpted surface before merging caps or other hard edges:
- * coincident vertices share a normal. Degenerate faces leave the original normals intact.
- */
-export declare function smoothNormals(g: Geometry): Geometry;
-
-/**
- * A tube along a smooth curve through \`points\`: bananas, stems, chillies, worms, snakes, ropes,
- * pipes, tentacles, candy canes.
- */
-export declare function tube(points: readonly Vec3[], options?: TubeOptions): Geometry;
-
-export type ExtrudeOptions = {
-    /** How deep, in the path's units. 0 = a flat, one-sided face (facing +Z). Default 0.2. */
-    depth?: number;
-    /** SVG fill rules: "nonzero" (the default winding rule) or "evenodd" (every inner contour is a hole). */
-    fillRule?: 'nonzero' | 'evenodd';
-    /** Vertex color (multiplies the entity's color). Default white. */
-    color?: Color;
-};
-
-/** A flat color, or one per point of a round face (\`faceColor\`): \`r\` from its center (0) to its rim (1), \`angle\` around it. */
-export type FaceColor = Color | ((r: number, angle: number) => Color) | FieldFunction;
-
-/**
- * Shape geometry, before it's registered: 11 floats per vertex (position, normal, color, uv) and
- * triangle indices. Builders return it; \`merge\` combines it; \`createShape\` turns it into a mesh.
- */
+/** Mesh data with 11 floats per vertex (position, normal, color, UV) and triangle indices. */
 export type Geometry = MeshGeometry;
-
-export type LatheOptions = {
-    /** Steps around the axis. Default 32. */
-    segments?: number;
-    /** How far around, in radians: TAU (default) is a full turn; Math.PI a half, for a cut fruit. */
-    sweep?: number;
-    /** Color of the outside: one color, or a function of the surface point (u around, v down the profile). Default white. */
-    color?: SurfaceColor;
-    /**
-     * Pushes the surface out (or in, if negative) along its normal by this much at (u, v): peel dimples,
-     * ribs, ridges, bumps. Normals are recomputed so the bumps catch the light. Make it repeat in u
-     * (equal at u = 0 and 1) to avoid a seam.
-     */
-    displace?: ((u: number, v: number) => number) | FieldFunction;
-    /** Color of the flat ends where the profile stops away from the axis (the face of a fruit cut across). Default \`color\`. */
-    capColor?: FaceColor;
-    /** Rings across each end cap, for patterned \`capColor\`. Default 1, or 12 for a function. */
-    capRings?: number;
-    /**
-     * Color of the faces where a partial sweep is cut open (the flesh of a fruit cut through its core).
-     * As a function: \`r\` from the axis (0) to the skin (1) at that height, and the height \`y\`. Default \`color\`.
-     */
-    cutColor?: Color | ((r: number, y: number) => Color) | FieldFunction;
-    /** Steps from the axis to the skin across each cut face, for a detailed \`cutColor\`. Default 12 for a function. */
-    cutSteps?: number;
-};
-
-export type GeometryPart = {
-    geometry: Geometry;
-    position?: Vec3;
-    /** A quaternion [x, y, z, w], as entities use. */
-    rotation?: Quat;
-    scale?: Vec3 | number;
-    /** Multiplies the part's vertex colors: an apple's red body, brown stem and green leaf in one mesh. */
-    color?: Color;
-};
 
 export type ShapeOptions = {
     /** Clean/optimize before upload, or simplify within an error bound. Built once, then shared. Default false. */
@@ -3161,42 +2764,6 @@ export type ShapeOptions = {
     fit?: number;
     /** How glossy, 0..1 (as for models): around 0.6 for a waxy apple, 0.85 for glass. Default 0. */
     shine?: number;
-};
-
-/**
- * A flat color, or one per point of the surface: blushes, stripes, speckles, spots. Prefer a
- * \`surfaceColor\` field function (evaluated by the native core) to a JS function for detailed models.
- */
-export type SurfaceColor = Color | ((p: SurfacePoint) => Color) | FieldFunction;
-
-/** Where a color function is asked about: \`u\` around (0..1), \`v\` along (0..1), and the surface there. */
-export type SurfacePoint = {
-    u: number;
-    v: number;
-    position: Vec3;
-    normal: Vec3;
-};
-
-export type TubeOptions = {
-    /** Radius, or a function of t (0 at the first point, 1 at the last) for tapering: bananas, horns, tails. Default 0.1. */
-    radius?: number | ((t: number) => number);
-    /**
-     * The cross-section: a radius multiplier at each point around (0..1, repeating), e.g. ridges for a
-     * banana or a star for a churro. Default round.
-     */
-    shape?: (around: number) => number;
-    /** Steps around the tube. Default 12. */
-    sides?: number;
-    /** Steps between each pair of points (the path is smoothed through them). Default 8. */
-    smoothness?: number;
-    /** Cap the ends (where the radius isn't 0). Default true. */
-    caps?: boolean;
-    /** Join the last point to the first with a smooth, untwisted seam; no end caps. Default false. */
-    closed?: boolean;
-    /** Color: one, or a function of the surface point (u around, v = t along). Default white. */
-    color?: SurfaceColor;
-    /** Color of the end caps (the face of a cut banana). Default \`color\`. */
-    capColor?: FaceColor;
 };`
         }
       ]

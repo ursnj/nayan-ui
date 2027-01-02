@@ -912,6 +912,16 @@ export function BrowserScene() {
 }`
     }
   ],
+  modeling: [
+    {
+      title: 'Build and fit an assembly',
+      code: `import { createModel } from 'nayan-ui/modeling';
+
+export async function buildAssembly(code: string) {
+  return createModel(code, { scene: true, fit: 8 });
+}`
+    }
+  ],
   'wasm-runtime': [
     {
       title: 'Load the runtime only in a browser',

@@ -16,14 +16,14 @@ import {
 import { component } from './component';
 import type { NListProps } from './NList';
 import { NView } from './NView';
-import { type ComponentListPlan, type ComponentListScroll, ComponentRuntimeContext } from './runtime';
+import { type ComponentListPlan, type ComponentListScroll, ComponentRuntimeContext, type ScheduleListWindow } from './runtime';
 import { PageContentInsetsContext } from './theme/contexts';
 import type { ComponentProps, ComponentStyle } from './types';
 
 const Host = /* @__PURE__ */ component<
   Omit<ComponentProps, 'onChange'> & {
     onChange: (range: ComponentListPlan) => void;
-    onListLayout: (range: ComponentListPlan, flushSync?: (update: () => void) => void) => void;
+    onListLayout: (range: ComponentListPlan, schedule?: ScheduleListWindow) => void;
   }
 >('NList');
 const Item = /* @__PURE__ */ component<ComponentProps & { index: number }>('NListItem');
@@ -65,6 +65,16 @@ function ListRow<T>({
 }
 
 const Row = /* @__PURE__ */ memo(ListRow) as typeof ListRow;
+
+function containsViewport(mounted: ComponentListPlan, requested: ComponentListPlan): boolean {
+  if (requested.visibleRanges) {
+    return requested.visibleRanges.every(({ start, end, step }) => {
+      const last = start + Math.floor((end - start - 1) / step) * step;
+      return mounted.ranges?.some((range) => range.step === step && start >= range.start && last < range.end && (start - range.start) % step === 0);
+    });
+  }
+  return requested.first < 0 || (requested.first >= mounted.start && requested.last < mounted.end);
+}
 
 type RowIdentity = { key: string; type: string | number };
 type RecycledRow = RowIdentity & { slot: number };
@@ -111,6 +121,7 @@ export function ListBridge<T>({
   recycleItems = false,
   getItemType,
   adaptiveRender = false,
+  synchronous = true,
   itemSize: fixedItemSize,
   estimatedItemSize = 96,
   variableSize: measured = false,
@@ -165,6 +176,7 @@ export function ListBridge<T>({
       masonry,
       variableSize,
       adaptiveRender,
+      synchronous,
       fillViewport,
       contentKey,
       canRefresh,
@@ -190,6 +202,7 @@ export function ListBridge<T>({
       masonry,
       variableSize,
       adaptiveRender,
+      synchronous,
       fillViewport,
       contentKey,
       canRefresh,
@@ -257,29 +270,30 @@ export function ListBridge<T>({
       return sameWindow ? previous : { baseline, value: next };
     });
   };
-  const onListLayout = (next: ComponentListPlan, flushSync?: (update: () => void) => void) => {
+  const onListLayout = (next: ComponentListPlan, schedule?: ScheduleListWindow) => {
     if (keepAllRows || next.configuration !== baseline.configuration) return;
-    const { start, end, configuration } = committedWindow.current;
-    if (
-      flushSync &&
-      !variableSize &&
-      configuration === next.configuration &&
-      next.first >= 0 &&
-      (next.first < start || next.last >= end)
-    ) {
-      // A jump past the mounted rows needs a visible commit before filling the scroll buffer.
-      const disjoint = next.first >= end || next.last < start;
-      flushSync(() => updateWindow(disjoint ? { ...next, start: next.first, end: next.last + 1 } : next));
-      if (!disjoint) return;
+    const mounted = committedWindow.current;
+    if (synchronous && schedule && mounted.configuration === next.configuration && !containsViewport(mounted, next)) {
+      // Fixed heights can paint with only the visible rows. Measured layouts need a buffer
+      // immediately because newly measured rows can be shorter than estimated.
+      const jump = !variableSize && (next.first >= mounted.end || next.last < mounted.start);
+      if (jump)
+        schedule(
+          () => updateWindow({ ...next, start: next.first, end: next.last + 1 }),
+          () => updateWindow(next)
+        );
+      else schedule(() => updateWindow(next));
+      return;
     }
     updateWindow(next);
   };
   const onRange = (next: ComponentListPlan) => {
     if (next.configuration !== baseline.configuration) return;
-    if (next.headerPinnedChanged) onStickyHeaderChange?.(next.headerPinned ?? false);
+    const viewport = next.presented ?? next;
+    if (next.headerPinnedChanged) onStickyHeaderChange?.(viewport.headerPinned ?? false);
     if (next.refreshRequested) onRefresh?.();
-    if (next.visibleChanged) onVisibleRangeChange?.({ first: next.first, last: next.last });
-    if (next.endReached) onEndReached?.({ distanceFromEnd: next.distanceFromEnd });
+    if (next.visibleChanged) onVisibleRangeChange?.({ first: viewport.first, last: viewport.last });
+    if (next.endReached) onEndReached?.({ distanceFromEnd: viewport.distanceFromEnd });
   };
   const rows: ReactNode[] = [];
   const start = keepAllRows ? 0 : window.start;

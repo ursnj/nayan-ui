@@ -6,7 +6,6 @@
 //! - `font.rs`           TrueType/OpenType glyph outlines → extruded meshes
 //! - `shape.rs`          custom geometry from JS (extrusion, registration)
 //! - `geometry.rs`       normal generation, placement/merging and meshoptimizer preparation
-//! - `modelling.rs`      constructive solids, seeded fields and Surface Nets tessellation
 //! - `builtin_meshes.rs` procedural cube, sphere, cylinder, etc.
 
 #[cfg(feature = "games")]
@@ -25,8 +24,8 @@ pub mod geometry;
 #[path = "../../games/rust/assets/model.rs"]
 pub mod model;
 #[cfg(feature = "games")]
-#[path = "../../games/rust/assets/modelling.rs"]
-pub mod modelling;
+#[path = "../../games/rust/assets/rig.rs"]
+pub(crate) mod rig;
 #[cfg(feature = "games")]
 #[path = "../../games/rust/assets/shape.rs"]
 pub mod shape;

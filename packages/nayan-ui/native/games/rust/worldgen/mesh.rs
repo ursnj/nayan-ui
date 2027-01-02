@@ -3,10 +3,8 @@
 //! any game describes its procedural models as data and the core builds them.
 
 use super::field::{Graph, GraphSpec, Scratch};
-use super::paint::{self, FieldFn};
 use super::rng::Rng;
-use super::sweep::{self, FacePaint};
-use crate::assets::modelling::Geometry;
+use crate::assets::geometry::Geometry;
 use serde::Deserialize;
 
 pub const VERTEX_FLOATS: usize = 11;
@@ -48,99 +46,12 @@ pub enum PartSpec {
         #[serde(default)]
         double: bool,
     },
-    /// A profile of [radius, height] points (top to bottom) spun around +y: see [`sweep::lathe`].
-    #[serde(rename_all = "camelCase")]
-    Lathe {
-        points: Vec<[f64; 2]>,
-        segments: u32,
-        #[serde(default = "full_turn")]
-        sweep: f64,
-        /// (points) × (segments + 1) offsets along the normal.
-        #[serde(default)]
-        displace: Option<Vec<f64>>,
-        #[serde(default)]
-        color: Option<[f64; 3]>,
-        #[serde(default)]
-        cap_color: Option<[f64; 3]>,
-        /// Leave the caps white with their polar grid coordinates as UVs (the caller colors them).
-        #[serde(default)]
-        raw_caps: bool,
-        #[serde(default = "one")]
-        cap_rings: u32,
-        #[serde(default)]
-        cut_color: Option<[f64; 3]>,
-        #[serde(default = "one")]
-        cut_steps: u32,
-        /// Side color of (u, v, x, y, z, nx, ny, nz), instead of `color`.
-        #[serde(default)]
-        color_field: Option<FieldFn>,
-        /// Cap color of (r, angle), instead of `capColor`.
-        #[serde(default)]
-        cap_color_field: Option<FieldFn>,
-        /// Cut-face color of (r, y), instead of `cutColor`.
-        #[serde(default)]
-        cut_color_field: Option<FieldFn>,
-        /// Displacement along the normal of (u, v), instead of `displace`.
-        #[serde(default)]
-        displace_field: Option<FieldFn>,
-    },
-    /// A tube along a smooth curve through `points`: see [`sweep::tube`].
-    #[serde(rename_all = "camelCase")]
-    Tube {
-        points: Vec<[f64; 3]>,
-        #[serde(default)]
-        closed: bool,
-        sides: u32,
-        steps: u32,
-        radii: Vec<f64>,
-        #[serde(default)]
-        shape: Option<Vec<f64>>,
-        #[serde(default)]
-        smooth: bool,
-        #[serde(default = "yes")]
-        caps: bool,
-        #[serde(default)]
-        color: Option<[f64; 3]>,
-        #[serde(default)]
-        cap_color: Option<[f64; 3]>,
-        #[serde(default)]
-        raw_caps: bool,
-        #[serde(default = "one")]
-        cap_rings: u32,
-        /// Side color of (u, v, x, y, z, nx, ny, nz), instead of `color`.
-        #[serde(default)]
-        color_field: Option<FieldFn>,
-        /// Cap color of (r, angle), instead of `capColor`.
-        #[serde(default)]
-        cap_color_field: Option<FieldFn>,
-    },
-    /// A body through rounded rectangular sections [z, bottom, top, width, topWidth, square]: see [`sweep::loft`].
-    Loft {
-        sections: Vec<sweep::Section>,
-        around: u32,
-        smoothness: u32,
-        #[serde(default)]
-        color: Option<[f64; 3]>,
-        /// Color of (x, y, z, nx, ny, nz, u, v), instead of `color`.
-        #[serde(default)]
-        color_field: Option<FieldFn>,
-    },
-}
-
-fn full_turn() -> f64 {
-    std::f64::consts::TAU
-}
-fn one() -> u32 {
-    1
-}
-fn yes() -> bool {
-    true
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeshSpec {
-    /// Fields for surfaces and cards; lathes, tubes and lofts need none.
+    /// Fields for surfaces and cards.
     #[serde(default)]
     pub fields: GraphSpec,
     pub parts: Vec<PartSpec>,
@@ -170,17 +81,6 @@ impl Builder {
         if double {
             self.indices.extend_from_slice(&[c, b, a, d, c, a]);
         }
-    }
-
-    /// Appends finished geometry (its indices moved past the vertices already here).
-    pub fn append(&mut self, g: Geometry) -> Result<(), String> {
-        let first = self.count() as u32;
-        if self.count() + g.vertices.len() / VERTEX_FLOATS > MAX_VERTICES {
-            return Err("mesh recipe exceeds the vertex limit".into());
-        }
-        self.vertices.extend(g.vertices.iter().map(|&v| v as f64));
-        self.indices.extend(g.indices.iter().map(|&i| i + first));
-        Ok(())
     }
 
     pub fn finish(self) -> Geometry {
@@ -333,151 +233,6 @@ pub fn build_part(graph: &Graph, part: &PartSpec, out: &mut Builder) -> Result<(
                     }
                 }
             }
-        }
-        PartSpec::Lathe {
-            points,
-            segments,
-            sweep: turn,
-            displace,
-            color,
-            cap_color,
-            raw_caps,
-            cap_rings,
-            cut_color,
-            cut_steps,
-            color_field,
-            cap_color_field,
-            cut_color_field,
-            displace_field,
-        } => {
-            let segments = (*segments as usize).max(3);
-            let turn = turn.clamp(1e-3, std::f64::consts::TAU);
-            let full = turn >= std::f64::consts::TAU - 1e-6;
-            let rings = (*cap_rings as usize).max(1);
-            let last = points.len().saturating_sub(1);
-            // The seam and the poles must move together, or the surface tears.
-            let sampled = match displace_field {
-                Some(field) => Some(paint::sample_grid(last, segments, field, |i, j| {
-                    let u = j as f64 / segments as f64;
-                    let pole = points[i][0] < 1e-6;
-                    (if pole || (full && j == segments) { 0.0 } else { u }, i as f64 / last.max(1) as f64)
-                })?),
-                None => None,
-            };
-            let mut g = sweep::lathe(&sweep::LatheSpec {
-                points,
-                segments,
-                sweep: turn,
-                displace: sampled.as_deref().or(displace.as_deref()),
-                color: *color,
-                cap: FacePaint {
-                    color: *cap_color,
-                    raw: *raw_caps || cap_color_field.is_some(),
-                },
-                cap_rings: rings,
-                cut_color: *cut_color,
-                cut_steps: *cut_steps as usize,
-            })?;
-            // Vertices: the side grid, the caps away from the axis (top, bottom), then the two cut faces.
-            let mut at = (last + 1) * (segments + 1);
-            if let Some(field) = color_field {
-                paint::paint_surface(&mut g.vertices, 0..at, field)?;
-            }
-            for i in [0, last] {
-                if points[i][0] < 1e-6 {
-                    continue;
-                }
-                let end = at + (rings + 1) * (segments + 1);
-                if let Some(field) = cap_color_field {
-                    paint::paint_face(&mut g.vertices, at..end, turn, field)?;
-                }
-                at = end;
-            }
-            if !full && let Some(field) = cut_color_field {
-                let half = (g.vertices.len() / VERTEX_FLOATS - at) / 2;
-                let widest = points.iter().fold(1e-6f64, |w, p| w.max(p[0]));
-                let skin = |y: f64| {
-                    // The profile's radius at height y (for r from the axis to the skin).
-                    let mut best = 0f64;
-                    for w in points.windows(2) {
-                        let ([r0, y0], [r1, y1]) = (w[0], w[1]);
-                        if (y - y0) * (y - y1) <= 0.0 && y0 != y1 {
-                            best = best.max(r0 + ((y - y0) / (y1 - y0)) * (r1 - r0));
-                        }
-                    }
-                    if best == 0.0 { widest } else { best }
-                };
-                paint::paint_cuts(&mut g.vertices, at..at + half, at + half, skin, field)?;
-            }
-            out.append(g)?
-        }
-        PartSpec::Tube {
-            points,
-            closed,
-            sides,
-            steps,
-            radii,
-            shape,
-            smooth,
-            caps,
-            color,
-            cap_color,
-            raw_caps,
-            cap_rings,
-            color_field,
-            cap_color_field,
-        } => {
-            let sides_n = (*sides as usize).max(3);
-            let rings = (*cap_rings as usize).max(1);
-            let mut g = sweep::tube(&sweep::TubeSpec {
-                points,
-                closed: *closed,
-                sides: sides_n,
-                steps: *steps as usize,
-                radii,
-                shape: shape.as_deref(),
-                smooth: *smooth,
-                caps: *caps,
-                color: *color,
-                cap: FacePaint {
-                    color: *cap_color,
-                    raw: *raw_caps || cap_color_field.is_some(),
-                },
-                cap_rings: rings,
-            })?;
-            // Vertices: the side rings, then the start and end caps (where the radius isn't 0).
-            let mut at = radii.len() * (sides_n + 1);
-            if let Some(field) = color_field {
-                paint::paint_surface(&mut g.vertices, 0..at, field)?;
-            }
-            if !*closed
-                && *caps
-                && let Some(field) = cap_color_field
-            {
-                for i in [0, radii.len() - 1] {
-                    if radii[i].max(0.0) < 1e-6 {
-                        continue;
-                    }
-                    let end = at + (rings + 1) * (sides_n + 1);
-                    paint::paint_face(&mut g.vertices, at..end, std::f64::consts::TAU, field)?;
-                    at = end;
-                }
-            }
-            out.append(g)?
-        }
-        PartSpec::Loft {
-            sections,
-            around,
-            smoothness,
-            color,
-            color_field,
-        } => {
-            let mut g = sweep::loft(sections, *around as usize, *smoothness as usize, *color)?;
-            if let Some(field) = color_field {
-                let n = g.vertices.len() / VERTEX_FLOATS;
-                paint::paint_surface(&mut g.vertices, 0..n, field)?;
-            }
-            out.append(g)?
         }
     }
     Ok(())

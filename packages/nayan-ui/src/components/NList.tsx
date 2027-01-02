@@ -41,6 +41,10 @@ export interface NListProps<T> extends Pick<ComponentProps, 'id' | 'className' |
   getItemType?: (item: T, index: number) => string | number;
   /** During fast native scrolling, defer decorative shadows on fixed-size rows. */
   adaptiveRender?: boolean;
+  /** Hold the painted viewport when its next rows are missing and prioritize mounting them.
+   * @default true
+   */
+  synchronous?: boolean;
   /** Exact row height in logical points, including any separator. */
   itemSize?: number;
   /** Rust measures row content when itemSize is omitted. */

@@ -2,7 +2,7 @@
 //! is reentrant and may run on any thread; queries on one world may come from any thread.
 #![allow(clippy::missing_safety_doc)]
 
-use super::modelling::{EngineGeometry, result};
+use super::geometry::{EngineGeometry, result};
 use crate::worldgen::{self, mesh};
 
 unsafe fn text<'a>(data: *const u8, len: usize) -> Option<&'a str> {
@@ -120,31 +120,34 @@ pub unsafe extern "C" fn engine_worldgen_mesh(recipe: *const u8, len: usize) -> 
     )
 }
 
-/// Recolors `vertex_count` vertices (11 floats each) in place by a field function of their surface
-/// point (inputs u, v, x, y, z, nx, ny, nz; three outputs). Returns 0 on failure (see `engine_worldgen_error`).
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn engine_worldgen_paint(vertices: *mut f32, vertex_count: usize, recipe: *const u8, len: usize) -> i32 {
-    let Some(recipe) = (unsafe { text(recipe, len) }) else { return 0 };
-    if vertices.is_null() || vertex_count > 50_000_000 {
-        return 0;
-    }
-    // SAFETY: the caller passes vertex_count * 11 writable floats, used only during the call.
-    let v = unsafe { std::slice::from_raw_parts_mut(vertices, vertex_count * crate::assets::geometry::VERTEX_FLOATS) };
-    let result = serde_json::from_str::<worldgen::paint::FieldFn>(recipe)
-        .map_err(|e| format!("paint recipe: {e}"))
-        .and_then(|color| worldgen::paint::paint_surface(v, 0..vertex_count, &color));
-    match result {
-        Ok(()) => 1,
-        Err(e) => {
-            worldgen::set_error(e);
-            0
-        }
-    }
-}
-
 #[unsafe(no_mangle)]
 pub extern "C" fn engine_worldgen_ground(world: u32, x: f64, z: f64) -> f64 {
     worldgen::with(world, |w| w.ground(x, z)).unwrap_or(f64::NAN)
+}
+
+/// Samples packed [x, z] pairs into a separate array of heights.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_worldgen_ground_heights(
+    world: u32, points: *const f64, heights: *mut f64, count: usize,
+) -> i32 {
+    if count == 0 {
+        return 1;
+    }
+    if points.is_null() || heights.is_null() || count > isize::MAX as usize / (2 * size_of::<f64>()) {
+        return 0;
+    }
+    worldgen::with(world, |w| {
+        let points = unsafe { std::slice::from_raw_parts(points, count * 2) };
+        let heights = unsafe { std::slice::from_raw_parts_mut(heights, count) };
+        for (point, height) in points.chunks_exact(2).zip(heights) {
+            *height = if point[0].is_finite() && point[1].is_finite() {
+                w.ground(point[0], point[1])
+            } else {
+                f64::NAN
+            };
+        }
+        1
+    }).unwrap_or(0)
 }
 
 #[unsafe(no_mangle)]

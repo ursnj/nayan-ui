@@ -100,6 +100,76 @@ inventory and license notices.
 When working from a checkout, build the local module with
 `bun run --cwd packages/nayan-ui mcp:build` before connecting a client.
 
+### Procedural 3D modeling
+
+With Rust and Cargo installed, build the native CLI and MCP server to generate
+meshes, previews and geometry reports from modeling recipes.
+
+```sh
+npx nayan-ui model build
+npx nayan-ui model eval --scene --out plate.glb --render plate.png <<'EOF'
+plate = box(4, 2, 0.35) | cut(cyl(0.16, 1), at=[(-1.4,-0.65,0), (-1.4,0.65,0), (1.4,-0.65,0), (1.4,0.65,0)])
+EOF
+npx nayan-ui model spec
+```
+
+`nayan-ui model` forwards arguments to the native executable. The same build
+installs the MCP server. Use `NAYAN_MODELING_HOME` to choose where Nayan stores
+the executables.
+
+For procedural assets in the app, enable the optional `modeling` Cargo feature.
+Add `modeling` to the Nayan Expo plugin's feature list and rebuild Android or
+iOS. In a Nayan UI checkout, use the same web build as other engine features.
+Include any additional features your app needs in the list.
+
+```sh
+NAYAN_ENGINE_FEATURES=games,modeling bun run engine:build:web
+```
+
+`createModel` runs the recipe in the Nayan Rust engine and returns a renderable
+mesh. The recipe can select a named part or the entire scene. Keep the returned
+model to reuse it across entities. The engine generates the mesh in memory, so
+the app can ship a script and parameters without bundling model files.
+The engine also saves render-ready static meshes in its asset cache. Native
+builds use app-private storage, and the browser uses IndexedDB when available.
+The recipe, its options and the engine revision determine the cache key. A
+missing or invalid record is rebuilt on demand.
+
+Build models during asset loading, then hand the registered models to scene
+setup. Modeling recipes use Z up. The resulting Nayan model uses Y up.
+
+```ts
+import { createModel } from 'nayan-ui/modeling';
+
+const plate = await createModel('plate = box(4, 2, 0.35) | cut(cyl(0.4, 1))', { part: 'plate' });
+world.spawn({ mesh: plate, physics: 'fixed' });
+```
+
+The `nayan-ui/modeling` entry also provides editable geometry for outlines,
+revolved profiles, swept tubes, lofts, and primitive shapes. Call `warmUpEngine()`
+before building geometry, then register the result with `createShape()`. `Path`
+accepts SVG path data. `extrude` supports both fill rules, including overlapping
+contours, and `lathe` and `tube` can evaluate color fields in Rust. Script-based
+tessellation, lofts, and primitive geometry need the `modeling` feature.
+
+To give an agent a persistent modeling scene, add a second MCP server with
+the `eval`, `inspect`, `tx`, and `export` tools.
+
+```json
+{
+  "mcpServers": {
+    "nayan-ui-modeling": {
+      "command": "npx",
+      "args": ["--no", "nayan-ui", "mcp", "--modeling", "--root", "/path/to/project"]
+    }
+  }
+}
+```
+
+The modeling server uses the current directory as its default file-access root.
+Pass explicit roots with `--root` for a project in a
+different directory. `nayan-ui mcp` serves the Nayan documentation catalog.
+
 ## Quick start
 
 ### App UI

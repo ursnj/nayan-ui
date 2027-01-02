@@ -193,48 +193,6 @@ export class FieldGraph {
   }
 }
 
-// Field functions: per-point model functions (colors, displacement) evaluated by the native core.
-
-type Inputs<K extends string> = { readonly [P in K]: FieldRef };
-type Color3 = readonly [FieldInput, FieldInput, FieldInput];
-
-/**
- * A function of named inputs written as a field graph, for model options that would otherwise call
- * a JS function per vertex: `lathe`/`tube`/`loft` colors and `lathe` displacement, `recolor`. Build
- * one with `surfaceColor`, `faceColor`, `sectionColor` or `surfaceDisplacement`.
- */
-export class FieldFunction {
-  constructor(
-    readonly fields: FieldGraph,
-    readonly outputs: number
-  ) {}
-  toJSON() {
-    return { fields: this.fields, out: Array.from({ length: this.outputs }, (_, i) => `out${i}`) };
-  }
-}
-
-function fieldFunction<K extends string>(names: readonly K[], build: (f: FieldGraph, inputs: Inputs<K>) => FieldInput | Color3): FieldFunction {
-  const f = new FieldGraph();
-  const inputs = Object.fromEntries(names.map((name) => [name, f.input(name)])) as Inputs<K>;
-  const result = build(f, inputs);
-  const out = Array.isArray(result) ? result : [result as FieldInput];
-  out.forEach((value, i) => f.output(`out${i}`, value));
-  return new FieldFunction(f, out.length);
-}
-
-/**
- * A color of each surface point: `u`, `v` (texture coordinates; around and along a lathe or tube),
- * position `x`, `y`, `z` and normal `nx`, `ny`, `nz`. Returns [r, g, b].
- */
-export const surfaceColor = (build: (f: FieldGraph, p: Inputs<'u' | 'v' | 'x' | 'y' | 'z' | 'nx' | 'ny' | 'nz'>) => Color3) =>
-  fieldFunction(['u', 'v', 'x', 'y', 'z', 'nx', 'ny', 'nz'], build);
-/** A color across a round end face: `r` from its center (0) to its rim (1), `angle` around it (radians). */
-export const faceColor = (build: (f: FieldGraph, p: Inputs<'r' | 'angle'>) => Color3) => fieldFunction(['r', 'angle'], build);
-/** A color across a lathe's cut face: `r` from the axis (0) to the skin (1) at that height, and the height `y`. */
-export const sectionColor = (build: (f: FieldGraph, p: Inputs<'r' | 'y'>) => Color3) => fieldFunction(['r', 'y'], build);
-/** A lathe's displacement along its normal at (`u` around, `v` down the profile). */
-export const surfaceDisplacement = (build: (f: FieldGraph, p: Inputs<'u' | 'v'>) => FieldInput) => fieldFunction(['u', 'v'], build);
-
 // Recipes (mirrors of the native core's schema).
 
 type Three = readonly [string, string, string];
@@ -427,6 +385,35 @@ export class ProceduralWorld {
   ground(x: number, z: number): number {
     return engine().worldgenGround(this.id, x, z);
   }
+  /** Samples packed world-space [x, z] pairs in one native query. Reuse `out` to avoid allocation. */
+  groundHeights(points: Float64Array, out: Float64Array = new Float64Array(points.length / 2)): Float64Array {
+    const id = this.id;
+    if (points.length % 2 || out.length < points.length / 2) {
+      throw new RangeError('ProceduralWorld.groundHeights: expected [x, z] pairs and one output slot per pair');
+    }
+    if (!points.length) return out;
+    const native = engine();
+    const input =
+      points.buffer instanceof ArrayBuffer && points.buffer !== out.buffer && points.byteOffset === 0 && points.byteLength === points.buffer.byteLength
+        ? points
+        : points.slice();
+    if (native.worldgenGroundHeights) {
+      const target =
+        out.buffer instanceof ArrayBuffer && out.byteOffset === 0 && out.byteLength === out.buffer.byteLength
+          ? out
+          : new Float64Array(points.length / 2);
+      if (native.worldgenGroundHeights(id, input.buffer, target.buffer)) {
+        if (target !== out) out.set(target);
+        return out;
+      }
+    }
+    for (let i = 0; i < input.length; i += 2) {
+      const x = input[i]!;
+      const z = input[i + 1]!;
+      out[i / 2] = Number.isFinite(x) && Number.isFinite(z) ? native.worldgenGround(id, x, z) : NaN;
+    }
+    return out;
+  }
   surface(x: number, z: number): number {
     return engine().worldgenSurface(this.id, x, z);
   }
@@ -506,14 +493,4 @@ export function isWorldKept(key: string): boolean {
 /** Builds a procedural mesh (parametric surfaces and seeded cards) in the native core. */
 export function generateMesh(recipe: MeshRecipe): MeshGeometry {
   return geometry(engine().worldgenMesh(recipeText(recipe)));
-}
-
-/** Recolors geometry in place (and returns it) by a `surfaceColor`, in the native core. */
-export function paintGeometry<G extends MeshGeometry>(geometry: G, color: FieldFunction): G {
-  const v = geometry.vertices;
-  const whole = v.byteOffset === 0 && v.byteLength === v.buffer.byteLength;
-  const buffer = whole ? v.buffer : v.slice().buffer;
-  if (!engine().worldgenPaint(buffer, JSON.stringify(color))) throw new Error(`recolor: ${engine().worldgenError()}`);
-  if (!whole) v.set(new Float32Array(buffer));
-  return geometry;
 }

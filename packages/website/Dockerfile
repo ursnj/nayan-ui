@@ -10,7 +10,7 @@ RUN rustup target add wasm32-unknown-unknown && \
     version="$(awk '/^name = "wasm-bindgen"$/ { getline; print $3; exit }' /tmp/nayan-engine-Cargo.lock | tr -d '"')" && \
     cargo install wasm-bindgen-cli --locked --version "$version"
 COPY packages/nayan-ui/native ./native
-RUN native/core/scripts/build-web.sh
+RUN native/core/scripts/build-web.sh --features modeling
 
 # Install dependencies only when needed
 FROM oven/bun:${BUN_VERSION}-alpine AS deps

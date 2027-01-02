@@ -407,6 +407,7 @@ impl ComponentDocument {
                                 drag_id: area.with("area"),
                                 scroll_id: area,
                                 horizontal: false,
+                                presented_offset: None,
                             },
                         );
                     }

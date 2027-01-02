@@ -43,14 +43,18 @@ type BinarySpec = Omit<
   | 'speechRequest'
   | 'storageRead'
   | 'storageWrite'
-  | 'geometrySolid'
   | 'geometryOptimize'
+  | 'modelAttachRig'
+  | 'jointPose'
+  | 'modelingCreate'
+  | 'modelingGeometry'
   | 'modelSize'
   | 'modelBake'
   | 'textureSize'
   | 'worldgenTerrain'
   | 'worldgenMesh'
   | 'worldgenTilt'
+  | 'worldgenGroundHeights'
   | 'worldgenMove'
   | NativeFrames
 >;
@@ -60,6 +64,7 @@ export type EngineBridge = {
   [K in keyof BinarySpec]: BufferMethod<BinarySpec[K]>;
 } & {
   componentCreate?: Spec['componentCreate'];
+  worldgenGroundHeights?: BufferMethod<Spec['worldgenGroundHeights']>;
   /** Direct browser frame and event paths, outside the React Native codegen contract. */
   componentPresent?(document: number, width: number, height: number, pixelWidth: number, pixelHeight: number): boolean;
   documentEvent?(document: number): string | null;
@@ -80,8 +85,11 @@ export type EngineBridge = {
   speechRequest?: Spec['speechRequest'];
   storageRead(handle: number, key: string): { value?: string | number | boolean | ArrayBuffer };
   storageWrite(handle: number, key: string, value: { value: string | number | boolean | ArrayBuffer }): void;
-  geometrySolid(recipe: string): NativeGeometry;
   geometryOptimize(vertices: ArrayBufferLike, indices: ArrayBufferLike, ratio: number, error: number, lockBorders: boolean): NativeGeometry;
+  modelAttachRig?: Spec['modelAttachRig'];
+  jointPose?: Spec['jointPose'];
+  modelingCreate?: Spec['modelingCreate'];
+  modelingGeometry?(recipe: string): NativeGeometry;
   modelSize(mesh: number): [x: number, y: number, z: number];
   modelBake(mesh: number, spec: string): [] | [texture: number, x: number, y: number, extent: number];
   textureSize(texture: number): [width: number, height: number];
